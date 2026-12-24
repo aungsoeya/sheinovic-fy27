@@ -36,10 +36,16 @@ const CalcModule = {
   buildPeriodBar(prefix, selectedArr) {
     const isAll = selectedArr.length === 12;
     return `
-      <div class="flex flex-wrap items-center gap-1.5">
-        <button class="${prefix}-all px-2.5 py-1 rounded-lg text-xs border font-semibold transition ${isAll ? 'bg-[#0f172a] text-white border-[#0f172a]' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'}">FY2027</button>
-        <span class="text-slate-300 mx-1">|</span>
-        ${ConfigModule.MONTHS.map((m, i) => `<button class="${prefix}-per px-2 py-1 rounded-lg text-xs border transition ${selectedArr.includes(i) ? 'bg-[#1e3a8a] text-white border-[#1e3a8a]' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'}" data-p="${i}">${m}</button>`).join('')}
+      <div class="flex flex-col gap-1.5">
+        <p class="text-[11px] text-slate-500">
+          💡 <span class="font-semibold text-slate-700">ရွေးချယ်ကြည့်ရှုနည်း:</span>
+          တစ်နှစ်လုံးစာ ကြည့်လိုပါက <span class="font-semibold text-[#0f172a]">FY2027</span> ကိုနှိပ်ပါ။ လအလိုက် ကြည့်လိုပါက <span class="font-semibold text-[#1e3a8a]">Jan–Dec</span> ခလုတ်များကို တစ်လချင်း (သို့မဟုတ်) လများစွာ တွဲ၍ နှိပ်ရွေးနိုင်ပါသည်။
+        </p>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button class="${prefix}-all px-2.5 py-1 rounded-lg text-xs border font-semibold transition ${isAll ? 'bg-[#0f172a] text-white border-[#0f172a]' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'}">FY2027</button>
+          <span class="text-slate-300 mx-1">|</span>
+          ${ConfigModule.MONTHS.map((m, i) => `<button class="${prefix}-per px-2 py-1 rounded-lg text-xs border transition ${selectedArr.includes(i) ? 'bg-[#1e3a8a] text-white border-[#1e3a8a]' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'}" data-p="${i}">${m}</button>`).join('')}
+        </div>
       </div>`;
   }
 };
