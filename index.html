@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SHEINOVIC (MM&amp;TH) | FY2027 ဘတ်ဂျက်နှင့် ငွေသားစီးဆင်းမှု</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -73,6 +74,7 @@
           <div class="flex items-center gap-1.5 bg-slate-800/80 p-1 rounded-xl">
             <button id="group-dash" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-[#c5a059] text-[#0f172a]">📊 Dashboard (ကြည့်ရှုရန်)</button>
             <button id="group-input" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-200 hover:bg-slate-700">✏️ Data Input (ထည့်သွင်းရန်)</button>
+            <button id="btn-export-excel" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-emerald-600 text-white hover:bg-emerald-500">📥 Export Excel</button>
           </div>
           <div class="flex items-center gap-2 bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-700">
             <span id="cloud-status" class="text-[11px] font-semibold text-emerald-400">☁️ Syncing...</span>
