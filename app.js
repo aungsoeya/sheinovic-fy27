@@ -34,6 +34,26 @@ const AppModule = {
     this.updateFooter();
     this.showToast(msg);
   },
+  exportExcel() {
+    try {
+      const table = document.querySelector('#app-root table');
+      if (!table) {
+        this.showToast('Export လုပ်ရန် ဇယား (Table) မရှိသေးပါ။');
+        return;
+      }
+      if (typeof XLSX === 'undefined') {
+        this.showToast('Excel Library load မဖြစ်သေးပါ။ အင်တာနက်စစ်ဆေးပါ။');
+        return;
+      }
+      const tabName = (this.ui.activeTab || 'report').replace(/[^a-zA-Z0-9_-]/g, '_');
+      const wb = XLSX.utils.table_to_book(table, { sheet: tabName.slice(0, 31) });
+      const dateStr = new Date().toISOString().slice(0, 10);
+      XLSX.writeFile(wb, `SHEINOVIC_FY27_${tabName}_${dateStr}.xlsx`);
+      this.showToast('Excel ဖိုင် (.xlsx) ဒေါင်းလုဒ်ဆွဲပြီးပါပြီ။');
+    } catch (err) {
+      this.showToast('Export Error: ' + err.message);
+    }
+  },
   updateFooter() {
     const meta = this.state.meta || {};
     document.getElementById('footer-meta').textContent =
@@ -92,6 +112,8 @@ const AppModule = {
     if (!this.state.users) this.state.users = { ...ConfigModule.USERS };
     document.getElementById('group-dash').onclick = () => { this.ui.group = 'dash'; this.ui.activeTab = 'dash-mya'; this.render(); };
     document.getElementById('group-input').onclick = () => { this.ui.group = 'input'; this.ui.activeTab = 'input-actual'; this.render(); };
+    const exportBtn = document.getElementById('btn-export-excel');
+    if (exportBtn) exportBtn.onclick = () => this.exportExcel();
     AuthModule.init(
       () => this.state.users || ConfigModule.USERS,
       async (user) => {
