@@ -7,7 +7,7 @@ const AppModule = {
   currentUser: '',
   ui: {
     group: 'dash',
-    activeTab: 'dash-compare',
+    activeTab: 'dash-mya',
     cmpMode: 'target',
     cmpMonths: [0,1,2,3,4,5,6,7,8,9,10,11],
     buViewBU: 'BPO',
@@ -47,9 +47,15 @@ const AppModule = {
 
     const tabs = this.ui.group === 'dash' ? ConfigModule.DASH_TABS : ConfigModule.INPUT_TABS;
     const subNav = document.getElementById('sub-nav');
-    subNav.innerHTML = tabs.map(t =>
-      `<button class="nav-btn px-3 py-1.5 rounded-lg text-xs whitespace-nowrap transition ${this.ui.activeTab === t.id ? 'active' : 'text-slate-200 hover:bg-slate-700'}" data-tab="${t.id}">${t.label}</button>`
-    ).join('');
+    subNav.innerHTML = tabs.map(t => {
+      const isActive = this.ui.activeTab === t.id;
+      const cls = isActive
+        ? 'active'
+        : t.primary
+          ? 'bg-teal-900/60 text-teal-200 border border-teal-500/50 hover:bg-teal-800/80 font-semibold'
+          : 'text-slate-200 hover:bg-slate-700';
+      return `<button class="nav-btn px-3 py-1.5 rounded-lg text-xs whitespace-nowrap transition ${cls}" data-tab="${t.id}">${t.label}</button>`;
+    }).join('');
     subNav.querySelectorAll('.nav-btn').forEach(btn => {
       btn.onclick = () => { this.ui.activeTab = btn.getAttribute('data-tab'); this.render(); };
     });
@@ -84,7 +90,7 @@ const AppModule = {
   start() {
     this.state = StorageModule.loadData();
     if (!this.state.users) this.state.users = { ...ConfigModule.USERS };
-    document.getElementById('group-dash').onclick = () => { this.ui.group = 'dash'; this.ui.activeTab = 'dash-compare'; this.render(); };
+    document.getElementById('group-dash').onclick = () => { this.ui.group = 'dash'; this.ui.activeTab = 'dash-mya'; this.render(); };
     document.getElementById('group-input').onclick = () => { this.ui.group = 'input'; this.ui.activeTab = 'input-actual'; this.render(); };
     AuthModule.init(
       () => this.state.users || ConfigModule.USERS,
