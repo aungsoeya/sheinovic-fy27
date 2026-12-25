@@ -333,132 +333,165 @@ const ViewsModule = {
   renderCompare(root, state, ui, detailed, rerender) {
     const idxs = ui.cmpMonths.length ? ui.cmpMonths : [0];
     const mode = ui.cmpMode;
+    const ccyMode = ui.cmpCcyMode || 'split';
     const prefix = detailed ? 'cmpd' : 'cmp';
 
-    const calcBuCat = (bu, cat) => state.budgetItems
-      .filter(it => it.bu_id === bu && it.category === cat)
-      .reduce((s, it) => s + CalcModule.itemSumMMK(it, idxs, mode, state.settings), 0);
+    const getSum = (items) => {
+      let mmk = 0, thb = 0, eq = 0;
+      items.forEach(it => {
+        const arr = mode === 'actual' ? it.actuals : it.targets;
+        idxs.forEach(i => {
+          const val = Number(arr[i]) || 0;
+          if (it.ccy === 'THB') {
+            const fx = mode === 'actual' ? (Number(state.settings.actualFx[i]) || state.settings.estimateFx) : state.settings.estimateFx;
+            thb += val;
+            eq += val * fx;
+          } else {
+            mmk += val;
+            eq += val;
+          }
+        });
+      });
+      return { mmk, thb, eq };
+    };
 
-    const revByBu = { BPO: calcBuCat('BPO','Revenue'), CS: calcBuCat('CS','Revenue'), KIBO: calcBuCat('KIBO','Revenue'), OTHER: 0 };
-    const totRev = revByBu.BPO + revByBu.CS + revByBu.KIBO;
+    const addS = (a, b) => ({ mmk: a.mmk + b.mmk, thb: a.thb + b.thb, eq: a.eq + b.eq });
+    const subS = (a, b) => ({ mmk: a.mmk - b.mmk, thb: a.thb - b.thb, eq: a.eq - b.eq });
+    const zS = () => ({ mmk: 0, thb: 0, eq: 0 });
+
+    const calcBuCat = (bu, cat) => getSum(state.budgetItems.filter(it => it.bu_id === bu && it.category === cat));
+    const calcOther = () => addS(calcBuCat('HOLD', 'Other BU (CF-Only)'), calcBuCat('CJ', 'Other BU (CF-Only)'));
+
+    const revByBu = { BPO: calcBuCat('BPO', 'Revenue'), CS: calcBuCat('CS', 'Revenue'), KIBO: calcBuCat('KIBO', 'Revenue'), OTHER: zS() };
+    const totRev = addS(addS(revByBu.BPO, revByBu.CS), revByBu.KIBO);
 
     const costCats = ['Direct Cost (COGS)', 'HR Costs', 'Operating Expense', 'Shared Supporting (50:50)'];
-    const costByBu = { BPO: 0, CS: 0, KIBO: 0, OTHER: calcBuCat('HOLD','Other BU (CF-Only)') + calcBuCat('CJ','Other BU (CF-Only)') };
+    const costByBu = { BPO: zS(), CS: zS(), KIBO: zS(), OTHER: calcOther() };
     costCats.forEach(c => {
-      costByBu.BPO += calcBuCat('BPO', c);
-      costByBu.CS += calcBuCat('CS', c);
-      costByBu.KIBO += calcBuCat('KIBO', c);
+      costByBu.BPO = addS(costByBu.BPO, calcBuCat('BPO', c));
+      costByBu.CS = addS(costByBu.CS, calcBuCat('CS', c));
+      costByBu.KIBO = addS(costByBu.KIBO, calcBuCat('KIBO', c));
     });
-    const totCost = costByBu.BPO + costByBu.CS + costByBu.KIBO + costByBu.OTHER;
+    const totCost = addS(addS(addS(costByBu.BPO, costByBu.CS), costByBu.KIBO), costByBu.OTHER);
 
     const pl = {
-      BPO: revByBu.BPO - costByBu.BPO,
-      CS: revByBu.CS - costByBu.CS,
-      KIBO: revByBu.KIBO - costByBu.KIBO,
-      OTHER: -costByBu.OTHER,
-      TOT: totRev - totCost
+      BPO: subS(revByBu.BPO, costByBu.BPO),
+      CS: subS(revByBu.CS, costByBu.CS),
+      KIBO: subS(revByBu.KIBO, costByBu.KIBO),
+      OTHER: subS(zS(), costByBu.OTHER),
+      TOT: subS(totRev, totCost)
     };
-    const margin = (r, p) => r > 0 ? ((p / r) * 100).toFixed(1) + '%' : 'N/A';
+    const margin = (r, p) => r.eq > 0 ? ((p.eq / r.eq) * 100).toFixed(1) + '%' : 'N/A';
+
+    const colSpan = ccyMode === 'split' ? 16 : 6;
+    const renderCells = (v, isParen = false, isTot = false) => {
+      const f = isParen ? CalcModule.fmtParen : CalcModule.fmt;
+      const bCls = isTot ? 'border-l-2 border-slate-300 bg-slate-50/70' : 'border-l border-slate-200';
+      if (ccyMode === 'split') {
+        return `<td class="px-2 py-2 text-right tabular-nums ${bCls}">${f(v.mmk)}</td><td class="px-2 py-2 text-right tabular-nums">${f(v.thb)}</td><td class="px-2 py-2 text-right tabular-nums font-semibold bg-slate-50/80">${f(v.eq)}</td>`;
+      }
+      return `<td class="px-4 py-2 text-right tabular-nums ${isTot ? 'font-bold' : ''}">${f(v.eq)}</td>`;
+    };
+    const renderRow = (label, b, cs, k, o, t, cls = 'border-b hover:bg-slate-50', isParen = false, stickyBg = 'bg-white') => `
+      <tr class="${cls} text-xs">
+        <td class="px-4 py-2 sticky-col ${stickyBg} whitespace-nowrap">${label}</td>
+        ${renderCells(b, isParen)}${renderCells(cs, isParen)}${renderCells(k, isParen)}${renderCells(o, isParen)}${renderCells(t, isParen, true)}
+      </tr>`;
 
     let bodyRows = '';
     if (!detailed) {
       bodyRows = `
-        <tr class="bg-blue-50 font-bold text-slate-800"><td colspan="6" class="px-4 py-2 text-xs uppercase tracking-wider">Revenue Details (MMK equivalent)</td></tr>
-        <tr class="border-b"><td class="px-4 py-2">Operating Revenue</td><td class="px-4 py-2 text-right tabular-nums">${CalcModule.fmt(revByBu.BPO)}</td><td class="px-4 py-2 text-right tabular-nums">${CalcModule.fmt(revByBu.CS)}</td><td class="px-4 py-2 text-right tabular-nums">${CalcModule.fmt(revByBu.KIBO)}</td><td class="px-4 py-2 text-right tabular-nums">0</td><td class="px-4 py-2 text-right tabular-nums font-semibold">${CalcModule.fmt(totRev)}</td></tr>
-        <tr class="bg-emerald-50 font-bold border-y border-emerald-200"><td class="px-4 py-2">TOTAL REVENUE</td><td class="px-4 py-2 text-right tabular-nums">${CalcModule.fmt(revByBu.BPO)}</td><td class="px-4 py-2 text-right tabular-nums">${CalcModule.fmt(revByBu.CS)}</td><td class="px-4 py-2 text-right tabular-nums">${CalcModule.fmt(revByBu.KIBO)}</td><td class="px-4 py-2 text-right tabular-nums">0</td><td class="px-4 py-2 text-right tabular-nums">${CalcModule.fmt(totRev)}</td></tr>
-        <tr class="bg-slate-100 font-bold text-slate-800"><td colspan="6" class="px-4 py-2 text-xs uppercase tracking-wider">Cost Breakdown (MMK equivalent)</td></tr>
+        <tr class="bg-blue-50 font-bold text-slate-800"><td colspan="${colSpan}" class="px-4 py-2 text-xs uppercase tracking-wider sticky-col bg-blue-50">Revenue Details</td></tr>
+        ${renderRow('Operating Revenue', revByBu.BPO, revByBu.CS, revByBu.KIBO, zS(), totRev)}
+        ${renderRow('TOTAL REVENUE', revByBu.BPO, revByBu.CS, revByBu.KIBO, zS(), totRev, 'bg-emerald-50 font-bold border-y border-emerald-200 text-emerald-950', false, 'bg-emerald-50')}
+        <tr class="bg-slate-100 font-bold text-slate-800"><td colspan="${colSpan}" class="px-4 py-2 text-xs uppercase tracking-wider sticky-col bg-slate-100">Cost Breakdown</td></tr>
         ${costCats.map(c => {
-          const b = calcBuCat('BPO', c), cs = calcBuCat('CS', c), k = calcBuCat('KIBO', c), t = b + cs + k;
-          return `<tr class="border-b hover:bg-slate-50"><td class="px-4 py-2">${c}</td><td class="px-4 py-2 text-right tabular-nums">${CalcModule.fmt(b)}</td><td class="px-4 py-2 text-right tabular-nums">${CalcModule.fmt(cs)}</td><td class="px-4 py-2 text-right tabular-nums">${CalcModule.fmt(k)}</td><td class="px-4 py-2 text-right tabular-nums">0</td><td class="px-4 py-2 text-right tabular-nums font-medium">${CalcModule.fmt(t)}</td></tr>`;
+          const b = calcBuCat('BPO', c), cs = calcBuCat('CS', c), k = calcBuCat('KIBO', c), t = addS(addS(b, cs), k);
+          return renderRow(c, b, cs, k, zS(), t);
         }).join('')}
-        <tr class="bg-amber-50 border-b"><td class="px-4 py-2 font-medium">Other BU Expenses (HOLD &amp; CJ)</td><td class="px-4 py-2 text-right tabular-nums">0</td><td class="px-4 py-2 text-right tabular-nums">0</td><td class="px-4 py-2 text-right tabular-nums">0</td><td class="px-4 py-2 text-right tabular-nums">${CalcModule.fmt(costByBu.OTHER)}</td><td class="px-4 py-2 text-right tabular-nums font-medium">${CalcModule.fmt(costByBu.OTHER)}</td></tr>`;
+        ${renderRow('Other BU Expenses (HOLD &amp; CJ)', zS(), zS(), zS(), costByBu.OTHER, costByBu.OTHER, 'bg-amber-50 border-b font-medium', false, 'bg-amber-50')}`;
     } else {
       const allCats = ['Revenue', 'Direct Cost (COGS)', 'HR Costs', 'Operating Expense', 'Shared Supporting (50:50)', 'Other BU (CF-Only)'];
       bodyRows = allCats.map(cat => {
         const items = state.budgetItems.filter(it => it.category === cat);
-        const hdr = `<tr class="bg-blue-50/80 font-bold text-slate-800"><td colspan="6" class="px-4 py-1.5 text-xs uppercase tracking-wider">${cat}</td></tr>`;
-        let sumB = 0, sumCS = 0, sumK = 0, sumO = 0, sumTot = 0;
+        const hdr = `<tr class="bg-blue-50/80 font-bold text-slate-800"><td colspan="${colSpan}" class="px-4 py-1.5 text-xs uppercase tracking-wider sticky-col bg-blue-50/80">${cat}</td></tr>`;
+        let sumB = zS(), sumCS = zS(), sumK = zS(), sumO = zS(), sumTot = zS();
         const rows = items.map(it => {
-          const val = CalcModule.itemSumMMK(it, idxs, mode, state.settings);
-          const b = it.bu_id === 'BPO' ? val : 0, cs = it.bu_id === 'CS' ? val : 0, k = it.bu_id === 'KIBO' ? val : 0, o = (it.bu_id === 'HOLD' || it.bu_id === 'CJ') ? val : 0;
-          sumB += b; sumCS += cs; sumK += k; sumO += o; sumTot += val;
-          return `<tr class="border-b hover:bg-slate-50 text-xs">
-            <td class="px-4 py-2"><span class="inline-block bg-slate-200 text-slate-800 px-1.5 py-0.5 rounded font-mono mr-2">${it.code}</span>${it.desc}</td>
-            <td class="px-4 py-2 text-right tabular-nums">${CalcModule.fmt(b)}</td>
-            <td class="px-4 py-2 text-right tabular-nums">${CalcModule.fmt(cs)}</td>
-            <td class="px-4 py-2 text-right tabular-nums">${CalcModule.fmt(k)}</td>
-            <td class="px-4 py-2 text-right tabular-nums">${CalcModule.fmt(o)}</td>
-            <td class="px-4 py-2 text-right tabular-nums font-semibold">${CalcModule.fmt(val)}</td>
-          </tr>`;
+          const val = getSum([it]);
+          const b = it.bu_id === 'BPO' ? val : zS(), cs = it.bu_id === 'CS' ? val : zS(), k = it.bu_id === 'KIBO' ? val : zS(), o = (it.bu_id === 'HOLD' || it.bu_id === 'CJ') ? val : zS();
+          sumB = addS(sumB, b); sumCS = addS(sumCS, cs); sumK = addS(sumK, k); sumO = addS(sumO, o); sumTot = addS(sumTot, val);
+          return renderRow(`<span class="inline-block bg-slate-200 text-slate-800 px-1.5 py-0.5 rounded font-mono mr-2">${it.code}</span>${it.desc} <span class="text-slate-400">(${it.ccy})</span>`, b, cs, k, o, val);
         }).join('');
-        const subCls = cat === 'Revenue' ? 'bg-emerald-50 border-y border-emerald-200 text-emerald-950' : (cat === 'Other BU (CF-Only)' ? 'bg-amber-50 border-y border-amber-200 text-amber-950' : 'bg-slate-100 border-y border-slate-200 text-slate-900');
-        return hdr + rows + `<tr class="${subCls} font-bold text-xs">
-          <td class="px-4 py-2">Total ${cat}</td>
-          <td class="px-4 py-2 text-right tabular-nums">${CalcModule.fmt(sumB)}</td>
-          <td class="px-4 py-2 text-right tabular-nums">${CalcModule.fmt(sumCS)}</td>
-          <td class="px-4 py-2 text-right tabular-nums">${CalcModule.fmt(sumK)}</td>
-          <td class="px-4 py-2 text-right tabular-nums">${CalcModule.fmt(sumO)}</td>
-          <td class="px-4 py-2 text-right tabular-nums">${CalcModule.fmt(sumTot)}</td>
-        </tr>`;
+        const subCls = cat === 'Revenue' ? 'bg-emerald-50 border-y border-emerald-200 text-emerald-950 font-bold' : (cat === 'Other BU (CF-Only)' ? 'bg-amber-50 border-y border-amber-200 text-amber-950 font-bold' : 'bg-slate-100 border-y border-slate-200 text-slate-900 font-bold');
+        const subBg = cat === 'Revenue' ? 'bg-emerald-50' : (cat === 'Other BU (CF-Only)' ? 'bg-amber-50' : 'bg-slate-100');
+        return hdr + rows + renderRow(`Total ${cat}`, sumB, sumCS, sumK, sumO, sumTot, subCls, false, subBg);
       }).join('');
     }
 
+    const buGroups = ['BPO', 'Charmya Study (CS)', 'KIBO', 'Holding / CJ', 'Total'];
+    const theadHtml = ccyMode === 'split'
+      ? `<tr>
+          <th rowspan="2" class="px-4 py-2.5 sticky-col bg-[#1e3a8a]">Description</th>
+          ${buGroups.map((g, i) => `<th colspan="3" class="px-2 py-1.5 text-center ${i === 4 ? 'border-l-2 border-slate-400 bg-[#0f172a]' : 'border-l border-blue-700'}">${g}</th>`).join('')}
+        </tr>
+        <tr class="bg-[#172554]">
+          ${buGroups.map((_, i) => `<th class="px-2 py-1 text-right ${i === 4 ? 'border-l-2 border-slate-400' : 'border-l border-blue-800'}">MMK</th><th class="px-2 py-1 text-right">THB</th><th class="px-2 py-1 text-right">Eq. (MMK)</th>`).join('')}
+        </tr>`
+      : `<tr>
+          <th class="px-4 py-3 sticky-col bg-[#1e3a8a]">Description</th>
+          <th class="px-4 py-3 text-right">BPO</th>
+          <th class="px-4 py-3 text-right">Charmya Study (CS)</th>
+          <th class="px-4 py-3 text-right">KIBO (MMK eq.)</th>
+          <th class="px-4 py-3 text-right">Holding / CJ</th>
+          <th class="px-4 py-3 text-right">Total</th>
+        </tr>`;
+
     root.innerHTML = `
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-        <div class="bg-[#0f172a] text-white px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div class="bg-[#0f172a] text-white px-5 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
           <div>
             <h2 class="text-lg font-bold">${detailed ? 'BL Comparison (Detailed) — ' : 'Business Line Comparison — '}${CalcModule.getMonthsLabel(idxs)}</h2>
-            <p class="text-xs text-slate-300">Myanmar &amp; Thailand combined | Reporting currency: MMK | Mode: ${mode === 'target' ? 'Estimate (Fixed FX 160)' : 'Actual (Dynamic FX)'}</p>
+            <p class="text-xs text-slate-300">Currency View: ${ccyMode === 'split' ? 'Split (MMK / THB) + MMK Equivalent' : 'MMK Equivalent Only'} | Mode: ${mode === 'target' ? 'Estimate (Fixed FX 160)' : 'Actual (Dynamic FX)'}</p>
           </div>
-          <div class="flex items-center gap-1 bg-slate-800 p-1 rounded-xl">
-            <button class="${prefix}-mode px-3 py-1 rounded-lg text-xs font-semibold ${mode === 'target' ? 'bg-[#c5a059] text-[#0f172a]' : 'text-slate-200'}" data-m="target">Estimate</button>
-            <button class="${prefix}-mode px-3 py-1 rounded-lg text-xs font-semibold ${mode === 'actual' ? 'bg-[#c5a059] text-[#0f172a]' : 'text-slate-200'}" data-m="actual">Actual</button>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex items-center gap-1 bg-slate-800 p-1 rounded-xl">
+              <button class="${prefix}-ccy px-2.5 py-1 rounded-lg text-xs font-semibold ${ccyMode === 'split' ? 'bg-[#c5a059] text-[#0f172a]' : 'text-slate-200'}" data-c="split">Split (MMK / THB)</button>
+              <button class="${prefix}-ccy px-2.5 py-1 rounded-lg text-xs font-semibold ${ccyMode === 'mmk' ? 'bg-[#c5a059] text-[#0f172a]' : 'text-slate-200'}" data-c="mmk">MMK Equivalent</button>
+            </div>
+            <div class="flex items-center gap-1 bg-slate-800 p-1 rounded-xl">
+              <button class="${prefix}-mode px-3 py-1 rounded-lg text-xs font-semibold ${mode === 'target' ? 'bg-[#c5a059] text-[#0f172a]' : 'text-slate-200'}" data-m="target">Estimate</button>
+              <button class="${prefix}-mode px-3 py-1 rounded-lg text-xs font-semibold ${mode === 'actual' ? 'bg-[#c5a059] text-[#0f172a]' : 'text-slate-200'}" data-m="actual">Actual</button>
+            </div>
           </div>
         </div>
         <div class="px-5 py-3 bg-slate-50 border-b border-slate-200">${CalcModule.buildPeriodBar(prefix, idxs)}</div>
         <div class="overflow-x-auto">
-          <table class="w-full text-sm text-left border-collapse">
-            <thead class="bg-[#1e3a8a] text-white text-xs">
-              <tr>
-                <th class="px-4 py-3 sticky-col bg-[#1e3a8a]">Description</th>
-                <th class="px-4 py-3 text-right">BPO</th>
-                <th class="px-4 py-3 text-right">Charmya Study (CS)</th>
-                <th class="px-4 py-3 text-right">KIBO (MMK eq.)</th>
-                <th class="px-4 py-3 text-right">Holding / CJ</th>
-                <th class="px-4 py-3 text-right">Total</th>
-              </tr>
-            </thead>
+          <table class="w-full text-xs text-left border-collapse">
+            <thead class="bg-[#1e3a8a] text-white">${theadHtml}</thead>
             <tbody>
               ${bodyRows}
-              <tr class="bg-rose-50 font-bold border-y border-rose-200">
-                <td class="px-4 py-2.5">TOTAL COST</td>
-                <td class="px-4 py-2.5 text-right tabular-nums">${CalcModule.fmt(costByBu.BPO)}</td>
-                <td class="px-4 py-2.5 text-right tabular-nums">${CalcModule.fmt(costByBu.CS)}</td>
-                <td class="px-4 py-2.5 text-right tabular-nums">${CalcModule.fmt(costByBu.KIBO)}</td>
-                <td class="px-4 py-2.5 text-right tabular-nums">${CalcModule.fmt(costByBu.OTHER)}</td>
-                <td class="px-4 py-2.5 text-right tabular-nums">${CalcModule.fmt(totCost)}</td>
-              </tr>
-              <tr class="bg-slate-100 font-bold border-b border-slate-300">
-                <td class="px-4 py-2.5">PROFIT / (LOSS)</td>
-                <td class="px-4 py-2.5 text-right tabular-nums">${CalcModule.fmtParen(pl.BPO)}</td>
-                <td class="px-4 py-2.5 text-right tabular-nums">${CalcModule.fmtParen(pl.CS)}</td>
-                <td class="px-4 py-2.5 text-right tabular-nums">${CalcModule.fmtParen(pl.KIBO)}</td>
-                <td class="px-4 py-2.5 text-right tabular-nums">${CalcModule.fmtParen(pl.OTHER)}</td>
-                <td class="px-4 py-2.5 text-right tabular-nums">${CalcModule.fmtParen(pl.TOT)}</td>
-              </tr>
+              ${renderRow('TOTAL COST', costByBu.BPO, costByBu.CS, costByBu.KIBO, costByBu.OTHER, totCost, 'bg-rose-50 font-bold border-y border-rose-200 text-rose-950', false, 'bg-rose-50')}
+              ${renderRow('PROFIT / (LOSS)', pl.BPO, pl.CS, pl.KIBO, pl.OTHER, pl.TOT, 'bg-slate-100 font-bold border-b border-slate-300', true, 'bg-slate-100')}
               <tr class="bg-emerald-50 font-bold text-xs">
-                <td class="px-4 py-2.5">Profit Margin (%)</td>
-                <td class="px-4 py-2.5 text-right tabular-nums">${margin(revByBu.BPO, pl.BPO)}</td>
-                <td class="px-4 py-2.5 text-right tabular-nums">${margin(revByBu.CS, pl.CS)}</td>
-                <td class="px-4 py-2.5 text-right tabular-nums">${margin(revByBu.KIBO, pl.KIBO)}</td>
-                <td class="px-4 py-2.5 text-right tabular-nums">N/A</td>
-                <td class="px-4 py-2.5 text-right tabular-nums">${margin(totRev, pl.TOT)}</td>
+                <td class="px-4 py-2.5 sticky-col bg-emerald-50">Profit Margin (%)</td>
+                ${ccyMode === 'split'
+                  ? `<td class="px-2 py-2.5 text-right border-l border-slate-200">—</td><td class="px-2 py-2.5 text-right">—</td><td class="px-2 py-2.5 text-right">${margin(revByBu.BPO, pl.BPO)}</td>
+                     <td class="px-2 py-2.5 text-right border-l border-slate-200">—</td><td class="px-2 py-2.5 text-right">—</td><td class="px-2 py-2.5 text-right">${margin(revByBu.CS, pl.CS)}</td>
+                     <td class="px-2 py-2.5 text-right border-l border-slate-200">—</td><td class="px-2 py-2.5 text-right">—</td><td class="px-2 py-2.5 text-right">${margin(revByBu.KIBO, pl.KIBO)}</td>
+                     <td class="px-2 py-2.5 text-right border-l border-slate-200">—</td><td class="px-2 py-2.5 text-right">—</td><td class="px-2 py-2.5 text-right">N/A</td>
+                     <td class="px-2 py-2.5 text-right border-l-2 border-slate-300">—</td><td class="px-2 py-2.5 text-right">—</td><td class="px-2 py-2.5 text-right">${margin(totRev, pl.TOT)}</td>`
+                  : `<td class="px-4 py-2.5 text-right tabular-nums">${margin(revByBu.BPO, pl.BPO)}</td>
+                     <td class="px-4 py-2.5 text-right tabular-nums">${margin(revByBu.CS, pl.CS)}</td>
+                     <td class="px-4 py-2.5 text-right tabular-nums">${margin(revByBu.KIBO, pl.KIBO)}</td>
+                     <td class="px-4 py-2.5 text-right tabular-nums">N/A</td>
+                     <td class="px-4 py-2.5 text-right tabular-nums">${margin(totRev, pl.TOT)}</td>`}
               </tr>
             </tbody>
           </table>
         </div>
       </div>`;
 
+    root.querySelectorAll('.' + prefix + '-ccy').forEach(btn => { btn.onclick = () => { ui.cmpCcyMode = btn.getAttribute('data-c'); rerender(); }; });
     root.querySelectorAll('.' + prefix + '-mode').forEach(btn => { btn.onclick = () => { ui.cmpMode = btn.getAttribute('data-m'); rerender(); }; });
     const allBtn = root.querySelector('.' + prefix + '-all');
     if (allBtn) allBtn.onclick = () => { ui.cmpMonths = [0,1,2,3,4,5,6,7,8,9,10,11]; rerender(); };
