@@ -3,6 +3,125 @@
  * All Dashboard & Data Input UI Renderers
  * ===================================================================== */
 const ViewsModule = {
+  renderNotes(root) {
+    root.innerHTML = `
+      <div class="space-y-6">
+        <!-- Header Banner -->
+        <div class="bg-[#0f172a] text-white rounded-2xl p-6 shadow-sm border border-slate-700">
+          <h2 class="text-xl font-bold flex items-center gap-2">📌 FY2027 Budget Notes &amp; Strategic Plans</h2>
+          <p class="text-xs text-slate-300 mt-1">BPO &amp; KIBO Revenue Plans, HR Cost Change Summary, နှင့် Key Budget Assumptions များ အားလုံးကို တစ်နေရာတည်းတွင် စုစည်းဖော်ပြထားပါသည်။</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- 1. BPO FY2027 Revenue Plan -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="bg-[#1e3a8a] text-white px-5 py-3.5">
+              <h3 class="font-bold text-sm">၁။ BPO FY2027 Revenue Plan</h3>
+              <p class="text-[11px] text-blue-100 mt-0.5">လစဉ် ကျပ် 62.75 သန်း • တစ်နှစ် ကျပ် 753.00 သန်း (Q1–Q4 တစ်ပိုင်းလျှင် 188.25 သန်း)</p>
+            </div>
+            <div class="p-5 space-y-3 text-xs text-slate-700">
+              <p>Call Center &amp; CR Service က ဝင်ငွေရဲ့ <b>92.0%</b> ရှိပြီး Legal Service က ကျန်တဲ့ <b>8.0%</b> ကို ဖြည့်ပေးပါတယ်။</p>
+              <div class="overflow-x-auto border rounded-xl">
+                <table class="w-full text-left border-collapse">
+                  <thead class="bg-slate-100 text-slate-800 font-bold">
+                    <tr><th class="px-3 py-2">Code</th><th class="px-3 py-2">ဝန်ဆောင်မှု</th><th class="px-3 py-2 text-right">လစဉ် (သန်း)</th><th class="px-3 py-2 text-right">FY2027 (သန်း)</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr class="border-t"><td class="px-3 py-2 font-mono">R-1.1</td><td class="px-3 py-2">Call Center &amp; CR Service</td><td class="px-3 py-2 text-right tabular-nums">57.75</td><td class="px-3 py-2 text-right tabular-nums font-semibold">693.00</td></tr>
+                    <tr class="border-t"><td class="px-3 py-2 font-mono">R-1.3</td><td class="px-3 py-2">Legal Service</td><td class="px-3 py-2 text-right tabular-nums">5.00</td><td class="px-3 py-2 text-right tabular-nums font-semibold">60.00</td></tr>
+                    <tr class="border-t bg-emerald-50 font-bold text-emerald-950"><td colspan="2" class="px-3 py-2">စုစုပေါင်း (MMK သန်း)</td><td class="px-3 py-2 text-right tabular-nums">62.75</td><td class="px-3 py-2 text-right tabular-nums">753.00</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <p class="text-[11px] text-slate-500 bg-slate-50 p-2.5 rounded-lg border">Digital Media ဝင်ငွေကို ဖယ်ထားပြီး M38 Production အတွက်လည်း BPO အောက်မှာ ဝင်ငွေ လျာထားချက် မရှိပါဘူး။</p>
+            </div>
+          </div>
+
+          <!-- 2. KIBO FY2027 Revenue Plan -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="bg-teal-800 text-white px-5 py-3.5">
+              <h3 class="font-bold text-sm">၂။ KIBO FY2027 Revenue Plan (Jan–Jun Only)</h3>
+              <p class="text-[11px] text-teal-100 mt-0.5">စုစုပေါင်း 130,000 THB (ကျပ် 20.8 သန်း) • 1 THB = 160 MMK</p>
+            </div>
+            <div class="p-5 space-y-3 text-xs text-slate-700">
+              <p><b>R-5.2 Japan Visa Application Service:</b> တစ်ဦးလျှင် 10,000 THB × စုစုပေါင်း <b>13 ဦး</b> = 130,000 THB</p>
+              <div class="overflow-x-auto border rounded-xl">
+                <table class="w-full text-left border-collapse">
+                  <thead class="bg-slate-100 text-slate-800 font-bold">
+                    <tr><th class="px-3 py-2">လ</th><th class="px-3 py-2 text-center">ဦးရေ</th><th class="px-3 py-2 text-right">THB</th><th class="px-3 py-2 text-right">MMK (သန်း)</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr class="border-t"><td class="px-3 py-1.5">Jan – May (တစ်လ)</td><td class="px-3 py-1.5 text-center">2 ဦး/လ</td><td class="px-3 py-1.5 text-right tabular-nums">20,000</td><td class="px-3 py-1.5 text-right tabular-nums">3.2</td></tr>
+                    <tr class="border-t"><td class="px-3 py-1.5">June</td><td class="px-3 py-1.5 text-center">3 ဦး</td><td class="px-3 py-1.5 text-right tabular-nums">30,000</td><td class="px-3 py-1.5 text-right tabular-nums">4.8</td></tr>
+                    <tr class="border-t text-slate-400"><td class="px-3 py-1.5">July – December</td><td class="px-3 py-1.5 text-center">0</td><td class="px-3 py-1.5 text-right tabular-nums">0</td><td class="px-3 py-1.5 text-right tabular-nums">0.0</td></tr>
+                    <tr class="border-t bg-emerald-50 font-bold text-emerald-950"><td class="px-3 py-2">FY2027 စုစုပေါင်း</td><td class="px-3 py-2 text-center">13 ဦး</td><td class="px-3 py-2 text-right tabular-nums">130,000</td><td class="px-3 py-2 text-right tabular-nums">20.8</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <p class="text-[11px] text-slate-500 bg-slate-50 p-2.5 rounded-lg border">KIBO ကို June 2027 အထိ လည်ပတ်ဖို့ လျာထားတာကြောင့် July မှစပြီး ဝင်ငွေနှင့် လည်ပတ်စရိတ် သုညဖြစ်ပါတယ်။</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. HR Cost Changes -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="bg-[#0f172a] text-white px-5 py-3.5">
+            <h3 class="font-bold text-sm">၃။ FY2027 Budget — HR Cost ပြောင်းလဲမှု (Dec 2026 Base)</h3>
+            <p class="text-[11px] text-slate-300 mt-0.5">February 2027 တွင် December 2026 ထက် 110,000 MMK နှင့် 127,600 THB လျော့ကျပါသည်။</p>
+          </div>
+          <div class="p-5 space-y-4 text-xs text-slate-700">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="overflow-x-auto border rounded-xl">
+                <table class="w-full text-left border-collapse">
+                  <thead class="bg-slate-100 text-slate-800 font-bold">
+                    <tr><th class="px-3 py-2">စုစုပေါင်း HR Cost</th><th class="px-3 py-2 text-right">MMK</th><th class="px-3 py-2 text-right">THB</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr class="border-t"><td class="px-3 py-1.5">December 2026 (Base)</td><td class="px-3 py-1.5 text-right tabular-nums">9,960,000</td><td class="px-3 py-1.5 text-right tabular-nums">373,557</td></tr>
+                    <tr class="border-t"><td class="px-3 py-1.5">January 2027</td><td class="px-3 py-1.5 text-right tabular-nums">9,650,000</td><td class="px-3 py-1.5 text-right tabular-nums">273,657</td></tr>
+                    <tr class="border-t"><td class="px-3 py-1.5">February 2027</td><td class="px-3 py-1.5 text-right tabular-nums">9,850,000</td><td class="px-3 py-1.5 text-right tabular-nums">245,957</td></tr>
+                    <tr class="border-t bg-amber-50 font-bold"><td class="px-3 py-1.5">Feb − Jan</td><td class="px-3 py-1.5 text-right tabular-nums text-rose-700">+200,000</td><td class="px-3 py-1.5 text-right tabular-nums text-emerald-700">−27,700</td></tr>
+                    <tr class="border-t bg-emerald-50 font-bold"><td class="px-3 py-1.5">Feb − Dec</td><td class="px-3 py-1.5 text-right tabular-nums text-emerald-700">−110,000</td><td class="px-3 py-1.5 text-right tabular-nums text-emerald-700">−127,600</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="bg-slate-50 p-4 rounded-xl border space-y-2">
+                <p><b>• Holding လစာများ ဖယ်ထားခြင်း:</b> −910,000 MMK နှင့် −59,000 THB/လ သက်သာ။ Thailand Accommodation (10,800 THB/လ) ဆက်ထည့်ထားသည်။</p>
+                <p><b>• BPO ပြောင်းလဲမှု:</b> Cho Thet Swe, Nandar Lin, Htet Aung Wunna, Min Khant Thura တို့ကို Feb မှစဖယ်ထားပြီး Thet Lwin Win လစာ 6,000 → 10,000 THB တိုးထားသည်။</p>
+                <p><b>• CS Director &amp; Raise:</b> Ma Khin May Hsu (1,500,000 MMK/လ) ကို Dec 2026 မှစထည့်ထားပြီး Yoon Yadanar Kyaw လစာ Feb တွင် +200,000 MMK တိုးထားသည်။</p>
+                <p><b>• KIBO Severance Pay (Jun):</b> Weeradech Saenta (90,000 THB) + Suttida Homdee (60,000 THB) = <b>150,000 THB</b>။</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. Key Budget Notes -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="bg-[#c5a059] text-[#0f172a] px-5 py-3">
+            <h3 class="font-bold text-sm">၄။ FY2027 Key Budget Notes &amp; Assumptions</h3>
+          </div>
+          <div class="p-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+            <div class="p-3.5 rounded-xl bg-slate-50 border">
+              <div class="font-bold text-[#0f172a] mb-1">CS Marketing Cost</div>
+              <p class="text-slate-600">E-2.2.4 အဖြစ် Jan–Dec တစ်လ <b>3,000,000 MMK</b> (တစ်နှစ် <b>36,000,000 MMK</b>) လျာထားပါသည်။</p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-50 border">
+              <div class="font-bold text-[#0f172a] mb-1">HR Reserve Fund (25%)</div>
+              <p class="text-slate-600">Mar–Dec သာ ထည့်သွင်းထားပြီး တစ်လစုစုပေါင်း <b>1,175,000 MMK</b> နှင့် <b>29,850 THB</b> (10လ = 11.75M MMK / 298,500 THB) ဖြစ်ပါသည်။</p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-50 border">
+              <div class="font-bold text-[#0f172a] mb-1">Holding Accommodation</div>
+              <p class="text-slate-600">Khaing Mon Oo (1,800 THB) + Myat Hay Mar Kyaw (9,000 THB) = <b>10,800 THB/လ</b> ဆက်လျာထားပါသည်။</p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-50 border">
+              <div class="font-bold text-[#0f172a] mb-1">Supporting 50:50 Split</div>
+              <p class="text-slate-600">Myanmar &amp; Thailand Supporting Cost ကို <b>BPO 50%</b> နှင့် <b>Charmya Study 50%</b> ခွဲဝေထားပါသည်။ (Nov တွင် 6M MMK Accommodation ပါဝင်)</p>
+            </div>
+          </div>
+        </div>
+      </div>`;
+  },
+
   renderCompare(root, state, ui, detailed, rerender) {
     const idxs = ui.cmpMonths.length ? ui.cmpMonths : [0];
     const mode = ui.cmpMode;
@@ -273,7 +392,6 @@ const ViewsModule = {
     const mIdxs = ui.myaMonths.length ? ui.myaMonths : [0, 1, 2];
     const allCats = ['Revenue', 'Direct Cost (COGS)', 'HR Costs', 'Operating Expense', 'Shared Supporting (50:50)', 'Other BU (CF-Only)'];
 
-    // Track grand totals for Revenue & Cost (FY2027 Target, Monthly Target, Monthly Actual)
     let revFy = 0, costFy = 0;
     const revT = mIdxs.map(() => 0), revA = mIdxs.map(() => 0);
     const costT = mIdxs.map(() => 0), costA = mIdxs.map(() => 0);
@@ -303,7 +421,6 @@ const ViewsModule = {
         </tr>`;
       });
 
-      // Accumulate into grand totals
       if (cat === 'Revenue') {
         revFy += catFy;
         mIdxs.forEach((_, pos) => { revT[pos] += catT[pos]; revA[pos] += catA[pos]; });
@@ -324,7 +441,6 @@ const ViewsModule = {
       </tr>`;
     });
 
-    // Grand Total Cost & Profit / (Loss) rows
     bodyRows += `
       <tr class="bg-rose-50 font-bold text-xs border-y border-rose-200 text-rose-950">
         <td class="px-4 py-2.5 sticky-col bg-rose-50 whitespace-nowrap">TOTAL COST</td>
