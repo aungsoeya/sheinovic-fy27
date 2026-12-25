@@ -12,11 +12,36 @@ const ViewsModule = {
           <p class="text-xs text-slate-300 mt-1">BPO &amp; KIBO Revenue Plans, HR Cost Change Summary, နှင့် Key Budget Assumptions များ အားလုံးကို တစ်နေရာတည်းတွင် စုစည်းဖော်ပြထားပါသည်။</p>
         </div>
 
+        <!-- 1. Key Budget Notes -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="bg-[#c5a059] text-[#0f172a] px-5 py-3">
+            <h3 class="font-bold text-sm">၁။ FY2027 Key Budget Notes &amp; Assumptions</h3>
+          </div>
+          <div class="p-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+            <div class="p-3.5 rounded-xl bg-slate-50 border">
+              <div class="font-bold text-[#0f172a] mb-1">CS Marketing Cost</div>
+              <p class="text-slate-600">E-2.2.4 အဖြစ် Jan–Dec တစ်လ <b>3,000,000 MMK</b> (တစ်နှစ် <b>36,000,000 MMK</b>) လျာထားပါသည်။</p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-50 border">
+              <div class="font-bold text-[#0f172a] mb-1">HR Reserve Fund (25%)</div>
+              <p class="text-slate-600">Mar–Dec သာ ထည့်သွင်းထားပြီး တစ်လစုစုပေါင်း <b>1,175,000 MMK</b> နှင့် <b>29,850 THB</b> (10လ = 11.75M MMK / 298,500 THB) ဖြစ်ပါသည်။</p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-50 border">
+              <div class="font-bold text-[#0f172a] mb-1">Holding Accommodation</div>
+              <p class="text-slate-600">Khaing Mon Oo (1,800 THB) + Myat Hay Mar Kyaw (9,000 THB) = <b>10,800 THB/လ</b> ဆက်လျာထားပါသည်။</p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-50 border">
+              <div class="font-bold text-[#0f172a] mb-1">Supporting 50:50 Split</div>
+              <p class="text-slate-600">Myanmar &amp; Thailand Supporting Cost ကို <b>BPO 50%</b> နှင့် <b>Charmya Study 50%</b> ခွဲဝေထားပါသည်။ (Nov တွင် 6M MMK Accommodation ပါဝင်)</p>
+            </div>
+          </div>
+        </div>
+
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <!-- 1. BPO FY2027 Revenue Plan -->
+          <!-- 2. BPO FY2027 Revenue Plan -->
           <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
             <div class="bg-[#1e3a8a] text-white px-5 py-3.5">
-              <h3 class="font-bold text-sm">၁။ BPO FY2027 Revenue Plan</h3>
+              <h3 class="font-bold text-sm">၂။ BPO FY2027 Revenue Plan</h3>
               <p class="text-[11px] text-blue-100 mt-0.5">လစဉ် ကျပ် 62.75 သန်း • တစ်နှစ် ကျပ် 753.00 သန်း (Q1–Q4 တစ်ပိုင်းလျှင် 188.25 သန်း)</p>
             </div>
             <div class="p-5 space-y-3 text-xs text-slate-700">
@@ -37,10 +62,10 @@ const ViewsModule = {
             </div>
           </div>
 
-          <!-- 2. KIBO FY2027 Revenue Plan -->
+          <!-- 3. KIBO FY2027 Revenue Plan -->
           <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
             <div class="bg-teal-800 text-white px-5 py-3.5">
-              <h3 class="font-bold text-sm">၂။ KIBO FY2027 Revenue Plan (Jan–Jun Only)</h3>
+              <h3 class="font-bold text-sm">၃။ KIBO FY2027 Revenue Plan (Jan–Jun Only)</h3>
               <p class="text-[11px] text-teal-100 mt-0.5">စုစုပေါင်း 130,000 THB (ကျပ် 20.8 သန်း) • 1 THB = 160 MMK</p>
             </div>
             <div class="p-5 space-y-3 text-xs text-slate-700">
@@ -63,10 +88,10 @@ const ViewsModule = {
           </div>
         </div>
 
-        <!-- 2B. Charmya Study (CS) FY2027 Revenue Plan -->
+        <!-- 4. Charmya Study (CS) FY2027 Revenue Plan -->
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
           <div class="bg-indigo-900 text-white px-5 py-3.5">
-            <h3 class="font-bold text-sm">၂-က။ Charmya Study (CS) FY2027 Revenue Plan</h3>
+            <h3 class="font-bold text-sm">၄။ Charmya Study (CS) FY2027 Revenue Plan</h3>
             <p class="text-[11px] text-indigo-100 mt-0.5">ကျောင်းသားအသစ် 447 ဦး • FY2027 ကောက်ခံငွေ ကျပ် 1,796.5 သန်း (2028 Intake ကြိုတင်ခေါ်ယူမှု ပါဝင်)</p>
           </div>
           <div class="p-5 space-y-4 text-xs text-slate-700">
@@ -113,10 +138,10 @@ const ViewsModule = {
           </div>
         </div>
 
-        <!-- 3. HR Cost Changes -->
+        <!-- 5. HR Cost Changes -->
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
           <div class="bg-[#0f172a] text-white px-5 py-3.5">
-            <h3 class="font-bold text-sm">၃။ FY2027 Budget — HR Cost ပြောင်းလဲမှု (Dec 2026 Base)</h3>
+            <h3 class="font-bold text-sm">၅။ FY2027 Budget — HR Cost ပြောင်းလဲမှု (Dec 2026 Base)</h3>
             <p class="text-[11px] text-slate-300 mt-0.5">February 2027 တွင် December 2026 ထက် 110,000 MMK နှင့် 127,600 THB လျော့ကျပါသည်။</p>
           </div>
           <div class="p-5 space-y-4 text-xs text-slate-700">
@@ -141,31 +166,6 @@ const ViewsModule = {
                 <p><b>• CS Director &amp; Raise:</b> Ma Khin May Hsu (1,500,000 MMK/လ) ကို Dec 2026 မှစထည့်ထားပြီး Yoon Yadanar Kyaw လစာ Feb တွင် +200,000 MMK တိုးထားသည်။</p>
                 <p><b>• KIBO Severance Pay (Jun):</b> Weeradech Saenta (90,000 THB) + Suttida Homdee (60,000 THB) = <b>150,000 THB</b>။</p>
               </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 4. Key Budget Notes -->
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-          <div class="bg-[#c5a059] text-[#0f172a] px-5 py-3">
-            <h3 class="font-bold text-sm">၄။ FY2027 Key Budget Notes &amp; Assumptions</h3>
-          </div>
-          <div class="p-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
-            <div class="p-3.5 rounded-xl bg-slate-50 border">
-              <div class="font-bold text-[#0f172a] mb-1">CS Marketing Cost</div>
-              <p class="text-slate-600">E-2.2.4 အဖြစ် Jan–Dec တစ်လ <b>3,000,000 MMK</b> (တစ်နှစ် <b>36,000,000 MMK</b>) လျာထားပါသည်။</p>
-            </div>
-            <div class="p-3.5 rounded-xl bg-slate-50 border">
-              <div class="font-bold text-[#0f172a] mb-1">HR Reserve Fund (25%)</div>
-              <p class="text-slate-600">Mar–Dec သာ ထည့်သွင်းထားပြီး တစ်လစုစုပေါင်း <b>1,175,000 MMK</b> နှင့် <b>29,850 THB</b> (10လ = 11.75M MMK / 298,500 THB) ဖြစ်ပါသည်။</p>
-            </div>
-            <div class="p-3.5 rounded-xl bg-slate-50 border">
-              <div class="font-bold text-[#0f172a] mb-1">Holding Accommodation</div>
-              <p class="text-slate-600">Khaing Mon Oo (1,800 THB) + Myat Hay Mar Kyaw (9,000 THB) = <b>10,800 THB/လ</b> ဆက်လျာထားပါသည်။</p>
-            </div>
-            <div class="p-3.5 rounded-xl bg-slate-50 border">
-              <div class="font-bold text-[#0f172a] mb-1">Supporting 50:50 Split</div>
-              <p class="text-slate-600">Myanmar &amp; Thailand Supporting Cost ကို <b>BPO 50%</b> နှင့် <b>Charmya Study 50%</b> ခွဲဝေထားပါသည်။ (Nov တွင် 6M MMK Accommodation ပါဝင်)</p>
             </div>
           </div>
         </div>
