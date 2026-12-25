@@ -100,6 +100,7 @@ const AppModule = {
       else if (this.ui.activeTab === 'dash-thai') ViewsModule.renderBudgetSheet(root, this.state, this.ui, 'thai', rerender);
       else if (this.ui.activeTab === 'dash-cf') ViewsModule.renderCF(root, this.state, this.ui, rerender);
       else if (this.ui.activeTab === 'dash-hr') ViewsModule.renderHR(root, this.state, this.ui, rerender);
+      else if (this.ui.activeTab === 'dash-notes') ViewsModule.renderNotes(root);
       else if (this.ui.activeTab === 'input-actual') ViewsModule.renderInputActual(root, this.state, this.ui, rerender, saveAndToast);
       else if (this.ui.activeTab === 'input-hr') ViewsModule.renderInputHR(root, this.state, saveAndToast);
       else if (this.ui.activeTab === 'input-settings') ViewsModule.renderSettings(root, this.state, saveAndToast, resetApp);
@@ -128,5 +129,3 @@ const AppModule = {
     );
   }
 };
-
-window.addEventListener('DOMContentLoaded', () => AppModule.start());
