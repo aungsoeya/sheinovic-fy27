@@ -129,3 +129,5 @@ const AppModule = {
     );
   }
 };
+
+window.addEventListener('DOMContentLoaded', () => AppModule.start());
