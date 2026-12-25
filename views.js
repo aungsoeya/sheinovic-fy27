@@ -63,6 +63,56 @@ const ViewsModule = {
           </div>
         </div>
 
+        <!-- 2B. Charmya Study (CS) FY2027 Revenue Plan -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="bg-indigo-900 text-white px-5 py-3.5">
+            <h3 class="font-bold text-sm">၂-က။ Charmya Study (CS) FY2027 Revenue Plan</h3>
+            <p class="text-[11px] text-indigo-100 mt-0.5">ကျောင်းသားအသစ် 447 ဦး • FY2027 ကောက်ခံငွေ ကျပ် 1,796.5 သန်း (2028 Intake ကြိုတင်ခေါ်ယူမှု ပါဝင်)</p>
+          </div>
+          <div class="p-5 space-y-4 text-xs text-slate-700">
+            <div class="overflow-x-auto border rounded-xl">
+              <table class="w-full text-left border-collapse">
+                <thead class="bg-slate-100 text-slate-800 font-bold">
+                  <tr>
+                    <th class="px-3 py-2">Intake</th>
+                    <th class="px-3 py-2 text-center">ရှိပြီးသား</th>
+                    <th class="px-3 py-2 text-center">Dec 26 အသစ်</th>
+                    <th class="px-3 py-2 text-center">2027 အသစ်</th>
+                    <th class="px-3 py-2 text-center">စုစုပေါင်း</th>
+                    <th class="px-3 py-2 text-right">FY2027 (သန်း)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="border-t"><td class="px-3 py-1.5 font-semibold">Apr 2027</td><td class="px-3 py-1.5 text-center">29</td><td class="px-3 py-1.5 text-center">0</td><td class="px-3 py-1.5 text-center">0</td><td class="px-3 py-1.5 text-center">29</td><td class="px-3 py-1.5 text-right tabular-nums">28.5</td></tr>
+                  <tr class="border-t"><td class="px-3 py-1.5 font-semibold">Jul 2027</td><td class="px-3 py-1.5 text-center">9</td><td class="px-3 py-1.5 text-center">10</td><td class="px-3 py-1.5 text-center">32</td><td class="px-3 py-1.5 text-center">51</td><td class="px-3 py-1.5 text-right tabular-nums">235.0</td></tr>
+                  <tr class="border-t bg-indigo-50/50"><td class="px-3 py-1.5 font-semibold">Oct 2027</td><td class="px-3 py-1.5 text-center">2</td><td class="px-3 py-1.5 text-center">0</td><td class="px-3 py-1.5 text-center">150</td><td class="px-3 py-1.5 text-center">152</td><td class="px-3 py-1.5 text-right tabular-nums font-bold">758.0</td></tr>
+                  <tr class="border-t"><td class="px-3 py-1.5 font-semibold">Jan 2028</td><td class="px-3 py-1.5 text-center">0</td><td class="px-3 py-1.5 text-center">0</td><td class="px-3 py-1.5 text-center">15</td><td class="px-3 py-1.5 text-center">15</td><td class="px-3 py-1.5 text-right tabular-nums">75.0</td></tr>
+                  <tr class="border-t"><td class="px-3 py-1.5 font-semibold">Apr 2028</td><td class="px-3 py-1.5 text-center">0</td><td class="px-3 py-1.5 text-center">0</td><td class="px-3 py-1.5 text-center">150</td><td class="px-3 py-1.5 text-center">150</td><td class="px-3 py-1.5 text-right tabular-nums">600.0</td></tr>
+                  <tr class="border-t"><td class="px-3 py-1.5 font-semibold">Jul 2028</td><td class="px-3 py-1.5 text-center">0</td><td class="px-3 py-1.5 text-center">0</td><td class="px-3 py-1.5 text-center">100</td><td class="px-3 py-1.5 text-center">100</td><td class="px-3 py-1.5 text-right tabular-nums">100.0</td></tr>
+                  <tr class="border-t bg-emerald-50 font-bold text-emerald-950"><td class="px-3 py-2">စုစုပေါင်း</td><td class="px-3 py-2 text-center">40</td><td class="px-3 py-2 text-center">10</td><td class="px-3 py-2 text-center">447</td><td class="px-3 py-2 text-center">497</td><td class="px-3 py-2 text-right tabular-nums">1,796.5</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="bg-slate-50 p-3.5 rounded-xl border space-y-1.5">
+                <div class="font-bold text-[#0f172a]">ဝင်ငွေတွက်ချက်ပုံ (တစ်ဦးလျှင် ကျပ် 5.0 သန်း)</div>
+                <p>• <b>Initial (1.0 သန်း):</b> ကျောင်းသားခေါ်ယူသည့်လ</p>
+                <p>• <b>2nd (3.0 သန်း):</b> Interview ရလဒ်ထွက်လ 60%၊ နောက်လ 40%</p>
+                <p>• <b>Final (1.0 သန်း):</b> COE ရလဒ်ထွက်လ 60%၊ နောက်လ 40%</p>
+                <p class="text-[11px] text-slate-500 pt-1">Oct 2027 Intake ၏ 2nd Payment ကျပ် 456 သန်းကို 60:40 ခွဲ၍ May (273.6M) နှင့် June (182.4M) တွင် ထည့်တွက်ထားပါသည်။</p>
+              </div>
+              <div class="bg-slate-50 p-3.5 rounded-xl border space-y-1.5">
+                <div class="font-bold text-[#0f172a]">စာချုပ်တန်ဖိုးနှင့် FY2027 ပြန်တိုက်စစ်ချက်</div>
+                <p>• <b>အသစ် 457 ဦး</b> (Dec 26: 10 + 2027: 447) × 5M = <b>2,285.0 သန်း</b></p>
+                <p>• <b>ရှိပြီးသား ကျန်ငွေ:</b> <b>71.5 သန်း</b> (စုစုပေါင်း = <b>2,356.5 သန်း</b>)</p>
+                <p>• <b>ခွဲဝေမှု:</b> Dec 2026 (10.0M) + FY2027 (<b>1,796.5M</b>) + 2028 (550.0M)</p>
+                <p class="text-[11px] text-slate-500 pt-1">ပယ်ဖျက်မှု၊ ငွေပြန်အမ်းမှုနှင့် ပေးချေမှုနောက်ကျခြင်းအတွက် လျှော့တွက်ချက်မှု မပါဝင်သေးပါ။</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <!-- 3. HR Cost Changes -->
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
           <div class="bg-[#0f172a] text-white px-5 py-3.5">
