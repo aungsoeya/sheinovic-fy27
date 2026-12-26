@@ -15,6 +15,7 @@ const ConfigModule = {
     { id: 'dash-mya', label: 'FY.27.SNV.Mya', primary: true },
     { id: 'dash-thai', label: 'FY.27.SNV.Thai', primary: true },
     { id: 'dash-cf', label: 'CF.27.Mya&Thai', primary: true },
+    { id: 'dash-cf-detail', label: 'CF.27 (Detailed)', primary: true },
     { id: 'dash-compare', label: 'Business Line Comparison' },
     { id: 'dash-compare-detail', label: 'BL Comparison (Detailed)' },
     { id: 'dash-bu-single', label: 'BU Single View' },
