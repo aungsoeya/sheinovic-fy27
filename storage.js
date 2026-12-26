@@ -73,11 +73,20 @@ const StorageModule = {
 
   async saveData(data, username, actionDesc = '') {
     const nowStr = new Date().toLocaleString('en-GB');
+    const actionText = actionDesc || data.meta?.lastAction || 'ဒေတာများကို အပ်ဒိတ်ပြုလုပ်ခဲ့သည်';
     data.meta = {
       lastUpdatedBy: username || 'Unknown',
       lastUpdatedAt: nowStr,
-      lastAction: actionDesc || data.meta?.lastAction || 'ဒေတာများကို အပ်ဒိတ်ပြုလုပ်ခဲ့သည်'
+      lastAction: actionText
     };
+    // Activity Log History (နောက်ဆုံး ၁၀၀ ကြောင်းအထိ သိမ်းဆည်းရန်)
+    if (!Array.isArray(data.activityLogs)) data.activityLogs = [];
+    data.activityLogs.unshift({
+      user: data.meta.lastUpdatedBy,
+      action: actionText,
+      time: nowStr
+    });
+    if (data.activityLogs.length > 100) data.activityLogs = data.activityLogs.slice(0, 100);
     if (this.userReady && this.docRef && window._CloudSDK) {
       try {
         this.setCloudStatus('⏳ Saving...', 'text-amber-300');
