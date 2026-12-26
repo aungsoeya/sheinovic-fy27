@@ -72,7 +72,7 @@ const AppModule = {
     const isNotes = this.ui.activeTab === 'dash-notes';
     gd.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition ' + (this.ui.group === 'dash' && !isNotes ? 'bg-[#c5a059] text-[#0f172a]' : 'text-slate-200 hover:bg-slate-700');
     gi.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition ' + (this.ui.group === 'input' ? 'bg-[#c5a059] text-[#0f172a]' : 'text-slate-200 hover:bg-slate-700');
-    if (bn) bn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition ' + (isNotes ? 'bg-[#c5a059] text-[#0f172a] border border-[#c5a059]' : 'text-amber-200 hover:bg-slate-700 border border-amber-500/40');
+    if (bn) bn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition ' + (isNotes ? 'bg-[#c5a059] text-[#0f172a] border border-[#c5a059]' : 'text-white hover:bg-slate-700 border border-amber-500/40');
     const tabs = this.ui.group === 'dash' ? ConfigModule.DASH_TABS : ConfigModule.INPUT_TABS;
     const subNav = document.getElementById('sub-nav');
     subNav.innerHTML = tabs.map(t => `<button class="nav-btn px-3 py-1.5 rounded-lg text-xs whitespace-nowrap transition ${this.ui.activeTab === t.id ? 'active' : (t.primary ? 'bg-teal-900/60 text-teal-200 border border-teal-500/50 hover:bg-teal-800/80 font-semibold' : 'text-slate-200 hover:bg-slate-700')}" data-tab="${t.id}">${t.label}</button>`).join('');
