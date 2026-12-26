@@ -841,7 +841,85 @@ const ViewsModule = {
   },
 
   renderSettings(root, state, saveAndToast, resetApp) {
-    root.innerHTML = `<div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4"><h2 class="text-lg font-bold">Settings</h2><button id="btn-reset" class="px-4 py-2 rounded-xl border border-rose-300 text-rose-700 text-xs font-bold">မူရင်း Seed Data ပြန်ထားမည် (Reset)</button></div>`;
+    root.innerHTML = `
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-6">
+        <div>
+          <h2 class="text-lg font-bold text-[#0f172a]">Settings &amp; Backup</h2>
+          <p class="text-xs text-slate-500 mt-0.5">စနစ်တစ်ခုလုံးရှိ Budget, Actuals နှင့် HR Roster ဒေတာများကို JSON ဖိုင်အဖြစ် Backup သိမ်းဆည်း/ပြန်လည်ထည့်သွင်းနိုင်ပါသည်။</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="p-4 rounded-xl border border-emerald-200 bg-emerald-50/50 space-y-2">
+            <h3 class="text-sm font-bold text-emerald-900">💾 Export Backup (.json)</h3>
+            <p class="text-xs text-emerald-800/80">လက်ရှိ Cloud ပေါ်ရှိ ဒေတာအားလုံးကို စက်ထဲသို့ ဖိုင်တစ်ခုအဖြစ် ဒေါင်းလုဒ်ဆွဲသိမ်းပါမည်။</p>
+            <button id="btn-export-json" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-500 transition shadow-sm">
+              Export Backup (.json)
+            </button>
+          </div>
+
+          <div class="p-4 rounded-xl border border-blue-200 bg-blue-50/50 space-y-2">
+            <h3 class="text-sm font-bold text-blue-900">📂 Import Backup (.json)</h3>
+            <p class="text-xs text-blue-800/80">ယခင်သိမ်းထားသော .json Backup ဖိုင်ကို ရွေးချယ်၍ Cloud ပေါ်သို့ ပြန်လည်တင်ပါမည်။</p>
+            <input type="file" id="inp-import-json" accept=".json,application/json" class="hidden" />
+            <button id="btn-import-json" class="px-4 py-2 rounded-xl bg-[#1e3a8a] text-white text-xs font-bold hover:bg-blue-800 transition shadow-sm">
+              Import Backup (.json)
+            </button>
+          </div>
+        </div>
+
+        <div class="pt-4 border-t border-slate-200">
+          <h3 class="text-sm font-bold text-rose-700 mb-2">⚠️ Reset Data</h3>
+          <button id="btn-reset" class="px-4 py-2 rounded-xl border border-rose-300 text-rose-700 text-xs font-bold hover:bg-rose-50 transition">
+            မူရင်း Seed Data ပြန်ထားမည် (Reset)
+          </button>
+        </div>
+      </div>`;
+
+    // Export JSON Backup
+    document.getElementById('btn-export-json').onclick = () => {
+      try {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `SHEINOVIC_FY27_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        saveAndToast('JSON Backup ဖိုင်ကို ဒေါင်းလုဒ်ဆွဲပြီးပါပြီ။');
+      } catch (e) {
+        saveAndToast('Backup Export မအောင်မြင်ပါ: ' + e.message);
+      }
+    };
+
+    // Import JSON Backup
+    const inpFile = document.getElementById('inp-import-json');
+    document.getElementById('btn-import-json').onclick = () => inpFile.click();
+    inpFile.onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!parsed.budgetItems || !parsed.hrRows) {
+            saveAndToast('မှားယွင်းသော Backup ဖိုင်ဖြစ်နေပါသည်။');
+            return;
+          }
+          state.budgetItems = parsed.budgetItems;
+          state.hrRows = parsed.hrRows;
+          if (parsed.settings) state.settings = parsed.settings;
+          if (parsed.users) state.users = parsed.users;
+          saveAndToast('Backup ဒေတာများကို Cloud ပေါ်သို့ အောင်မြင်စွာ ပြန်တင်ပြီးပါပြီ။');
+        } catch (err) {
+          saveAndToast('JSON ဖတ်မရပါ: ' + err.message);
+        }
+        inpFile.value = '';
+      };
+      reader.readAsText(file);
+    };
+
     document.getElementById('btn-reset').onclick = resetApp;
   }
 };
