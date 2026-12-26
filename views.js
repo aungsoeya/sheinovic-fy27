@@ -629,7 +629,14 @@ const ViewsModule = {
   renderBudgetSheet(root, state, ui, sheet, rerender) {
     const isMya = sheet === 'mya';
     const ccy = isMya ? 'MMK' : 'THB';
-    const items = state.budgetItems.filter(it => it.sheet === sheet);
+    const allItems = state.budgetItems.filter(it => it.sheet === sheet);
+    const fxFilter = isMya ? (ui.myaFxFilter || 'ALL') : 'ALL';
+    const isThbConv = (it) => isMya && (
+      /thailand|thai|mmk eq\./i.test(it.desc)
+    );
+    const items = isMya
+      ? allItems.filter(it => fxFilter === 'ALL' ? true : (fxFilter === 'CONV' ? isThbConv(it) : !isThbConv(it)))
+      : allItems;
     const mIdxs = ui.myaMonths.length ? ui.myaMonths : [0, 1, 2];
     const allCats = ['Revenue', 'Direct Cost (COGS)', 'HR Costs', 'Operating Expense', 'Shared Supporting (50:50)', 'Other BU (CF-Only)'];
 
@@ -649,8 +656,11 @@ const ViewsModule = {
       catItems.forEach(it => {
         const fyT = it.targets.reduce((a, b) => a + (Number(b) || 0), 0);
         catFy += fyT;
+        const badge = isThbConv(it)
+          ? `<span class="ml-1.5 inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold bg-teal-100 text-teal-800 border border-teal-200">THB→MMK</span>`
+          : '';
         bodyRows += `<tr class="border-b hover:bg-slate-50 text-xs">
-          <td class="px-4 py-1.5 sticky-col bg-white whitespace-nowrap"><span class="bg-slate-200 px-1.5 py-0.5 rounded font-mono mr-1.5 text-[11px]">${it.code}</span>${it.bu_id} — ${it.desc}</td>
+          <td class="px-4 py-1.5 sticky-col bg-white whitespace-nowrap"><span class="bg-slate-200 px-1.5 py-0.5 rounded font-mono mr-1.5 text-[11px]">${it.code}</span>${it.bu_id} — ${it.desc}${badge}</td>
           <td class="px-3 py-1.5 text-right tabular-nums font-semibold bg-slate-50">${CalcModule.fmt(fyT)}</td>
           ${mIdxs.map((m, pos) => {
             const tVal = Number(it.targets[m]) || 0;
@@ -696,9 +706,17 @@ const ViewsModule = {
 
     root.innerHTML = `
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-        <div class="bg-[#0f172a] text-white px-5 py-4">
-          <h2 class="text-lg font-bold">${isMya ? 'FY.27.SNV.Mya (MMK)' : 'FY.27.SNV.Thai (THB)'}</h2>
-          <p class="text-xs text-slate-300">FY2027 Target Goal &amp; Monthly Target vs Actual (${ccy})</p>
+        <div class="bg-[#0f172a] text-white px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-bold">${isMya ? 'FY.27.SNV.Mya (MMK)' : 'FY.27.SNV.Thai (THB)'}</h2>
+            <p class="text-xs text-slate-300">FY2027 Target Goal &amp; Monthly Target vs Actual (${ccy})</p>
+          </div>
+          ${isMya ? `
+            <div class="flex flex-wrap items-center gap-1 bg-slate-800 p-1 rounded-xl">
+              <button class="bs-fx px-2.5 py-1 rounded-lg text-xs font-semibold ${fxFilter === 'ALL' ? 'bg-[#c5a059] text-[#0f172a]' : 'text-slate-200 hover:bg-slate-700'}" data-fx="ALL">All (အားလုံး)</button>
+              <button class="bs-fx px-2.5 py-1 rounded-lg text-xs font-semibold ${fxFilter === 'ORIG' ? 'bg-[#c5a059] text-[#0f172a]' : 'text-slate-200 hover:bg-slate-700'}" data-fx="ORIG">MMK Only</button>
+              <button class="bs-fx px-2.5 py-1 rounded-lg text-xs font-semibold ${fxFilter === 'CONV' ? 'bg-teal-600 text-white' : 'text-slate-200 hover:bg-slate-700'}" data-fx="CONV">THB→MMK</button>
+            </div>` : ''}
         </div>
         <div class="px-5 py-3 bg-slate-50 border-b border-slate-200">${CalcModule.buildPeriodBar('bs', mIdxs)}</div>
         <div class="overflow-x-auto">
@@ -715,6 +733,7 @@ const ViewsModule = {
     const allBtn = root.querySelector('.bs-all');
     if (allBtn) allBtn.onclick = () => { ui.myaMonths = [0,1,2,3,4,5,6,7,8,9,10,11]; rerender(); };
     root.querySelectorAll('.bs-per').forEach(btn => { btn.onclick = () => { ui.myaMonths = CalcModule.toggleMonth(ui.myaMonths, parseInt(btn.getAttribute('data-p'), 10)); rerender(); }; });
+    root.querySelectorAll('.bs-fx').forEach(btn => { btn.onclick = () => { ui.myaFxFilter = btn.getAttribute('data-fx'); rerender(); }; });
   },
 
   renderCF(root, state, ui, rerender) {
