@@ -20,8 +20,10 @@
     /* Table scroll လုပ်ရင် ခေါင်းစဉ်တွေ (thead) အပေါ်မှာ ကပ်ကျန်နေစေရန် */
     .overflow-x-auto:has(> table) { max-height: 72vh; overflow-y: auto; }
     table { border-collapse: separate; border-spacing: 0; }
-    thead { position: sticky; top: 0; z-index: 20; }
-    thead th.sticky-col { z-index: 30; }
+    thead { position: sticky; top: 0; z-index: 20; background-color: #1e3a8a; }
+    thead tr { position: relative; }
+    thead th { position: static; }
+    thead th.sticky-col { position: sticky; left: 0; z-index: 30; }
     .nav-btn.active { background-color: #c5a059; color: #0f172a; font-weight: 700; }
     .input-amber { background-color: #fffbeb; border: 1px solid #fcd34d; }
     .input-amber:focus { outline: none; border-color: #c5a059; box-shadow: 0 0 0 2px rgba(197, 160, 89, 0.25); }
