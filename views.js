@@ -468,15 +468,34 @@ const ViewsModule = {
       });
     });
 
+    const theadHtml = ccyMode === 'split'
+      ? `<tr>
+          <th rowspan="2" class="px-4 py-2 sticky-col bg-[#1e3a8a]">Description</th>
+          ${idxs.map(m => `<th colspan="3" class="px-2 py-1.5 text-center border-l border-blue-700">${ConfigModule.MONTHS[m]}</th>`).join('')}
+          <th colspan="3" class="px-2 py-1.5 text-center border-l-2 border-slate-400 bg-[#0f172a]">Total (${idxs.length}M)</th>
+        </tr>
+        <tr class="bg-[#172554] text-[10px]">
+          ${idxs.map(() => `<th class="px-2 py-1 text-right border-l border-blue-800">MMK</th><th class="px-2 py-1 text-right">THB</th><th class="px-2 py-1 text-right">Eq. (MMK)</th>`).join('')}
+          <th class="px-2 py-1 text-right border-l-2 border-slate-400 bg-[#0f172a]">MMK</th><th class="px-2 py-1 text-right bg-[#0f172a]">THB</th><th class="px-2 py-1 text-right bg-[#0f172a]">Eq. (MMK)</th>
+        </tr>`
+      : `<tr>
+          <th class="px-4 py-2.5 sticky-col bg-[#1e3a8a]">Description</th>
+          ${idxs.map(m => `<th class="px-2.5 py-2.5 text-right border-l border-blue-700">${ConfigModule.MONTHS[m]}</th>`).join('')}
+          <th class="px-2.5 py-2.5 text-right border-l-2 border-slate-400 bg-[#0f172a]">Total (${idxs.length}M)</th>
+        </tr>`;
+
     root.innerHTML = `<div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
       <div class="bg-[#0f172a] text-white px-5 py-4 flex flex-wrap items-center justify-between gap-2">
         <h2 class="text-lg font-bold">${buNames[bu] || bu} — ${CalcModule.getMonthsLabel(idxs)}</h2>
         <div class="flex gap-1">${['BPO','CS','KIBO','HOLD','CJ'].map(b => `<button class="buv-bu px-2.5 py-1 rounded-lg text-xs border font-semibold ${bu === b ? 'bg-[#c5a059] text-[#0f172a] border-[#c5a059]' : 'bg-slate-800 text-slate-200 border-slate-700'}" data-b="${b}">${b}</button>`).join('')}</div>
       </div>
       <div class="px-5 py-3 bg-slate-50 border-b border-slate-200">${CalcModule.buildPeriodBar('buv', idxs)}</div>
-      <div class="overflow-x-auto"><table class="w-full text-xs text-left border-collapse"><tbody>${bodyRows}</tbody></table></div>
+      <div class="overflow-x-auto"><table class="w-full text-xs text-left border-collapse"><thead class="bg-[#1e3a8a] text-white">${theadHtml}</thead><tbody>${bodyRows}</tbody></table></div>
     </div>`;
     root.querySelectorAll('.buv-bu').forEach(btn => { btn.onclick = () => { ui.buViewBU = btn.getAttribute('data-b'); rerender(); }; });
+    const allBtn = root.querySelector('.buv-all');
+    if (allBtn) allBtn.onclick = () => { ui.buViewMonths = [0,1,2,3,4,5,6,7,8,9,10,11]; rerender(); };
+    root.querySelectorAll('.buv-per').forEach(btn => { btn.onclick = () => { ui.buViewMonths = CalcModule.toggleMonth(ui.buViewMonths, parseInt(btn.getAttribute('data-p'), 10)); rerender(); }; });
   },
 
   renderBudgetSheet(root, state, ui, sheet, rerender) {
