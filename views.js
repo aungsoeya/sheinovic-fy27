@@ -629,55 +629,80 @@ const ViewsModule = {
   renderBudgetSheet(root, state, ui, sheet, rerender) {
     const isMya = sheet === 'mya';
     const ccy = isMya ? 'MMK' : 'THB';
+    const fx = Number(state.settings.estimateFx) || 160;
     const allItems = state.budgetItems.filter(it => it.sheet === sheet);
     const fxFilter = isMya ? (ui.myaFxFilter || 'ALL') : 'ALL';
-    const isThbConv = (it) => isMya && (
-      /thailand|thai|mmk eq\./i.test(it.desc)
-    );
+    const ccyMode = isMya ? (ui.myaCcyMode || 'split') : 'single';
+    const isThbConv = (it) => isMya && /thailand|thai|mmk eq\./i.test(it.desc);
+
     const items = isMya
       ? allItems.filter(it => fxFilter === 'ALL' ? true : (fxFilter === 'CONV' ? isThbConv(it) : !isThbConv(it)))
       : allItems;
     const mIdxs = ui.myaMonths.length ? ui.myaMonths : [0, 1, 2];
     const allCats = ['Revenue', 'Direct Cost (COGS)', 'HR Costs', 'Operating Expense', 'Shared Supporting (50:50)', 'Other BU (CF-Only)'];
 
-    let revFy = 0, costFy = 0;
-    const revT = mIdxs.map(() => 0), revA = mIdxs.map(() => 0);
-    const costT = mIdxs.map(() => 0), costA = mIdxs.map(() => 0);
+    const toSplit = (it, val) => {
+      const n = Number(val) || 0;
+      if (isThbConv(it)) return { mmk: 0, thb: Math.round(n / fx), eq: n };
+      return { mmk: n, thb: 0, eq: n };
+    };
+    const addS = (a, b) => ({ mmk: a.mmk + b.mmk, thb: a.thb + b.thb, eq: a.eq + b.eq });
+    const subS = (a, b) => ({ mmk: a.mmk - b.mmk, thb: a.thb - b.thb, eq: a.eq - b.eq });
+    const zS = () => ({ mmk: 0, thb: 0, eq: 0 });
+
+    const renderTriple = (s, isParen = false, extraCls = '') => {
+      const f = isParen ? CalcModule.fmtParen : CalcModule.fmt;
+      return `<td class="px-2 py-1.5 text-right tabular-nums border-l border-slate-100 ${extraCls}">${f(s.mmk)}</td>` +
+             `<td class="px-2 py-1.5 text-right tabular-nums ${extraCls}">${f(s.thb)}</td>` +
+             `<td class="px-2 py-1.5 text-right tabular-nums font-semibold bg-slate-50/70 ${extraCls}">${f(s.eq)}</td>`;
+    };
+
+    const isSplit = isMya && ccyMode === 'split';
+    const colSpan = isSplit ? (1 + 3 + mIdxs.length * 6) : (2 + mIdxs.length * 2);
+
+    let revFy = zS(), costFy = zS();
+    const revT = mIdxs.map(zS), revA = mIdxs.map(zS);
+    const costT = mIdxs.map(zS), costA = mIdxs.map(zS);
 
     let bodyRows = '';
     allCats.forEach(cat => {
       const catItems = items.filter(it => it.category === cat);
       if (!catItems.length) return;
-      bodyRows += `<tr class="bg-blue-50/80 font-bold text-slate-800"><td colspan="${2 + mIdxs.length * 2}" class="px-4 py-1.5 text-xs uppercase tracking-wider">${cat}</td></tr>`;
+      bodyRows += `<tr class="bg-blue-50/80 font-bold text-slate-800"><td colspan="${colSpan}" class="px-4 py-1.5 text-xs uppercase tracking-wider sticky-col bg-blue-50/80">${cat}</td></tr>`;
 
-      let catFy = 0;
-      const catT = mIdxs.map(() => 0), catA = mIdxs.map(() => 0);
+      let catFy = zS();
+      const catT = mIdxs.map(zS), catA = mIdxs.map(zS);
 
       catItems.forEach(it => {
-        const fyT = it.targets.reduce((a, b) => a + (Number(b) || 0), 0);
-        catFy += fyT;
+        const fyRaw = it.targets.reduce((a, b) => a + (Number(b) || 0), 0);
+        const fyS = toSplit(it, fyRaw);
+        catFy = addS(catFy, fyS);
         const badge = isThbConv(it)
           ? `<span class="ml-1.5 inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold bg-teal-100 text-teal-800 border border-teal-200">THB→MMK</span>`
           : '';
         bodyRows += `<tr class="border-b hover:bg-slate-50 text-xs">
           <td class="px-4 py-1.5 sticky-col bg-white whitespace-nowrap"><span class="bg-slate-200 px-1.5 py-0.5 rounded font-mono mr-1.5 text-[11px]">${it.code}</span>${it.bu_id} — ${it.desc}${badge}</td>
-          <td class="px-3 py-1.5 text-right tabular-nums font-semibold bg-slate-50">${CalcModule.fmt(fyT)}</td>
+          ${isSplit
+            ? renderTriple(fyS, false, 'bg-slate-50/50')
+            : `<td class="px-3 py-1.5 text-right tabular-nums font-semibold bg-slate-50">${CalcModule.fmt(fyS.eq)}</td>`}
           ${mIdxs.map((m, pos) => {
-            const tVal = Number(it.targets[m]) || 0;
-            const aVal = Number(it.actuals[m]) || 0;
-            catT[pos] += tVal;
-            catA[pos] += aVal;
-            return `<td class="px-2.5 py-1.5 text-right tabular-nums border-l border-slate-100">${CalcModule.fmt(tVal)}</td><td class="px-2.5 py-1.5 text-right tabular-nums bg-amber-50/40">${CalcModule.fmt(aVal)}</td>`;
+            const tS = toSplit(it, it.targets[m]);
+            const aS = toSplit(it, it.actuals[m]);
+            catT[pos] = addS(catT[pos], tS);
+            catA[pos] = addS(catA[pos], aS);
+            return isSplit
+              ? renderTriple(tS) + renderTriple(aS, false, 'bg-amber-50/30')
+              : `<td class="px-2.5 py-1.5 text-right tabular-nums border-l border-slate-100">${CalcModule.fmt(tS.eq)}</td><td class="px-2.5 py-1.5 text-right tabular-nums bg-amber-50/40">${CalcModule.fmt(aS.eq)}</td>`;
           }).join('')}
         </tr>`;
       });
 
       if (cat === 'Revenue') {
-        revFy += catFy;
-        mIdxs.forEach((_, pos) => { revT[pos] += catT[pos]; revA[pos] += catA[pos]; });
+        revFy = addS(revFy, catFy);
+        mIdxs.forEach((_, pos) => { revT[pos] = addS(revT[pos], catT[pos]); revA[pos] = addS(revA[pos], catA[pos]); });
       } else {
-        costFy += catFy;
-        mIdxs.forEach((_, pos) => { costT[pos] += catT[pos]; costA[pos] += catA[pos]; });
+        costFy = addS(costFy, catFy);
+        mIdxs.forEach((_, pos) => { costT[pos] = addS(costT[pos], catT[pos]); costA[pos] = addS(costA[pos], catA[pos]); });
       }
 
       const subCls = cat === 'Revenue'
@@ -687,44 +712,75 @@ const ViewsModule = {
 
       bodyRows += `<tr class="${subCls} font-bold text-xs">
         <td class="px-4 py-2 sticky-col ${subStickyBg} whitespace-nowrap">Total ${cat}</td>
-        <td class="px-3 py-2 text-right tabular-nums">${CalcModule.fmt(catFy)}</td>
-        ${mIdxs.map((_, pos) => `<td class="px-2.5 py-2 text-right tabular-nums border-l border-slate-200">${CalcModule.fmt(catT[pos])}</td><td class="px-2.5 py-2 text-right tabular-nums">${CalcModule.fmt(catA[pos])}</td>`).join('')}
+        ${isSplit
+          ? renderTriple(catFy)
+          : `<td class="px-3 py-2 text-right tabular-nums">${CalcModule.fmt(catFy.eq)}</td>`}
+        ${mIdxs.map((_, pos) => isSplit
+          ? renderTriple(catT[pos]) + renderTriple(catA[pos])
+          : `<td class="px-2.5 py-2 text-right tabular-nums border-l border-slate-200">${CalcModule.fmt(catT[pos].eq)}</td><td class="px-2.5 py-2 text-right tabular-nums">${CalcModule.fmt(catA[pos].eq)}</td>`).join('')}
       </tr>`;
     });
 
     bodyRows += `
       <tr class="bg-rose-50 font-bold text-xs border-y border-rose-200 text-rose-950">
         <td class="px-4 py-2.5 sticky-col bg-rose-50 whitespace-nowrap">TOTAL COST</td>
-        <td class="px-3 py-2.5 text-right tabular-nums">${CalcModule.fmt(costFy)}</td>
-        ${mIdxs.map((_, pos) => `<td class="px-2.5 py-2.5 text-right tabular-nums border-l border-rose-200">${CalcModule.fmt(costT[pos])}</td><td class="px-2.5 py-2.5 text-right tabular-nums">${CalcModule.fmt(costA[pos])}</td>`).join('')}
+        ${isSplit
+          ? renderTriple(costFy)
+          : `<td class="px-3 py-2.5 text-right tabular-nums">${CalcModule.fmt(costFy.eq)}</td>`}
+        ${mIdxs.map((_, pos) => isSplit
+          ? renderTriple(costT[pos]) + renderTriple(costA[pos])
+          : `<td class="px-2.5 py-2.5 text-right tabular-nums border-l border-rose-200">${CalcModule.fmt(costT[pos].eq)}</td><td class="px-2.5 py-2.5 text-right tabular-nums">${CalcModule.fmt(costA[pos].eq)}</td>`).join('')}
       </tr>
       <tr class="bg-[#0f172a] text-white font-bold text-xs">
         <td class="px-4 py-2.5 sticky-col bg-[#0f172a] whitespace-nowrap">PROFIT / (LOSS)</td>
-        <td class="px-3 py-2.5 text-right tabular-nums">${CalcModule.fmtParen(revFy - costFy)}</td>
-        ${mIdxs.map((_, pos) => `<td class="px-2.5 py-2.5 text-right tabular-nums border-l border-slate-700">${CalcModule.fmtParen(revT[pos] - costT[pos])}</td><td class="px-2.5 py-2.5 text-right tabular-nums">${CalcModule.fmtParen(revA[pos] - costA[pos])}</td>`).join('')}
+        ${isSplit
+          ? renderTriple(subS(revFy, costFy), true, 'bg-[#0f172a] text-white border-slate-700')
+          : `<td class="px-3 py-2.5 text-right tabular-nums">${CalcModule.fmtParen(revFy.eq - costFy.eq)}</td>`}
+        ${mIdxs.map((_, pos) => isSplit
+          ? renderTriple(subS(revT[pos], costT[pos]), true, 'bg-[#0f172a] text-white border-slate-700') + renderTriple(subS(revA[pos], costA[pos]), true, 'bg-[#0f172a] text-white border-slate-700')
+          : `<td class="px-2.5 py-2.5 text-right tabular-nums border-l border-slate-700">${CalcModule.fmtParen(revT[pos].eq - costT[pos].eq)}</td><td class="px-2.5 py-2.5 text-right tabular-nums">${CalcModule.fmtParen(revA[pos].eq - costA[pos].eq)}</td>`).join('')}
       </tr>`;
+
+    const theadHtml = isSplit
+      ? `<tr>
+          <th rowspan="3" class="px-4 py-2 sticky-col bg-[#1e3a8a]">Description</th>
+          <th colspan="3" rowspan="2" class="px-2 py-1.5 text-center bg-[#0f172a] border-l border-slate-600">FY2027 Target</th>
+          ${mIdxs.map(m => `<th colspan="6" class="px-2 py-1.5 text-center border-l-2 border-blue-400">${ConfigModule.MONTHS[m]}</th>`).join('')}
+        </tr>
+        <tr class="bg-[#172554]">
+          ${mIdxs.map(() => `<th colspan="3" class="px-2 py-1 text-center border-l-2 border-blue-400">Target</th><th colspan="3" class="px-2 py-1 text-center border-l border-blue-700">Actual</th>`).join('')}
+        </tr>
+        <tr class="bg-[#172554] text-[10px]">
+          <th class="px-2 py-1 text-right border-l border-slate-600 bg-[#0f172a]">MMK</th><th class="px-2 py-1 text-right bg-[#0f172a]">THB</th><th class="px-2 py-1 text-right bg-[#0f172a]">Eq. (MMK)</th>
+          ${mIdxs.map(() => `<th class="px-2 py-1 text-right border-l-2 border-blue-400">MMK</th><th class="px-2 py-1 text-right">THB</th><th class="px-2 py-1 text-right">Eq. (MMK)</th><th class="px-2 py-1 text-right border-l border-blue-700">MMK</th><th class="px-2 py-1 text-right">THB</th><th class="px-2 py-1 text-right">Eq. (MMK)</th>`).join('')}
+        </tr>`
+      : `<tr><th rowspan="2" class="px-4 py-2 sticky-col bg-[#1e3a8a]">Description</th><th rowspan="2" class="px-3 py-2 text-right bg-[#0f172a]">FY2027 Target</th>${mIdxs.map(m => `<th colspan="2" class="px-2.5 py-1.5 text-center border-l border-blue-700">${ConfigModule.MONTHS[m]}</th>`).join('')}</tr>
+         <tr class="bg-[#172554]">${mIdxs.map(() => `<th class="px-2.5 py-1 text-right border-l border-blue-800">Target</th><th class="px-2.5 py-1 text-right">Actual</th>`).join('')}</tr>`;
 
     root.innerHTML = `
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-        <div class="bg-[#0f172a] text-white px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div class="bg-[#0f172a] text-white px-5 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
           <div>
             <h2 class="text-lg font-bold">${isMya ? 'FY.27.SNV.Mya (MMK)' : 'FY.27.SNV.Thai (THB)'}</h2>
-            <p class="text-xs text-slate-300">FY2027 Target Goal &amp; Monthly Target vs Actual (${ccy})</p>
+            <p class="text-xs text-slate-300">FY2027 Target Goal &amp; Monthly Target vs Actual (${isSplit ? 'Split MMK / THB + Eq. MMK' : ccy})</p>
           </div>
           ${isMya ? `
-            <div class="flex flex-wrap items-center gap-1 bg-slate-800 p-1 rounded-xl">
-              <button class="bs-fx px-2.5 py-1 rounded-lg text-xs font-semibold ${fxFilter === 'ALL' ? 'bg-[#c5a059] text-[#0f172a]' : 'text-slate-200 hover:bg-slate-700'}" data-fx="ALL">All (အားလုံး)</button>
-              <button class="bs-fx px-2.5 py-1 rounded-lg text-xs font-semibold ${fxFilter === 'ORIG' ? 'bg-[#c5a059] text-[#0f172a]' : 'text-slate-200 hover:bg-slate-700'}" data-fx="ORIG">MMK Only</button>
-              <button class="bs-fx px-2.5 py-1 rounded-lg text-xs font-semibold ${fxFilter === 'CONV' ? 'bg-teal-600 text-white' : 'text-slate-200 hover:bg-slate-700'}" data-fx="CONV">THB→MMK</button>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="flex items-center gap-1 bg-slate-800 p-1 rounded-xl">
+                <button class="bs-ccy px-2.5 py-1 rounded-lg text-xs font-semibold ${ccyMode === 'split' ? 'bg-[#c5a059] text-[#0f172a]' : 'text-slate-200 hover:bg-slate-700'}" data-c="split">Split (MMK / THB)</button>
+                <button class="bs-ccy px-2.5 py-1 rounded-lg text-xs font-semibold ${ccyMode === 'mmk' ? 'bg-[#c5a059] text-[#0f172a]' : 'text-slate-200 hover:bg-slate-700'}" data-c="mmk">MMK Equivalent</button>
+              </div>
+              <div class="flex items-center gap-1 bg-slate-800 p-1 rounded-xl">
+                <button class="bs-fx px-2.5 py-1 rounded-lg text-xs font-semibold ${fxFilter === 'ALL' ? 'bg-[#c5a059] text-[#0f172a]' : 'text-slate-200 hover:bg-slate-700'}" data-fx="ALL">All</button>
+                <button class="bs-fx px-2.5 py-1 rounded-lg text-xs font-semibold ${fxFilter === 'ORIG' ? 'bg-[#c5a059] text-[#0f172a]' : 'text-slate-200 hover:bg-slate-700'}" data-fx="ORIG">MMK Only</button>
+                <button class="bs-fx px-2.5 py-1 rounded-lg text-xs font-semibold ${fxFilter === 'CONV' ? 'bg-teal-600 text-white' : 'text-slate-200 hover:bg-slate-700'}" data-fx="CONV">THB→MMK</button>
+              </div>
             </div>` : ''}
         </div>
         <div class="px-5 py-3 bg-slate-50 border-b border-slate-200">${CalcModule.buildPeriodBar('bs', mIdxs)}</div>
         <div class="overflow-x-auto">
           <table class="w-full text-xs text-left border-collapse">
-            <thead class="bg-[#1e3a8a] text-white">
-              <tr><th rowspan="2" class="px-4 py-2 sticky-col bg-[#1e3a8a]">Description</th><th rowspan="2" class="px-3 py-2 text-right bg-[#0f172a]">FY2027 Target</th>${mIdxs.map(m => `<th colspan="2" class="px-2.5 py-1.5 text-center border-l border-blue-700">${ConfigModule.MONTHS[m]}</th>`).join('')}</tr>
-              <tr class="bg-[#172554]">${mIdxs.map(() => `<th class="px-2.5 py-1 text-right border-l border-blue-800">Target</th><th class="px-2.5 py-1 text-right">Actual</th>`).join('')}</tr>
-            </thead>
+            <thead class="bg-[#1e3a8a] text-white">${theadHtml}</thead>
             <tbody>${bodyRows}</tbody>
           </table>
         </div>
@@ -734,6 +790,7 @@ const ViewsModule = {
     if (allBtn) allBtn.onclick = () => { ui.myaMonths = [0,1,2,3,4,5,6,7,8,9,10,11]; rerender(); };
     root.querySelectorAll('.bs-per').forEach(btn => { btn.onclick = () => { ui.myaMonths = CalcModule.toggleMonth(ui.myaMonths, parseInt(btn.getAttribute('data-p'), 10)); rerender(); }; });
     root.querySelectorAll('.bs-fx').forEach(btn => { btn.onclick = () => { ui.myaFxFilter = btn.getAttribute('data-fx'); rerender(); }; });
+    root.querySelectorAll('.bs-ccy').forEach(btn => { btn.onclick = () => { ui.myaCcyMode = btn.getAttribute('data-c'); rerender(); }; });
   },
 
   renderCF(root, state, ui, rerender) {
