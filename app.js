@@ -77,6 +77,44 @@ const AppModule = {
       logTime.textContent = meta.lastUpdatedAt || '—';
     }
   },
+  openLogHistory() {
+    const modal = document.getElementById('log-history-modal');
+    const body = document.getElementById('log-history-body');
+    if (!modal || !body) return;
+    const logs = Array.isArray(this.state.activityLogs) ? this.state.activityLogs : [];
+    if (!logs.length) {
+      const m = this.state.meta || {};
+      body.innerHTML = `<div class="bg-white rounded-xl border border-slate-200 p-6 text-center text-xs text-slate-500">
+        <p class="font-semibold text-slate-700 mb-1">နောက်ဆုံး မှတ်တမ်း (၁) ကြောင်းသာ ရှိသေးပါသည်</p>
+        <p>${m.lastUpdatedBy || 'System'} မှ "${m.lastAction || 'FY2027 Budget ဒေတာများကို ချိတ်ဆက်ထားပါသည်'}" (${m.lastUpdatedAt || '—'})</p>
+      </div>`;
+    } else {
+      body.innerHTML = `
+        <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+          <table class="w-full text-xs text-left border-collapse">
+            <thead class="bg-[#1e3a8a] text-white">
+              <tr>
+                <th class="px-3 py-2 w-10 text-center">#</th>
+                <th class="px-3 py-2 w-28">User</th>
+                <th class="px-3 py-2">ပြင်ဆင်မှု အကြောင်းအရာ (Action)</th>
+                <th class="px-3 py-2 w-40 text-right">အချိန် (Time)</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${logs.map((l, i) => `
+                <tr class="border-t border-slate-100 hover:bg-slate-50">
+                  <td class="px-3 py-2 text-center text-slate-400 font-mono">${i + 1}</td>
+                  <td class="px-3 py-2 font-bold text-[#0f172a]">👤 ${l.user || '-'}</td>
+                  <td class="px-3 py-2 text-slate-700">${l.action || '-'}</td>
+                  <td class="px-3 py-2 text-right font-mono text-[11px] text-slate-500 whitespace-nowrap">${l.time || '-'}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>`;
+    }
+    modal.classList.remove('hidden');
+  },
   renderNav() {
     const dashBtn = document.getElementById('group-dash');
     const bnBtn = document.getElementById('btn-budget-notes');
@@ -141,6 +179,10 @@ const AppModule = {
     document.getElementById('group-input').onclick = () => { this.ui.group = 'input'; this.ui.activeTab = 'input-actual'; this.render(); };
     const exportBtn = document.getElementById('btn-export-excel');
     if (exportBtn) exportBtn.onclick = () => this.exportExcel();
+    const openLogBtn = document.getElementById('btn-open-log-history');
+    if (openLogBtn) openLogBtn.onclick = () => this.openLogHistory();
+    const closeLogBtn = document.getElementById('btn-close-log-modal');
+    if (closeLogBtn) closeLogBtn.onclick = () => document.getElementById('log-history-modal').classList.add('hidden');
 
     // Login မဝင်ခင်ကတည်းက Cloud ပေါ်က user စာရင်းအသစ်များကို ရယူထားရန်
     StorageModule.initCloud((remoteData) => {
