@@ -9,6 +9,15 @@ const AuthModule = {
     const inpUser = document.getElementById('login-username');
     const inpPass = document.getElementById('login-password');
     const err = document.getElementById('login-error');
+    const btnTogglePw = document.getElementById('btn-toggle-pw');
+
+    if (btnTogglePw) {
+      btnTogglePw.onclick = () => {
+        const isPw = inpPass.type === 'password';
+        inpPass.type = isPw ? 'text' : 'password';
+        btnTogglePw.textContent = isPw ? '🙈' : '👁️';
+      };
+    }
 
     const showApp = (user) => {
       loginScreen.classList.add('hidden');
