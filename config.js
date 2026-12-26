@@ -20,8 +20,7 @@ const ConfigModule = {
     { id: 'dash-compare-detail', label: 'BL Comparison (Detailed)' },
     { id: 'dash-bu-single', label: 'BU Single View' },
     { id: 'dash-sup', label: 'Supporting Cost' },
-    { id: 'dash-hr', label: 'HR Cost by Name' },
-    { id: 'dash-notes', label: '📌 Budget Notes & Plans' }
+    { id: 'dash-hr', label: 'HR Cost by Name' }
   ],
   INPUT_TABS: [
     { id: 'input-actual', label: 'လချုပ် Actual ထည့်ရန်' },
