@@ -32,10 +32,13 @@ const SeedDataModule = {
         { id: 'cs_hr2', sheet: 'mya', bu_id: 'CS', code: 'E-2.1.1', category: 'HR Costs', desc: 'Basic salary – Thailand', ccy: 'MMK', targets: fill12(5600000), actuals: z12() },
         { id: 'cs_hr3', sheet: 'mya', bu_id: 'CS', code: 'E-2.1.2', category: 'HR Costs', desc: 'Director Payment (MMK)', ccy: 'MMK', targets: fill12(1500000), actuals: z12() },
         { id: 'cs_hr4', sheet: 'mya', bu_id: 'CS', code: 'E-2.1.11', category: 'HR Costs', desc: 'HR Reserve (Recruitment/Increase)', ccy: 'MMK', targets: [0,0,2236500,2236500,2236500,2236500,2236500,2236500,2236500,2236500,2236500,2236500], actuals: z12() },
+        { id: 'cs_hr_ahbu', sheet: 'mya', bu_id: 'CS', code: 'E-2.1.1', category: 'HR Costs', desc: 'Ma Ah Bu (KIBO Yangon)', ccy: 'MMK', targets: fill12(1000000), actuals: z12() },
         { id: 'cs_visa', sheet: 'mya', bu_id: 'CS', code: 'E-2.1.10', category: 'HR Costs', desc: 'Visa Allowance – Thailand (MMK eq.)', ccy: 'MMK', targets: [1600000,0,0,0,0,0,0,0,1600000,1600000,0,0], actuals: z12() },
         { id: 'cs_mkt', sheet: 'mya', bu_id: 'CS', code: 'E-2.2.4', category: 'Operating Expense', desc: 'Monthly marketing allocation', ccy: 'MMK', targets: fill12(3000000), actuals: z12() },
-        { id: 'cs_sup1', sheet: 'mya', bu_id: 'CS', code: 'E-2.5', category: 'Shared Supporting (50:50)', desc: 'Myanmar Supporting allocation (50%)', ccy: 'MMK', targets: fill12(5247167), actuals: z12() },
+        { id: 'cs_sup1', sheet: 'mya', bu_id: 'CS', code: 'E-2.5', category: 'Shared Supporting (50:50)', desc: 'Myanmar Supporting allocation (50%)', ccy: 'MMK', targets: fill12(4747167), actuals: z12() },
         { id: 'cs_sup2', sheet: 'mya', bu_id: 'CS', code: 'E-2.5', category: 'Shared Supporting (50:50)', desc: 'Thai Supporting allocation (50%)', ccy: 'MMK', targets: fill12(3732000), actuals: z12() },
+        { id: 'cs_sup_unexp_mmk', sheet: 'mya', bu_id: 'CS', code: 'E-2.5.5', category: 'Shared Supporting (50:50)', desc: 'Unexpected Cost – Myanmar (50%)', ccy: 'MMK', targets: fill12(500000), actuals: z12() },
+        { id: 'cs_sup_unexp_thb', sheet: 'mya', bu_id: 'CS', code: 'E-2.5.6', category: 'Shared Supporting (50:50)', desc: 'Unexpected Cost – Thailand (50%, MMK eq.)', ccy: 'MMK', targets: fill12(800000), actuals: z12() },
         { id: 'cs_sup_visa', sheet: 'mya', bu_id: 'CS', code: 'E-2.1.10', category: 'Shared Supporting (50:50)', desc: 'Thai Supporting Visa Allowance (50%, MMK eq.)', ccy: 'MMK', targets: [0,0,0,800000,0,0,0,0,0,0,0,0], actuals: z12() },
 
         // BPO - MMK
@@ -46,8 +49,10 @@ const SeedDataModule = {
         { id: 'bpo_hr4', sheet: 'mya', bu_id: 'BPO', code: 'E-2.1.11', category: 'HR Costs', desc: 'HR Reserve (25% revised base)', ccy: 'MMK', targets: [0,0,3714500,3714500,3714500,3714500,3714500,3714500,3714500,3714500,3714500,3714500], actuals: z12() },
         { id: 'bpo_visa', sheet: 'mya', bu_id: 'BPO', code: 'E-2.1.10', category: 'HR Costs', desc: 'Visa Allowance – Thailand (MMK eq.)', ccy: 'MMK', targets: [0,0,0,0,0,0,0,0,3200000,0,0,0], actuals: z12() },
         { id: 'bpo_op', sheet: 'mya', bu_id: 'BPO', code: 'E-2.3', category: 'Operating Expense', desc: 'BPO Operating Expenses', ccy: 'MMK', targets: fill12(3021000), actuals: z12() },
-        { id: 'bpo_sup1', sheet: 'mya', bu_id: 'BPO', code: 'E-2.5', category: 'Shared Supporting (50:50)', desc: 'Myanmar Supporting allocation (50%)', ccy: 'MMK', targets: fill12(5247167), actuals: z12() },
+        { id: 'bpo_sup1', sheet: 'mya', bu_id: 'BPO', code: 'E-2.5', category: 'Shared Supporting (50:50)', desc: 'Myanmar Supporting allocation (50%)', ccy: 'MMK', targets: fill12(4747167), actuals: z12() },
         { id: 'bpo_sup2', sheet: 'mya', bu_id: 'BPO', code: 'E-2.5', category: 'Shared Supporting (50:50)', desc: 'Thai Supporting allocation (50%)', ccy: 'MMK', targets: fill12(3732000), actuals: z12() },
+        { id: 'bpo_sup_unexp_mmk', sheet: 'mya', bu_id: 'BPO', code: 'E-2.5.5', category: 'Shared Supporting (50:50)', desc: 'Unexpected Cost – Myanmar (50%)', ccy: 'MMK', targets: fill12(500000), actuals: z12() },
+        { id: 'bpo_sup_unexp_thb', sheet: 'mya', bu_id: 'BPO', code: 'E-2.5.6', category: 'Shared Supporting (50:50)', desc: 'Unexpected Cost – Thailand (50%, MMK eq.)', ccy: 'MMK', targets: fill12(800000), actuals: z12() },
         { id: 'bpo_sup_visa', sheet: 'mya', bu_id: 'BPO', code: 'E-2.1.10', category: 'Shared Supporting (50:50)', desc: 'Thai Supporting Visa Allowance (50%, MMK eq.)', ccy: 'MMK', targets: [0,0,0,800000,0,0,0,0,0,0,0,0], actuals: z12() },
 
         // KIBO - THB (Jan–Jun only)
@@ -116,7 +121,7 @@ const SeedDataModule = {
         { id:'hr42', bu_id:'SUP', name:'Pyae Kyaw Zaw Hein', code:'E-2.1.1', comp:'Basic salary', ccy:'THB', monthly:fill12(16000) },
         { id:'hr43', bu_id:'SUP', name:'Pyae Kyaw Zaw Hein', code:'E-2.1.3', comp:'Accommodation', ccy:'THB', monthly:fill12(1800) },
         { id:'hr44', bu_id:'SUP', name:'Zaw Lin Aung', code:'E-2.1.1', comp:'Basic salary', ccy:'MMK', monthly:fill12(1700000) },
-        { id:'hr45', bu_id:'SUP', name:'Ma Ah Bu', code:'E-2.1.1', comp:'Basic salary', ccy:'MMK', monthly:fill12(1000000) },
+        { id:'hr45', bu_id:'CS', name:'Ma Ah Bu (KIBO Yangon)', code:'E-2.1.1', comp:'Basic salary', ccy:'MMK', monthly:fill12(1000000) },
         { id:'hr46', bu_id:'SUP', name:'Unallocated', code:'E-2.1.9', comp:'Recruitment', ccy:'MMK', monthly:fill12(500000) },
         { id:'hr47', bu_id:'SUP', name:'Unallocated', code:'E-2.1.3', comp:'Employee accommodation', ccy:'MMK', monthly:[0,0,600000,600000,600000,600000,600000,600000,600000,600000,600000,600000] },
         // CJ (4 rows)
