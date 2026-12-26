@@ -27,7 +27,10 @@ const ViewsModule = {
       const fullAllocM = allocItem ? allocItem.targets.map(v => ccy === 'THB' ? (Number(v) || 0) * 2 / fx : (Number(v) || 0) * 2) : Array(12).fill(0);
       const otherOpexM = fullAllocM.map((v, i) => Math.max(0, v - totM[i]));
       const otherFy = mIdxs.reduce((s, m) => s + otherOpexM[m], 0);
-      const grandM = fullAllocM.map((v, i) => Math.max(v, totM[i]));
+      const unexpItem = state.budgetItems.find(it => it.id === (ccy === 'THB' ? 'cs_sup_unexp_thb' : 'cs_sup_unexp_mmk'));
+      const unexpM = unexpItem ? unexpItem.targets.map(v => ccy === 'THB' ? (Number(v) || 0) * 2 / fx : (Number(v) || 0) * 2) : Array(12).fill(0);
+      const unexpFy = mIdxs.reduce((s, m) => s + unexpM[m], 0);
+      const grandM = fullAllocM.map((v, i) => Math.max(v, totM[i]) + unexpM[i]);
       const grandFy = mIdxs.reduce((s, m) => s + grandM[m], 0);
 
       return `
@@ -60,6 +63,12 @@ const ViewsModule = {
                   ${mIdxs.map(m => `<td class="px-2.5 py-2 text-right tabular-nums">${CalcModule.fmt(otherOpexM[m])}</td>`).join('')}
                   <td class="px-3 py-2 text-right tabular-nums font-semibold bg-slate-50">${CalcModule.fmt(otherFy)}</td>
                 </tr>
+                ${unexpItem ? `<tr class="border-b hover:bg-slate-50 bg-amber-50/40">
+                  <td class="px-4 py-2 sticky-col bg-amber-50/40 whitespace-nowrap"><span class="bg-slate-200 px-1.5 py-0.5 rounded font-mono mr-1.5 text-[11px]">${unexpItem.code}</span>Unexpected Cost (${ccy})</td>
+                  <td class="px-2 py-2 text-center">${ccy}</td>
+                  ${mIdxs.map(m => `<td class="px-2.5 py-2 text-right tabular-nums">${CalcModule.fmt(unexpM[m])}</td>`).join('')}
+                  <td class="px-3 py-2 text-right tabular-nums font-semibold bg-amber-50/70">${CalcModule.fmt(unexpFy)}</td>
+                </tr>` : ''}
                 <tr class="bg-[#0f172a] text-white font-bold">
                   <td class="px-4 py-2.5 sticky-col bg-[#0f172a]">Grand Total ${title}</td>
                   <td class="px-2 py-2.5 text-center">${ccy}</td>
