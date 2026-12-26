@@ -46,11 +46,90 @@ const AppModule = {
         this.showToast('Excel Library load မဖြစ်သေးပါ။ အင်တာနက်စစ်ဆေးပါ။');
         return;
       }
+
       const tabName = (this.ui.activeTab || 'report').replace(/[^a-zA-Z0-9_-]/g, '_');
-      const wb = XLSX.utils.table_to_book(table, { sheet: tabName.slice(0, 31) });
+      const wb = XLSX.utils.table_to_book(table, { sheet: tabName.slice(0, 31), raw: false });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const range = XLSX.utils.decode_range(ws['!ref']);
+
+      // Thin border style for all cells
+      const thinBorder = {
+        top: { style: 'thin', color: { rgb: 'CBD5E1' } },
+        bottom: { style: 'thin', color: { rgb: 'CBD5E1' } },
+        left: { style: 'thin', color: { rgb: 'CBD5E1' } },
+        right: { style: 'thin', color: { rgb: 'CBD5E1' } }
+      };
+
+      const colWidths = [];
+      for (let R = range.s.r; R <= range.e.r; R++) {
+        const firstCellAddr = XLSX.utils.encode_cell({ r: R, c: 0 });
+        const firstText = String((ws[firstCellAddr] && ws[firstCellAddr].v) || '').toUpperCase();
+        const isHeaderRow = R <= 1;
+        const isTotalRow = firstText.includes('TOTAL') || firstText.includes('PROFIT') || firstText.includes('BALANCE') || firstText.includes('MARGIN');
+        const isSectionRow = firstText === 'REVENUE' || firstText.includes('DIRECT COST') || firstText === 'HR COSTS' || firstText.includes('OPERATING EXPENSE') || firstText.includes('SHARED SUPPORTING') || firstText.includes('CASH RECEIPTS') || firstText.includes('CASH PAYMENTS');
+
+        for (let C = range.s.c; C <= range.e.c; C++) {
+          const addr = XLSX.utils.encode_cell({ r: R, c: C });
+          if (!ws[addr]) ws[addr] = { t: 's', v: '' };
+          const cell = ws[addr];
+          const valStr = String(cell.v ?? '');
+
+          // Auto column width calculation
+          const len = valStr.length + (C === 0 ? 4 : 3);
+          colWidths[C] = Math.min(Math.max(colWidths[C] || 10, len), 42);
+
+          // Format numbers cleanly
+          const isNumeric = typeof cell.v === 'number' || (/^-?[\d,]+(\.\d+)?$/.test(valStr.trim()) && valStr.trim() !== '');
+          if (isNumeric && typeof cell.v !== 'number') {
+            const parsed = Number(valStr.replace(/,/g, ''));
+            if (!isNaN(parsed)) {
+              cell.t = 'n';
+              cell.v = parsed;
+            }
+          }
+
+          // Base cell style
+          const style = {
+            font: { name: 'Calibri', sz: 10, color: { rgb: '0F172A' } },
+            border: thinBorder,
+            alignment: { vertical: 'center', horizontal: C === 0 ? 'left' : (isNumeric ? 'right' : 'center') }
+          };
+
+          if (cell.t === 'n') {
+            cell.z = '#,##0';
+          }
+
+          if (isHeaderRow) {
+            style.fill = { fgColor: { rgb: '1E3A8A' } };
+            style.font = { name: 'Calibri', sz: 10, bold: true, color: { rgb: 'FFFFFF' } };
+            style.alignment = { vertical: 'center', horizontal: 'center', wrapText: true };
+            style.border = {
+              top: { style: 'thin', color: { rgb: '0F172A' } },
+              bottom: { style: 'thin', color: { rgb: '0F172A' } },
+              left: { style: 'thin', color: { rgb: '3B82F6' } },
+              right: { style: 'thin', color: { rgb: '3B82F6' } }
+            };
+          } else if (isTotalRow) {
+            const fillRgb = firstText.includes('PROFIT') || firstText.includes('CLOSING')
+              ? '0F172A'
+              : (firstText.includes('REVENUE') || firstText.includes('RECEIPTS') ? 'ECFDF5' : 'F1F5F9');
+            const textRgb = (fillRgb === '0F172A') ? 'FFFFFF' : '0F172A';
+            style.fill = { fgColor: { rgb: fillRgb } };
+            style.font = { name: 'Calibri', sz: 10, bold: true, color: { rgb: textRgb } };
+          } else if (isSectionRow) {
+            style.fill = { fgColor: { rgb: 'EFF6FF' } };
+            style.font = { name: 'Calibri', sz: 10, bold: true, color: { rgb: '1E3A8A' } };
+          }
+
+          cell.s = style;
+        }
+      }
+
+      ws['!cols'] = colWidths.map(w => ({ wch: w }));
+
       const dateStr = new Date().toISOString().slice(0, 10);
       XLSX.writeFile(wb, `SHEINOVIC_FY27_${tabName}_${dateStr}.xlsx`);
-      this.showToast('Excel ဖိုင် (.xlsx) ဒေါင်းလုဒ်ဆွဲပြီးပါပြီ။');
+      this.showToast('Cell Border နှင့် Formatting ပါပြီးသား Excel ဖိုင် ဒေါင်းလုဒ်ဆွဲပြီးပါပြီ။');
     } catch (err) {
       this.showToast('Export Error: ' + err.message);
     }
