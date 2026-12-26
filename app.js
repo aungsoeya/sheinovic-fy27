@@ -113,16 +113,19 @@ const AppModule = {
     document.getElementById('group-input').onclick = () => { this.ui.group = 'input'; this.ui.activeTab = 'input-actual'; this.render(); };
     const exportBtn = document.getElementById('btn-export-excel');
     if (exportBtn) exportBtn.onclick = () => this.exportExcel();
+
+    // Login မဝင်ခင်ကတည်းက Cloud ပေါ်က user စာရင်းအသစ်များကို ရယူထားရန်
+    StorageModule.initCloud((remoteData) => {
+      this.state = remoteData;
+      if (!this.state.users) this.state.users = { ...ConfigModule.USERS };
+      if (this.currentUser) this.render();
+    });
+
     AuthModule.init(
       () => this.state.users || ConfigModule.USERS,
-      async (user) => {
+      (user) => {
         this.currentUser = user;
         this.render();
-        await StorageModule.initCloud((remoteData) => {
-          this.state = remoteData;
-          if (!this.state.users) this.state.users = { ...ConfigModule.USERS };
-          this.render();
-        });
       }
     );
   }
