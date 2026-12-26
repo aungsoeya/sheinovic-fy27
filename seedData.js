@@ -57,8 +57,9 @@ const SeedDataModule = {
         { id: 'kibo_op2', sheet: 'thai', bu_id: 'KIBO', code: 'E-2.3.11', category: 'Operating Expense', desc: 'Electricity', ccy: 'THB', targets: fill6(1500), actuals: z12() },
 
         // CF-Only: Holding (HOLD) & Chanmya Job (CJ)
-        { id: 'hold_th', sheet: 'thai', bu_id: 'HOLD', code: 'CF-HOLD', category: 'Other BU (CF-Only)', desc: 'Holding Thailand payments', ccy: 'THB', targets: fill12(10800), actuals: z12() },
-        { id: 'cj_th', sheet: 'thai', bu_id: 'CJ', code: 'CF-CJ', category: 'Other BU (CF-Only)', desc: 'Chanmya Job HR payments', ccy: 'THB', targets: fill12(28300), actuals: z12() }
+        { id: 'hold_th', sheet: 'thai', bu_id: 'HOLD', code: 'CF-HOLD', category: 'Holding', desc: 'Holding Thailand payments (Salary + Accom.)', ccy: 'THB', targets: fill12(69800), actuals: z12() },
+        { id: 'hold_mm', sheet: 'mya', bu_id: 'HOLD', code: 'CF-HOLD', category: 'Holding', desc: 'Holding Myanmar salary (Nang Ei Su Su Phyoe)', ccy: 'MMK', targets: fill12(910000), actuals: z12() },
+        { id: 'cj_th', sheet: 'thai', bu_id: 'CJ', code: 'CF-CJ', category: 'Holding', desc: 'Chanmya Job HR payments', ccy: 'THB', targets: fill12(28300), actuals: z12() }
       ],
       hrRows: [
         // BPO (19 rows)
@@ -118,11 +119,11 @@ const SeedDataModule = {
         { id:'hr50', bu_id:'CJ', name:'Phyo Darli', code:'E-2.1.1', comp:'Basic salary', ccy:'THB', monthly:fill12(11000) },
         { id:'hr51', bu_id:'CJ', name:'Phyo Darli', code:'E-2.1.3', comp:'Accommodation', ccy:'THB', monthly:fill12(1800) },
         // HOLD (5 rows)
-        { id:'hr52', bu_id:'HOLD', name:'Khaing Mon Oo', code:'E-2.1.1', comp:'Basic salary', ccy:'THB', monthly:z12() },
+        { id:'hr52', bu_id:'HOLD', name:'Khaing Mon Oo', code:'E-2.1.1', comp:'Basic salary', ccy:'THB', monthly:fill12(16000) },
         { id:'hr53', bu_id:'HOLD', name:'Khaing Mon Oo', code:'E-2.1.3', comp:'Accommodation', ccy:'THB', monthly:fill12(1800) },
-        { id:'hr54', bu_id:'HOLD', name:'Myat Hay Mar Kyaw', code:'E-2.1.1', comp:'Basic salary', ccy:'THB', monthly:z12() },
+        { id:'hr54', bu_id:'HOLD', name:'Myat Hay Mar Kyaw', code:'E-2.1.1', comp:'Basic salary', ccy:'THB', monthly:fill12(43000) },
         { id:'hr55', bu_id:'HOLD', name:'Myat Hay Mar Kyaw', code:'E-2.1.3', comp:'Accommodation', ccy:'THB', monthly:fill12(9000) },
-        { id:'hr56', bu_id:'HOLD', name:'Nang Ei Su Su Phyoe', code:'E-2.1.1', comp:'Basic salary', ccy:'MMK', monthly:z12() }
+        { id:'hr56', bu_id:'HOLD', name:'Nang Ei Su Su Phyoe', code:'E-2.1.1', comp:'Basic salary', ccy:'MMK', monthly:fill12(910000) }
       ]
     };
   }
