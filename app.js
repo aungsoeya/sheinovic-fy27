@@ -68,9 +68,11 @@ const AppModule = {
     document.getElementById('footer-meta').textContent = `${ConfigModule.STORAGE_KEY} | Last updated by: ${meta.lastUpdatedBy || '-'} (${meta.lastUpdatedAt || '-'})`;
   },
   renderNav() {
-    const gd = document.getElementById('group-dash'), gi = document.getElementById('group-input');
-    gd.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition ' + (this.ui.group === 'dash' ? 'bg-[#c5a059] text-[#0f172a]' : 'text-slate-200 hover:bg-slate-700');
+    const gd = document.getElementById('group-dash'), gi = document.getElementById('group-input'), bn = document.getElementById('btn-budget-notes');
+    const isNotes = this.ui.activeTab === 'dash-notes';
+    gd.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition ' + (this.ui.group === 'dash' && !isNotes ? 'bg-[#c5a059] text-[#0f172a]' : 'text-slate-200 hover:bg-slate-700');
     gi.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition ' + (this.ui.group === 'input' ? 'bg-[#c5a059] text-[#0f172a]' : 'text-slate-200 hover:bg-slate-700');
+    if (bn) bn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition ' + (isNotes ? 'bg-[#c5a059] text-[#0f172a] border border-[#c5a059]' : 'text-amber-200 hover:bg-slate-700 border border-amber-500/40');
     const tabs = this.ui.group === 'dash' ? ConfigModule.DASH_TABS : ConfigModule.INPUT_TABS;
     const subNav = document.getElementById('sub-nav');
     subNav.innerHTML = tabs.map(t => `<button class="nav-btn px-3 py-1.5 rounded-lg text-xs whitespace-nowrap transition ${this.ui.activeTab === t.id ? 'active' : (t.primary ? 'bg-teal-900/60 text-teal-200 border border-teal-500/50 hover:bg-teal-800/80 font-semibold' : 'text-slate-200 hover:bg-slate-700')}" data-tab="${t.id}">${t.label}</button>`).join('');
@@ -106,6 +108,8 @@ const AppModule = {
     this.state = StorageModule.loadData();
     if (!this.state.users) this.state.users = { ...ConfigModule.USERS };
     document.getElementById('group-dash').onclick = () => { this.ui.group = 'dash'; this.ui.activeTab = 'dash-mya'; this.render(); };
+    const bnBtn = document.getElementById('btn-budget-notes');
+    if (bnBtn) bnBtn.onclick = () => { this.ui.group = 'dash'; this.ui.activeTab = 'dash-notes'; this.render(); };
     document.getElementById('group-input').onclick = () => { this.ui.group = 'input'; this.ui.activeTab = 'input-actual'; this.render(); };
     const exportBtn = document.getElementById('btn-export-excel');
     if (exportBtn) exportBtn.onclick = () => this.exportExcel();
