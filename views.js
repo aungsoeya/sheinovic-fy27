@@ -27,10 +27,29 @@ const ViewsModule = {
       const fullAllocM = allocItem ? allocItem.targets.map(v => ccy === 'THB' ? (Number(v) || 0) * 2 / fx : (Number(v) || 0) * 2) : Array(12).fill(0);
       const otherOpexM = fullAllocM.map((v, i) => Math.max(0, v - totM[i]));
       const otherFy = mIdxs.reduce((s, m) => s + otherOpexM[m], 0);
+
+      // Itemized Office & Admin Opex lines (from budgetItems E-2.5.1 - E-2.5.4 if added, plus remainder)
+      const opexPrefix = ccy === 'MMK' ? 'cs_sup_opex_' : 'cs_sup_th_opex_';
+      const customOpexItems = state.budgetItems.filter(it => it.id.startsWith(opexPrefix));
+      const opexSumM = Array(12).fill(0);
+      const customOpexHtml = customOpexItems.map(it => {
+        const vals = it.targets.map(v => ccy === 'THB' ? (Number(v) || 0) * 2 / fx : (Number(v) || 0) * 2);
+        vals.forEach((v, i) => { opexSumM[i] += v; });
+        const fy = mIdxs.reduce((s, m) => s + vals[m], 0);
+        return `<tr class="border-b hover:bg-slate-50">
+          <td class="px-4 py-1.5 sticky-col bg-white whitespace-nowrap"><span class="bg-slate-200 px-1.5 py-0.5 rounded font-mono mr-1.5 text-[11px]">${it.code}</span>${it.desc.replace(/\s*\(50%\)/i, '')}</td>
+          <td class="px-2 py-1.5 text-center text-slate-500">${ccy}</td>
+          ${mIdxs.map(m => `<td class="px-2.5 py-1.5 text-right tabular-nums">${CalcModule.fmt(vals[m])}</td>`).join('')}
+          <td class="px-3 py-1.5 text-right tabular-nums font-semibold bg-slate-50">${CalcModule.fmt(fy)}</td>
+        </tr>`;
+      }).join('');
+      const remOpexM = otherOpexM.map((v, i) => Math.max(0, v - opexSumM[i]));
+      const remOpexFy = mIdxs.reduce((s, m) => s + remOpexM[m], 0);
+
       const unexpItem = state.budgetItems.find(it => it.id === (ccy === 'THB' ? 'cs_sup_unexp_thb' : 'cs_sup_unexp_mmk'));
       const unexpM = unexpItem ? unexpItem.targets.map(v => ccy === 'THB' ? (Number(v) || 0) * 2 / fx : (Number(v) || 0) * 2) : Array(12).fill(0);
       const unexpFy = mIdxs.reduce((s, m) => s + unexpM[m], 0);
-      const grandM = fullAllocM.map((v, i) => Math.max(v, totM[i]) + unexpM[i]);
+      const grandM = fullAllocM.map((v, i) => Math.max(v, totM[i] + opexSumM[i]) + unexpM[i]);
       const grandFy = mIdxs.reduce((s, m) => s + grandM[m], 0);
 
       return `
@@ -50,6 +69,7 @@ const ViewsModule = {
                 </tr>
               </thead>
               <tbody>
+                <tr class="bg-blue-50/70 font-bold text-slate-800 border-b"><td colspan="${3 + mIdxs.length}" class="px-4 py-1.5 text-[11px] uppercase tracking-wider sticky-col bg-blue-50/70">HR Supporting (${ccy})</td></tr>
                 ${rowsHtml}
                 <tr class="bg-slate-100 font-bold border-y border-slate-200">
                   <td class="px-4 py-2 sticky-col bg-slate-100">Total HR Supporting (${ccy})</td>
@@ -57,11 +77,19 @@ const ViewsModule = {
                   ${mIdxs.map(m => `<td class="px-2.5 py-2 text-right tabular-nums">${CalcModule.fmt(totM[m])}</td>`).join('')}
                   <td class="px-3 py-2 text-right tabular-nums">${CalcModule.fmt(hrTotFy)}</td>
                 </tr>
-                <tr class="border-b hover:bg-slate-50">
-                  <td class="px-4 py-2 sticky-col bg-white">Other Office &amp; Admin Opex (${ccy})</td>
+                <tr class="bg-blue-50/70 font-bold text-slate-800 border-b"><td colspan="${3 + mIdxs.length}" class="px-4 py-1.5 text-[11px] uppercase tracking-wider sticky-col bg-blue-50/70">Office &amp; Admin Opex (${ccy})</td></tr>
+                ${customOpexHtml}
+                ${remOpexFy > 0 ? `<tr class="border-b hover:bg-slate-50">
+                  <td class="px-4 py-2 sticky-col bg-white whitespace-nowrap"><span class="bg-slate-200 px-1.5 py-0.5 rounded font-mono mr-1.5 text-[11px]">E-2.5</span>Other Office &amp; Admin Opex (${ccy})</td>
+                  <td class="px-2 py-2 text-center text-slate-500">${ccy}</td>
+                  ${mIdxs.map(m => `<td class="px-2.5 py-2 text-right tabular-nums">${CalcModule.fmt(remOpexM[m])}</td>`).join('')}
+                  <td class="px-3 py-2 text-right tabular-nums font-semibold bg-slate-50">${CalcModule.fmt(remOpexFy)}</td>
+                </tr>` : ''}
+                <tr class="bg-slate-100 font-bold border-y border-slate-200">
+                  <td class="px-4 py-2 sticky-col bg-slate-100">Total Office &amp; Admin Opex (${ccy})</td>
                   <td class="px-2 py-2 text-center">${ccy}</td>
                   ${mIdxs.map(m => `<td class="px-2.5 py-2 text-right tabular-nums">${CalcModule.fmt(otherOpexM[m])}</td>`).join('')}
-                  <td class="px-3 py-2 text-right tabular-nums font-semibold bg-slate-50">${CalcModule.fmt(otherFy)}</td>
+                  <td class="px-3 py-2 text-right tabular-nums">${CalcModule.fmt(otherFy)}</td>
                 </tr>
                 ${unexpItem ? `<tr class="border-b hover:bg-slate-50 bg-amber-50/40">
                   <td class="px-4 py-2 sticky-col bg-amber-50/40 whitespace-nowrap"><span class="bg-slate-200 px-1.5 py-0.5 rounded font-mono mr-1.5 text-[11px]">${unexpItem.code}</span>Unexpected Cost (${ccy})</td>
