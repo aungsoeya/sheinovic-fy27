@@ -154,7 +154,7 @@ const ViewsModule = {
     const zS = () => ({ mmk: 0, thb: 0, eq: 0 });
 
     const calcBuCat = (bu, cat) => getSum(state.budgetItems.filter(it => it.bu_id === bu && it.category === cat));
-    const calcOther = () => addS(calcBuCat('HOLD', 'Other BU (CF-Only)'), calcBuCat('CJ', 'Other BU (CF-Only)'));
+    const calcOther = () => addS(calcBuCat('HOLD', 'Holding'), calcBuCat('CJ', 'Holding'));
 
     const revByBu = { BPO: calcBuCat('BPO', 'Revenue'), CS: calcBuCat('CS', 'Revenue'), KIBO: calcBuCat('KIBO', 'Revenue'), OTHER: zS() };
     const totRev = addS(addS(revByBu.BPO, revByBu.CS), revByBu.KIBO);
@@ -203,9 +203,9 @@ const ViewsModule = {
           const b = calcBuCat('BPO', c), cs = calcBuCat('CS', c), k = calcBuCat('KIBO', c), t = addS(addS(b, cs), k);
           return renderRow(c, b, cs, k, zS(), t);
         }).join('')}
-        ${renderRow('Other BU Expenses (HOLD &amp; CJ)', zS(), zS(), zS(), costByBu.OTHER, costByBu.OTHER, 'bg-amber-50 border-b font-medium', false, 'bg-amber-50')}`;
+        ${renderRow('Holding (HOLD &amp; CJ)', zS(), zS(), zS(), costByBu.OTHER, costByBu.OTHER, 'bg-amber-50 border-b font-medium', false, 'bg-amber-50')}`;
     } else {
-      const allCats = ['Revenue', 'Direct Cost (COGS)', 'HR Costs', 'Operating Expense', 'Shared Supporting (50:50)', 'Other BU (CF-Only)'];
+      const allCats = ['Revenue', 'Direct Cost (COGS)', 'HR Costs', 'Operating Expense', 'Shared Supporting (50:50)', 'Holding'];
       bodyRows = allCats.map(cat => {
         const items = state.budgetItems.filter(it => it.category === cat);
         const hdr = `<tr class="bg-blue-50/80 font-bold text-slate-800"><td colspan="${colSpan}" class="px-4 py-1.5 text-xs uppercase tracking-wider sticky-col bg-blue-50/80">${cat}</td></tr>`;
@@ -216,8 +216,8 @@ const ViewsModule = {
           sumB = addS(sumB, b); sumCS = addS(sumCS, cs); sumK = addS(sumK, k); sumO = addS(sumO, o); sumTot = addS(sumTot, val);
           return renderRow(`<span class="inline-block bg-slate-200 text-slate-800 px-1.5 py-0.5 rounded font-mono mr-2">${it.code}</span>${it.desc} <span class="text-slate-400">(${it.ccy})</span>`, b, cs, k, o, val);
         }).join('');
-        const subCls = cat === 'Revenue' ? 'bg-emerald-50 border-y border-emerald-200 text-emerald-950 font-bold' : (cat === 'Other BU (CF-Only)' ? 'bg-amber-50 border-y border-amber-200 text-amber-950 font-bold' : 'bg-slate-100 border-y border-slate-200 text-slate-900 font-bold');
-        const subBg = cat === 'Revenue' ? 'bg-emerald-50' : (cat === 'Other BU (CF-Only)' ? 'bg-amber-50' : 'bg-slate-100');
+        const subCls = cat === 'Revenue' ? 'bg-emerald-50 border-y border-emerald-200 text-emerald-950 font-bold' : (cat === 'Holding' ? 'bg-amber-50 border-y border-amber-200 text-amber-950 font-bold' : 'bg-slate-100 border-y border-slate-200 text-slate-900 font-bold');
+        const subBg = cat === 'Revenue' ? 'bg-emerald-50' : (cat === 'Holding' ? 'bg-amber-50' : 'bg-slate-100');
         return hdr + rows + renderRow(`Total ${cat}`, sumB, sumCS, sumK, sumO, sumTot, subCls, false, subBg);
       }).join('');
     }
@@ -286,7 +286,7 @@ const ViewsModule = {
       const fx = mode === 'actual' ? (Number(state.settings.actualFx[mIdx]) || state.settings.estimateFx) : state.settings.estimateFx;
       return { rawMMK: it.ccy === 'MMK' ? raw : 0, rawTHB: it.ccy === 'THB' ? raw : 0, conv: it.ccy === 'THB' ? raw * fx : raw };
     };
-    const allCats = ['Revenue', 'Direct Cost (COGS)', 'HR Costs', 'Operating Expense', 'Shared Supporting (50:50)', 'Other BU (CF-Only)'];
+    const allCats = ['Revenue', 'Direct Cost (COGS)', 'HR Costs', 'Operating Expense', 'Shared Supporting (50:50)', 'Holding'];
     const revM = idxs.map(() => ({ mmk: 0, thb: 0, conv: 0 })), costM = idxs.map(() => ({ mmk: 0, thb: 0, conv: 0 }));
     const colSpan = 1 + (idxs.length + 1) * (ccyMode === 'split' ? 3 : 1);
     let bodyRows = '';
@@ -334,7 +334,7 @@ const ViewsModule = {
     // FY.27.SNV.Thai: KIBO ONLY (remove Other BU CF-Only HOLD/CJ)
     const allItems = state.budgetItems.filter(it => {
       if (it.sheet !== sheet) return false;
-      if (!isMya && it.category === 'Other BU (CF-Only)') return false;
+      if (it.category === 'Holding') return false;
       return true;
     });
     const fxFilter = isMya ? (ui.myaFxFilter || 'ALL') : 'ALL';
@@ -493,7 +493,7 @@ const ViewsModule = {
       return makeDualRow(`<span class="bg-slate-200 px-1.5 py-0.5 rounded font-mono mr-1.5 text-[11px]">${it.code}</span>${it.bu_id} — ${it.desc}`, c.mmk, c.thb);
     }).join('');
 
-    const outCats = ['Direct Cost (COGS)', 'HR Costs', 'Operating Expense', 'Shared Supporting (50:50)', 'Other BU (CF-Only)'];
+    const outCats = ['Direct Cost (COGS)', 'HR Costs', 'Operating Expense', 'Shared Supporting (50:50)', 'Holding'];
     let outRows = '';
     outCats.forEach(cat => {
       const items = state.budgetItems.filter(it => it.category === cat);
