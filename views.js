@@ -666,16 +666,6 @@ const ViewsModule = {
       </tr>`;
     };
 
-    const inRows = est.revItems.map((it, i) => makeRow(it.label, it.mmk, it.thb, act.revItems[i].mmk, act.revItems[i].thb)).join('');
-    const outRows = est.outItems.map((it, i) => {
-      if (it.isCatHeader) {
-        return `<tr class="bg-slate-100/90 font-bold text-slate-700 text-[11px] uppercase tracking-wider border-y border-slate-200"><td colspan="${colSpan}" class="px-4 py-1.5 sticky-col bg-slate-100/90">${it.label}</td></tr>`;
-      }
-      if (it.isSubTotal) {
-        return makeRow(it.label, it.mmk, it.thb, act.outItems[i].mmk, act.outItems[i].thb, 'bg-slate-100 font-bold border-y border-slate-300 text-slate-900', 'bg-slate-100');
-      }
-      return makeRow(it.label, it.mmk, it.thb, act.outItems[i].mmk, act.outItems[i].thb);
-    }).join('');
     const colSpan = 1 + (mIdxs.length + 1) * (isCmp ? 4 : 2);
     const inRows = est.revItems.map((it, i) => makeRow(it.label, it.mmk, it.thb, act.revItems[i].mmk, act.revItems[i].thb)).join('');
     const outRows = est.outItems.map((it, i) => {
