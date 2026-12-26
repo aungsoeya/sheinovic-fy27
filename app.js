@@ -33,7 +33,7 @@ const AppModule = {
     el._t = setTimeout(() => el.classList.add('hidden'), 2600);
   },
   saveAndToast(msg) {
-    StorageModule.saveData(this.state, this.currentUser);
+    StorageModule.saveData(this.state, this.currentUser, msg);
     this.updateFooter();
     this.showToast(msg);
   },
@@ -66,42 +66,15 @@ const AppModule = {
   updateFooter() {
     const meta = this.state.meta || {};
     document.getElementById('footer-meta').textContent = `${ConfigModule.STORAGE_KEY} | Last updated by: ${meta.lastUpdatedBy || '-'} (${meta.lastUpdatedAt || '-'})`;
-  },
-  renderNav() {
-    const gd = document.getElementById('group-dash'), gi = document.getElementById('group-input'), bn = document.getElementById('btn-budget-notes');
-    const isNotes = this.ui.activeTab === 'dash-notes';
-    gd.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition ' + (this.ui.group === 'dash' && !isNotes ? 'bg-[#c5a059] text-[#0f172a]' : 'text-slate-200 hover:bg-slate-700');
-    gi.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition ' + (this.ui.group === 'input' ? 'bg-[#c5a059] text-[#0f172a]' : 'text-slate-200 hover:bg-slate-700');
-    if (bn) bn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition ' + (isNotes ? 'bg-[#c5a059] text-[#0f172a] border border-[#c5a059]' : 'text-white hover:bg-slate-700 border border-amber-500/40');
-    const tabs = this.ui.group === 'dash' ? ConfigModule.DASH_TABS : ConfigModule.INPUT_TABS;
-    const subNav = document.getElementById('sub-nav');
-    subNav.innerHTML = tabs.map(t => `<button class="nav-btn px-3 py-1.5 rounded-lg text-xs whitespace-nowrap transition ${this.ui.activeTab === t.id ? 'active' : (t.primary ? 'bg-teal-900/60 text-teal-200 border border-teal-500/50 hover:bg-teal-800/80 font-semibold' : 'text-slate-200 hover:bg-slate-700')}" data-tab="${t.id}">${t.label}</button>`).join('');
-    subNav.querySelectorAll('.nav-btn').forEach(btn => { btn.onclick = () => { this.ui.activeTab = btn.getAttribute('data-tab'); this.render(); }; });
-  },
-  render() {
-    try {
-      this.renderNav();
-      this.updateFooter();
-      const root = document.getElementById('app-root');
-      const rerender = () => this.render();
-      const saveAndToast = (m) => this.saveAndToast(m);
-      const resetApp = async () => { this.state = await StorageModule.resetData(this.currentUser); this.showToast('မူရင်း FY2027 Seed Data ပြန်လည်ထည့်သွင်းပြီးပါပြီ။'); this.render(); };
-
-      if (this.ui.activeTab === 'dash-compare') ViewsModule.renderCompare(root, this.state, this.ui, false, rerender);
-      else if (this.ui.activeTab === 'dash-compare-detail') ViewsModule.renderCompare(root, this.state, this.ui, true, rerender);
-      else if (this.ui.activeTab === 'dash-bu-single') ViewsModule.renderBUSingleView(root, this.state, this.ui, rerender);
-      else if (this.ui.activeTab === 'dash-mya') ViewsModule.renderBudgetSheet(root, this.state, this.ui, 'mya', rerender);
-      else if (this.ui.activeTab === 'dash-thai') ViewsModule.renderBudgetSheet(root, this.state, this.ui, 'thai', rerender);
-      else if (this.ui.activeTab === 'dash-cf') ViewsModule.renderCF(root, this.state, this.ui, rerender, false);
-      else if (this.ui.activeTab === 'dash-cf-detail') ViewsModule.renderCF(root, this.state, this.ui, rerender, true);
-      else if (this.ui.activeTab === 'dash-sup') ViewsModule.renderSupporting(root, this.state, this.ui, rerender);
-      else if (this.ui.activeTab === 'dash-hr') ViewsModule.renderHR(root, this.state, this.ui, rerender);
-      else if (this.ui.activeTab === 'dash-notes') ViewsModule.renderNotes(root);
-      else if (this.ui.activeTab === 'input-actual') ViewsModule.renderInputActual(root, this.state, this.ui, rerender, saveAndToast);
-      else if (this.ui.activeTab === 'input-hr') ViewsModule.renderInputHR(root, this.state, saveAndToast);
-      else if (this.ui.activeTab === 'input-settings') ViewsModule.renderSettings(root, this.state, saveAndToast, resetApp);
-    } catch (err) {
-      document.getElementById('app-root').innerHTML = `<div class="p-6 bg-rose-50 text-rose-800 rounded-xl border border-rose-200">Error: ${err.message}</div>`;
+    const logText = document.getElementById('last-log-text');
+    const logTime = document.getElementById('last-log-time');
+    if (logText) {
+      const user = meta.lastUpdatedBy || 'System';
+      const action = meta.lastAction || 'FY2027 Budget ဒေတာများကို ချိတ်ဆက်ထားပါသည်';
+      logText.textContent = `${user} မှ "${action}"`;
+    }
+    if (logTime) {
+      logTime.textContent = meta.lastUpdatedAt || '—';
     }
   },
   start() {
