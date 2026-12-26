@@ -17,6 +17,10 @@
     }
     .tabular-nums { font-variant-numeric: tabular-nums; }
     .sticky-col { position: sticky; left: 0; z-index: 10; }
+    /* Table scroll လုပ်ရင် ခေါင်းစဉ်တွေ (thead) အပေါ်မှာ ကပ်ကျန်နေစေရန် */
+    .overflow-x-auto:has(> table) { max-height: 72vh; overflow-y: auto; }
+    thead th { position: sticky; top: 0; z-index: 20; }
+    thead th.sticky-col { z-index: 30; }
     .nav-btn.active { background-color: #c5a059; color: #0f172a; font-weight: 700; }
     .input-amber { background-color: #fffbeb; border: 1px solid #fcd34d; }
     .input-amber:focus { outline: none; border-color: #c5a059; box-shadow: 0 0 0 2px rgba(197, 160, 89, 0.25); }
@@ -73,6 +77,7 @@
         <div class="flex flex-wrap items-center gap-2">
           <div class="flex items-center gap-1.5 bg-slate-800/80 p-1 rounded-xl">
             <button id="group-dash" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-[#c5a059] text-[#0f172a]">📊 Dashboard (ကြည့်ရှုရန်)</button>
+            <button id="btn-budget-notes" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition text-amber-200 hover:bg-slate-700 border border-amber-500/40">📌 Budget Notes &amp; Plans</button>
             <button id="group-input" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-200 hover:bg-slate-700">✏️ Data Input (ထည့်သွင်းရန်)</button>
             <button id="btn-export-excel" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-emerald-600 text-white hover:bg-emerald-500">📥 Export Excel</button>
           </div>
