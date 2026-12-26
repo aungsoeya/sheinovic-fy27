@@ -1,112 +1,27 @@
-renderCF(root, state, ui, rerender, detailed = false) {
-    // Actual Cash Flow in Dual Currency (MMK & THB) with Hybrid Mode: Estimate | Actual | Compare
-    const mIdxs = ui.cfMonths && ui.cfMonths.length ? ui.cfMonths : [0,1,2,3,4,5,6,7,8,9,10,11];
-    const mode = ui.cfMode || 'estimate';
-    const fx = Number(state.settings.estimateFx) || 160;
-    const isThbConv = (it) => it.sheet === 'mya' && /thailand|thai|mmk eq\./i.test(it.desc);
-    const z12 = () => Array(12).fill(0);
+/* =====================================================================
+ * 5. VIEWS MODULE (js/views.js)
+ * All Dashboard & Input View Renderers
+ * ===================================================================== */
+const ViewsModule = {
+  renderSupporting(root, state, ui, rerender) {
+    const mIdxs = ui.supMonths && ui.supMonths.length ? ui.supMonths : [0,1,2,3,4,5,6,7,8,9,10,11];
+    const supRows = state.hrRows.filter(r => r.bu_id === 'SUP');
+    const mmkRows = supRows.filter(r => r.ccy === 'MMK');
+    const thbRows = supRows.filter(r => r.ccy === 'THB');
 
-    const calcCashArrays = (srcKey) => {
-      const toCash = (it) => {
-        const mmk = z12(), thb = z12();
-        const arr = srcKey === 'actual' ? it.actuals : it.targets;
-        arr.forEach((v, i) => {
-          const n = Number(v) || 0;
-          if (it.ccy === 'THB') thb[i] += n;
-          else if (isThbConv(it)) {
-            const rate = srcKey === 'actual' ? (Number(state.settings.actualFx[i]) || fx) : fx;
-            thb[i] += Math.round(n / rate);
-          } else mmk[i] += n;
-        });
-        return { mmk, thb };
-      };
-      const addArr = (a, b) => a.map((v, i) => v + b[i]);
-      const cashInMMK = z12(), cashInTHB = z12(), cashOutMMK = z12(), cashOutTHB = z12();
-
-      const revItems = state.budgetItems.filter(it => it.category === 'Revenue').map(it => {
-        const c = toCash(it);
-        for (let i = 0; i < 12; i++) { cashInMMK[i] += c.mmk[i]; cashInTHB[i] += c.thb[i]; }
-        return { key: it.id, label: `<span class="bg-slate-200 px-1.5 py-0.5 rounded font-mono mr-1.5 text-[11px]">${it.code}</span>${it.bu_id} — ${it.desc}`, mmk: c.mmk, thb: c.thb };
-      });
-
-      const outCats = ['Direct Cost (COGS)', 'HR Costs', 'Operating Expense', 'Shared Supporting (50:50)', 'Holding'];
-      const outItems = [];
-      outCats.forEach(cat => {
-        const items = state.budgetItems.filter(it => it.category === cat);
-        if (!items.length) return;
-        let catMMK = z12(), catTHB = z12();
-        if (detailed) {
-          outItems.push({ isCatHeader: true, label: cat === 'Shared Supporting (50:50)' ? 'Supporting Cost (Myanmar→MMK, Thailand→THB)' : cat });
-        }
-        items.forEach(it => {
-          const c = toCash(it);
-          catMMK = addArr(catMMK, c.mmk);
-          catTHB = addArr(catTHB, c.thb);
-          if (detailed) {
-            outItems.push({ key: it.id, label: `<span class="bg-slate-200 px-1.5 py-0.5 rounded font-mono mr-1.5 text-[11px]">${it.code}</span>${it.bu_id} — ${it.desc}`, mmk: c.mmk, thb: c.thb });
-          }
-        });
-        for (let i = 0; i < 12; i++) { cashOutMMK[i] += catMMK[i]; cashOutTHB[i] += catTHB[i]; }
-        const label = cat === 'Shared Supporting (50:50)' ? 'Supporting Cost (Myanmar→MMK, Thailand→THB)' : cat;
-        outItems.push({ key: cat, isSubTotal: detailed, label: detailed ? `Subtotal: ${label}` : label, mmk: catMMK, thb: catTHB });
-      });
-
-      const opMMK = Number(state.settings.openingCashMMK) || 0;
-      const opTHB = Number(state.settings.openingCashTHB) || 0;
-      const openMMK = [], openTHB = [], netMMK = [], netTHB = [], closeMMK = [], closeTHB = [];
-      let rM = opMMK, rT = opTHB;
-      for (let i = 0; i < 12; i++) {
-        openMMK.push(rM); openTHB.push(rT);
-        netMMK.push(cashInMMK[i] - cashOutMMK[i]); netTHB.push(cashInTHB[i] - cashOutTHB[i]);
-        rM += netMMK[i]; rT += netTHB[i];
-        closeMMK.push(rM); closeTHB.push(rT);
-      }
-      return { revItems, outItems, cashInMMK, cashInTHB, cashOutMMK, cashOutTHB, openMMK, openTHB, netMMK, netTHB, closeMMK, closeTHB };
-    };
-
-    const est = calcCashArrays('estimate');
-    const act = calcCashArrays('actual');
-    const isCmp = mode === 'compare';
-
-    const sumM = (arr) => mIdxs.reduce((s, m) => s + arr[m], 0);
-    const makeRow = (label, tMMK, tTHB, aMMK, aTHB, cls = 'border-b hover:bg-slate-50', stickyBg = 'bg-white', isParen = false) => {
-      const f = isParen ? CalcModule.fmtParen : CalcModule.fmt;
-      if (isCmp) {
-        return `<tr class="${cls} text-xs">
-          <td class="px-4 py-1.5 sticky-col ${stickyBg} whitespace-nowrap">${label}</td>
-          ${mIdxs.map(m => `
-            <td class="px-2 py-1.5 text-right tabular-nums border-l-2 border-slate-200">${f(tMMK[m])}</td>
-            <td class="px-2 py-1.5 text-right tabular-nums">${f(tTHB[m])}</td>
-            <td class="px-2 py-1.5 text-right tabular-nums bg-amber-50/40 border-l border-slate-100">${f(aMMK[m])}</td>
-            <td class="px-2 py-1.5 text-right tabular-nums bg-amber-50/40">${f(aTHB[m])}</td>`).join('')}
-          <td class="px-2.5 py-1.5 text-right tabular-nums font-semibold border-l-2 border-slate-300 bg-slate-50/80">${f(sumM(tMMK))}</td>
-          <td class="px-2.5 py-1.5 text-right tabular-nums font-semibold bg-slate-50/80">${f(sumM(tTHB))}</td>
-          <td class="px-2.5 py-1.5 text-right tabular-nums font-semibold bg-amber-100/60 border-l border-slate-200">${f(sumM(aMMK))}</td>
-          <td class="px-2.5 py-1.5 text-right tabular-nums font-semibold bg-amber-100/60">${f(sumM(aTHB))}</td>
+    const renderGroup = (title, badgeCls, rows, ccy, allocId) => {
+      const allocItem = state.budgetItems.find(it => it.id === allocId);
+      const totM = Array(12).fill(0);
+      const rowsHtml = rows.map(r => {
+        const fy = mIdxs.reduce((s, m) => s + (Number(r.monthly[m]) || 0), 0);
+        r.monthly.forEach((v, i) => { totM[i] += Number(v) || 0; });
+        return `<tr class="border-b hover:bg-slate-50">
+          <td class="px-4 py-1.5 sticky-col bg-white whitespace-nowrap"><span class="bg-slate-200 px-1.5 py-0.5 rounded font-mono mr-1.5 text-[11px]">${r.code}</span>${r.name} — ${r.comp}</td>
+          <td class="px-2 py-1.5 text-center text-slate-500">${ccy}</td>
+          ${mIdxs.map(m => `<td class="px-2.5 py-1.5 text-right tabular-nums">${CalcModule.fmt(r.monthly[m])}</td>`).join('')}
+          <td class="px-3 py-1.5 text-right tabular-nums font-semibold bg-slate-50">${CalcModule.fmt(fy)}</td>
         </tr>`;
-      }
-      const mArr = mode === 'actual' ? aMMK : tMMK;
-      const tArr = mode === 'actual' ? aTHB : tTHB;
-      return `<tr class="${cls} text-xs">
-        <td class="px-4 py-1.5 sticky-col ${stickyBg} whitespace-nowrap">${label}</td>
-        ${mIdxs.map(m => `<td class="px-2 py-1.5 text-right tabular-nums border-l border-slate-100">${f(mArr[m])}</td><td class="px-2 py-1.5 text-right tabular-nums">${f(tArr[m])}</td>`).join('')}
-        <td class="px-2.5 py-1.5 text-right tabular-nums font-semibold border-l-2 border-slate-300 bg-slate-50/80">${f(sumM(mArr))}</td>
-        <td class="px-2.5 py-1.5 text-right tabular-nums font-semibold bg-slate-50/80">${f(sumM(tArr))}</td>
-      </tr>`;
-    };
-
-    const colSpan = 1 + (mIdxs.length + 1) * (isCmp ? 4 : 2);
-    const inRows = est.revItems.map((it, i) => makeRow(it.label, it.mmk, it.thb, act.revItems[i].mmk, act.revItems[i].thb)).join('');
-    const outRows = est.outItems.map((it, i) => {
-      if (it.isCatHeader) {
-        return `<tr class="bg-slate-100/90 font-bold text-slate-700 text-[11px] uppercase tracking-wider border-y border-slate-200"><td colspan="${colSpan}" class="px-4 py-1.5 sticky-col bg-slate-100/90">${it.label}</td></tr>`;
-      }
-      if (it.isSubTotal) {
-        return makeRow(it.label, it.mmk, it.thb, act.outItems[i].mmk, act.outItems[i].thb, 'bg-slate-100 font-bold border-y border-slate-300 text-slate-900', 'bg-slate-100');
-      }
-      return makeRow(it.label, it.mmk, it.thb, act.outItems[i].mmk, act.outItems[i].thb);
-    }).join('');
-
+      }).join('');
       const hrTotFy = mIdxs.reduce((s, m) => s + totM[m], 0);
       const fx = Number(state.settings.estimateFx) || 160;
       const fullAllocM = allocItem ? allocItem.targets.map(v => ccy === 'THB' ? (Number(v) || 0) * 2 / fx : (Number(v) || 0) * 2) : Array(12).fill(0);
@@ -653,7 +568,7 @@ renderCF(root, state, ui, rerender, detailed = false) {
     root.querySelectorAll('.bs-ccy').forEach(btn => { btn.onclick = () => { ui.myaCcyMode = btn.getAttribute('data-c'); rerender(); }; });
   },
 
-  renderCF(root, state, ui, rerender) {
+  renderCF(root, state, ui, rerender, detailed = false) {
     // Actual Cash Flow in Dual Currency (MMK & THB) with Hybrid Mode: Estimate | Actual | Compare
     const mIdxs = ui.cfMonths && ui.cfMonths.length ? ui.cfMonths : [0,1,2,3,4,5,6,7,8,9,10,11];
     const mode = ui.cfMode || 'estimate';
@@ -690,11 +605,21 @@ renderCF(root, state, ui, rerender, detailed = false) {
         const items = state.budgetItems.filter(it => it.category === cat);
         if (!items.length) return;
         let catMMK = z12(), catTHB = z12();
+        if (detailed) {
+          outItems.push({ isCatHeader: true, label: cat === 'Shared Supporting (50:50)' ? 'Supporting Cost (Myanmar→MMK, Thailand→THB)' : cat });
+        }
         items.forEach(it => {
           const c = toCash(it);
           catMMK = addArr(catMMK, c.mmk);
           catTHB = addArr(catTHB, c.thb);
+          if (detailed) {
+            outItems.push({ key: it.id, label: `<span class="bg-slate-200 px-1.5 py-0.5 rounded font-mono mr-1.5 text-[11px]">${it.code}</span>${it.bu_id} — ${it.desc}`, mmk: c.mmk, thb: c.thb });
+          }
         });
+        for (let i = 0; i < 12; i++) { cashOutMMK[i] += catMMK[i]; cashOutTHB[i] += catTHB[i]; }
+        const label = cat === 'Shared Supporting (50:50)' ? 'Supporting Cost (Myanmar→MMK, Thailand→THB)' : cat;
+        outItems.push({ key: cat, isSubTotal: detailed, label: detailed ? `Subtotal: ${label}` : label, mmk: catMMK, thb: catTHB });
+      });
         for (let i = 0; i < 12; i++) { cashOutMMK[i] += catMMK[i]; cashOutTHB[i] += catTHB[i]; }
         const label = cat === 'Shared Supporting (50:50)' ? 'Supporting Cost (Myanmar→MMK, Thailand→THB)' : cat;
         outItems.push({ key: cat, label, mmk: catMMK, thb: catTHB });
@@ -746,7 +671,15 @@ renderCF(root, state, ui, rerender, detailed = false) {
     };
 
     const inRows = est.revItems.map((it, i) => makeRow(it.label, it.mmk, it.thb, act.revItems[i].mmk, act.revItems[i].thb)).join('');
-    const outRows = est.outItems.map((it, i) => makeRow(it.label, it.mmk, it.thb, act.outItems[i].mmk, act.outItems[i].thb)).join('');
+    const outRows = est.outItems.map((it, i) => {
+      if (it.isCatHeader) {
+        return `<tr class="bg-slate-100/90 font-bold text-slate-700 text-[11px] uppercase tracking-wider border-y border-slate-200"><td colspan="${colSpan}" class="px-4 py-1.5 sticky-col bg-slate-100/90">${it.label}</td></tr>`;
+      }
+      if (it.isSubTotal) {
+        return makeRow(it.label, it.mmk, it.thb, act.outItems[i].mmk, act.outItems[i].thb, 'bg-slate-100 font-bold border-y border-slate-300 text-slate-900', 'bg-slate-100');
+      }
+      return makeRow(it.label, it.mmk, it.thb, act.outItems[i].mmk, act.outItems[i].thb);
+    }).join('');
     const colSpan = 1 + (mIdxs.length + 1) * (isCmp ? 4 : 2);
 
     const theadHtml = isCmp
