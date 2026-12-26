@@ -90,7 +90,8 @@ const AppModule = {
       else if (this.ui.activeTab === 'dash-bu-single') ViewsModule.renderBUSingleView(root, this.state, this.ui, rerender);
       else if (this.ui.activeTab === 'dash-mya') ViewsModule.renderBudgetSheet(root, this.state, this.ui, 'mya', rerender);
       else if (this.ui.activeTab === 'dash-thai') ViewsModule.renderBudgetSheet(root, this.state, this.ui, 'thai', rerender);
-      else if (this.ui.activeTab === 'dash-cf') ViewsModule.renderCF(root, this.state, this.ui, rerender);
+      else if (this.ui.activeTab === 'dash-cf') ViewsModule.renderCF(root, this.state, this.ui, rerender, false);
+      else if (this.ui.activeTab === 'dash-cf-detail') ViewsModule.renderCF(root, this.state, this.ui, rerender, true);
       else if (this.ui.activeTab === 'dash-sup') ViewsModule.renderSupporting(root, this.state, this.ui, rerender);
       else if (this.ui.activeTab === 'dash-hr') ViewsModule.renderHR(root, this.state, this.ui, rerender);
       else if (this.ui.activeTab === 'dash-notes') ViewsModule.renderNotes(root);
