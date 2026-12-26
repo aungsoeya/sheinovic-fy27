@@ -841,39 +841,171 @@ const ViewsModule = {
   },
 
   renderSettings(root, state, saveAndToast, resetApp) {
+    const s = state.settings || { estimateFx: 160, actualFx: Array(12).fill(160), openingCashMMK: 0, openingCashTHB: 0 };
+    if (!Array.isArray(s.actualFx) || s.actualFx.length !== 12) s.actualFx = Array(12).fill(s.estimateFx || 160);
+
     root.innerHTML = `
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-6">
-        <div>
-          <h2 class="text-lg font-bold text-[#0f172a]">Settings &amp; Backup</h2>
-          <p class="text-xs text-slate-500 mt-0.5">စနစ်တစ်ခုလုံးရှိ Budget, Actuals နှင့် HR Roster ဒေတာများကို JSON ဖိုင်အဖြစ် Backup သိမ်းဆည်း/ပြန်လည်ထည့်သွင်းနိုင်ပါသည်။</p>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div class="p-4 rounded-xl border border-emerald-200 bg-emerald-50/50 space-y-2">
-            <h3 class="text-sm font-bold text-emerald-900">💾 Export Backup (.json)</h3>
-            <p class="text-xs text-emerald-800/80">လက်ရှိ Cloud ပေါ်ရှိ ဒေတာအားလုံးကို စက်ထဲသို့ ဖိုင်တစ်ခုအဖြစ် ဒေါင်းလုဒ်ဆွဲသိမ်းပါမည်။</p>
-            <button id="btn-export-json" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-500 transition shadow-sm">
-              Export Backup (.json)
+      <div class="space-y-6">
+        <!-- FX & Opening Cash Balance -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-200 pb-4">
+            <div>
+              <h2 class="text-lg font-bold text-[#0f172a]">Settings (FX &amp; Opening Balance)</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Estimate FX, လအလိုက် Actual FX နှင့် FY2027 အစ Opening Cash Balance များကို သတ်မှတ်သိမ်းဆည်းနိုင်ပါသည်။</p>
+            </div>
+            <button id="btn-save-settings" class="px-5 py-2 rounded-xl bg-[#0f172a] text-white text-xs font-bold hover:bg-slate-800 transition shadow-sm">
+              သိမ်းဆည်းမည် (Save Settings)
             </button>
           </div>
 
-          <div class="p-4 rounded-xl border border-blue-200 bg-blue-50/50 space-y-2">
-            <h3 class="text-sm font-bold text-blue-900">📂 Import Backup (.json)</h3>
-            <p class="text-xs text-blue-800/80">ယခင်သိမ်းထားသော .json Backup ဖိုင်ကို ရွေးချယ်၍ Cloud ပေါ်သို့ ပြန်လည်တင်ပါမည်။</p>
-            <input type="file" id="inp-import-json" accept=".json,application/json" class="hidden" />
-            <button id="btn-import-json" class="px-4 py-2 rounded-xl bg-[#1e3a8a] text-white text-xs font-bold hover:bg-blue-800 transition shadow-sm">
-              Import Backup (.json)
-            </button>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Estimate FX (MMK / THB)</label>
+              <input type="number" id="set-est-fx" class="input-amber w-full px-3 py-2 rounded-lg text-sm font-semibold tabular-nums" value="${s.estimateFx || 160}" />
+              <p class="text-[11px] text-slate-500 mt-1">Target တွက်ချက်မှုအတွက် Fixed FX (မူလ: 160)</p>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Opening Cash Balance (MMK)</label>
+              <input type="number" id="set-open-mmk" class="input-amber w-full px-3 py-2 rounded-lg text-sm font-semibold tabular-nums" value="${s.openingCashMMK || 0}" />
+              <p class="text-[11px] text-slate-500 mt-1">Jan 2027 အစ ကျပ်ငွေလက်ကျန်</p>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Opening Cash Balance (THB)</label>
+              <input type="number" id="set-open-thb" class="input-amber w-full px-3 py-2 rounded-lg text-sm font-semibold tabular-nums" value="${s.openingCashTHB || 0}" />
+              <p class="text-[11px] text-slate-500 mt-1">Jan 2027 အစ ဘတ်ငွေလက်ကျန်</p>
+            </div>
+          </div>
+
+          <div class="pt-2">
+            <h3 class="text-xs font-bold text-slate-700 mb-2">Actual FX Rate — လအလိုက် (MMK / THB)</h3>
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5">
+              ${ConfigModule.MONTHS.map((m, i) => `
+                <div class="p-2 rounded-lg border border-slate-200 bg-slate-50/70">
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">${m} 2027</label>
+                  <input type="number" class="set-act-fx input-amber w-full px-2 py-1 rounded text-xs font-semibold text-right tabular-nums" data-m="${i}" value="${s.actualFx[i] || s.estimateFx || 160}" />
+                </div>
+              `).join('')}
+            </div>
           </div>
         </div>
 
-        <div class="pt-4 border-t border-slate-200">
-          <h3 class="text-sm font-bold text-rose-700 mb-2">⚠️ Reset Data</h3>
-          <button id="btn-reset" class="px-4 py-2 rounded-xl border border-rose-300 text-rose-700 text-xs font-bold hover:bg-rose-50 transition">
-            မူရင်း Seed Data ပြန်ထားမည် (Reset)
-          </button>
+        <!-- User Management (Create / Delete Users) -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4">
+          <div>
+            <h2 class="text-lg font-bold text-[#0f172a]">👥 User Management (အသုံးပြုသူ စီမံခန့်ခွဲမှု)</h2>
+            <p class="text-xs text-slate-500 mt-0.5">စနစ်သို့ ဝင်ရောက်အသုံးပြုနိုင်သော Username / Password အသစ်များကို ဖန်တီးနိုင်၊ ဖျက်နိုင်ပါသည်။</p>
+          </div>
+          <div class="flex flex-wrap items-end gap-3 p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Username အသစ်</label>
+              <input type="text" id="new-user-name" placeholder="ဥပမာ - kyaw" class="input-amber px-3 py-1.5 rounded-lg text-xs w-40" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Password</label>
+              <input type="text" id="new-user-pass" placeholder="စကားဝှက်" class="input-amber px-3 py-1.5 rounded-lg text-xs w-40" />
+            </div>
+            <button id="btn-add-user" class="px-4 py-1.5 rounded-lg bg-[#0f172a] text-white text-xs font-bold hover:bg-slate-800 transition">
+              + အသုံးပြုသူ ထည့်မည်
+            </button>
+          </div>
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-xs text-left border-collapse">
+              <thead class="bg-slate-100 text-slate-700 font-bold">
+                <tr>
+                  <th class="px-4 py-2">Username</th>
+                  <th class="px-4 py-2">Password</th>
+                  <th class="px-4 py-2 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${Object.entries(state.users || ConfigModule.USERS).map(([u, p]) => `
+                  <tr class="border-t border-slate-100 hover:bg-slate-50">
+                    <td class="px-4 py-2 font-semibold text-slate-800">👤 ${u}</td>
+                    <td class="px-4 py-2 font-mono text-slate-600">${p}</td>
+                    <td class="px-4 py-2 text-right">
+                      ${u === 'admin' ? '<span class="text-[11px] text-slate-400">Protected</span>' : `<button class="btn-del-user text-rose-600 hover:underline font-semibold text-[11px]" data-u="${u}">ဖျက်မည်</button>`}
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Backup & Restore -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-6">
+          <div>
+            <h2 class="text-lg font-bold text-[#0f172a]">Backup &amp; Restore</h2>
+            <p class="text-xs text-slate-500 mt-0.5">စနစ်တစ်ခုလုံးရှိ Budget, Actuals နှင့် HR Roster ဒေတာများကို JSON ဖိုင်အဖြစ် Backup သိမ်းဆည်း/ပြန်လည်ထည့်သွင်းနိုင်ပါသည်။</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="p-4 rounded-xl border border-emerald-200 bg-emerald-50/50 space-y-2">
+              <h3 class="text-sm font-bold text-emerald-900">💾 Export Backup (.json)</h3>
+              <p class="text-xs text-emerald-800/80">လက်ရှိ Cloud ပေါ်ရှိ ဒေတာအားလုံးကို စက်ထဲသို့ ဖိုင်တစ်ခုအဖြစ် ဒေါင်းလုဒ်ဆွဲသိမ်းပါမည်။</p>
+              <button id="btn-export-json" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-500 transition shadow-sm">
+                Export Backup (.json)
+              </button>
+            </div>
+
+            <div class="p-4 rounded-xl border border-blue-200 bg-blue-50/50 space-y-2">
+              <h3 class="text-sm font-bold text-blue-900">📂 Import Backup (.json)</h3>
+              <p class="text-xs text-blue-800/80">ယခင်သိမ်းထားသော .json Backup ဖိုင်ကို ရွေးချယ်၍ Cloud ပေါ်သို့ ပြန်လည်တင်ပါမည်။</p>
+              <input type="file" id="inp-import-json" accept=".json,application/json" class="hidden" />
+              <button id="btn-import-json" class="px-4 py-2 rounded-xl bg-[#1e3a8a] text-white text-xs font-bold hover:bg-blue-800 transition shadow-sm">
+                Import Backup (.json)
+              </button>
+            </div>
+          </div>
+
+          <div class="pt-4 border-t border-slate-200">
+            <h3 class="text-sm font-bold text-rose-700 mb-2">⚠️ Reset Data</h3>
+            <button id="btn-reset" class="px-4 py-2 rounded-xl border border-rose-300 text-rose-700 text-xs font-bold hover:bg-rose-50 transition">
+              မူရင်း Seed Data ပြန်ထားမည် (Reset)
+            </button>
+          </div>
         </div>
       </div>`;
+
+    // Save FX & Opening Balance
+    document.getElementById('btn-save-settings').onclick = () => {
+      state.settings.estimateFx = Number(document.getElementById('set-est-fx').value) || 160;
+      state.settings.openingCashMMK = Number(document.getElementById('set-open-mmk').value) || 0;
+      state.settings.openingCashTHB = Number(document.getElementById('set-open-thb').value) || 0;
+      const actArr = Array(12).fill(state.settings.estimateFx);
+      root.querySelectorAll('.set-act-fx').forEach(inp => {
+        const idx = parseInt(inp.getAttribute('data-m'), 10);
+        actArr[idx] = Number(inp.value) || state.settings.estimateFx;
+      });
+      state.settings.actualFx = actArr;
+      saveAndToast('FX နှင့် Opening Balance များ သိမ်းဆည်းပြီးပါပြီ။');
+    };
+
+    // Add User
+    document.getElementById('btn-add-user').onclick = () => {
+      const u = (document.getElementById('new-user-name').value || '').trim().toLowerCase();
+      const p = (document.getElementById('new-user-pass').value || '').trim();
+      if (!u || !p) {
+        saveAndToast('Username နှင့် Password နှစ်ခုလုံး ထည့်ပေးပါ။');
+        return;
+      }
+      if (!state.users) state.users = { ...ConfigModule.USERS };
+      state.users[u] = p;
+      saveAndToast(`User '${u}' ကို အောင်မြင်စွာ ထည့်သွင်းပြီးပါပြီ။`);
+      ViewsModule.renderSettings(root, state, saveAndToast, resetApp);
+    };
+
+    // Delete User
+    root.querySelectorAll('.btn-del-user').forEach(btn => {
+      btn.onclick = () => {
+        const u = btn.getAttribute('data-u');
+        if (u && u !== 'admin' && state.users && state.users[u]) {
+          delete state.users[u];
+          saveAndToast(`User '${u}' ကို ဖျက်ပြီးပါပြီ။`);
+          ViewsModule.renderSettings(root, state, saveAndToast, resetApp);
+        }
+      };
+    });
 
     // Export JSON Backup
     document.getElementById('btn-export-json').onclick = () => {
