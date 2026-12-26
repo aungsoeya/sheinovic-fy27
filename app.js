@@ -18,6 +18,7 @@ const AppModule = {
     myaMonths: [0, 1, 2],
     supMonths: [0,1,2,3,4,5,6,7,8,9,10,11],
     cfMonths: [0,1,2,3,4,5,6,7,8,9,10,11],
+    cfMode: 'estimate',
     hrBU: 'BPO',
     hrCCY: 'ALL',
     hrMonths: [0, 1, 2],
