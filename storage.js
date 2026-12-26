@@ -71,10 +71,12 @@ const StorageModule = {
     return SeedDataModule.getDefaultData();
   },
 
-  async saveData(data, username) {
+  async saveData(data, username, actionDesc = '') {
+    const nowStr = new Date().toLocaleString('en-GB');
     data.meta = {
       lastUpdatedBy: username || 'Unknown',
-      lastUpdatedAt: new Date().toLocaleString('en-GB')
+      lastUpdatedAt: nowStr,
+      lastAction: actionDesc || data.meta?.lastAction || 'ဒေတာများကို အပ်ဒိတ်ပြုလုပ်ခဲ့သည်'
     };
     if (this.userReady && this.docRef && window._CloudSDK) {
       try {
