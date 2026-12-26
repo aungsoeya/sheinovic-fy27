@@ -35,41 +35,40 @@ const ViewsModule = {
 
       return `
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-          <div class="bg-[#1e3a8a] text-white px-5 py-3.5"><h3 class="font-bold text-sm">၁။ FY2027 ဘတ်ဂျက်နှင့် ငွေသားစီးဆင်းမှု ဖွဲ့စည်းပုံ (Structure &amp; Concept)</h3></div>
-          <div class="p-5 space-y-3 text-xs text-slate-700 leading-relaxed">
-            <p>စာရင်းဇယားများကို ပိုမိုရှင်းလင်းစေရန်နှင့် လက်တွေ့ငွေသားစီးဆင်းမှု (Actual Cash Position) ကို တိကျစွာ သိရှိနိုင်ရန် အောက်ပါအတိုင်း ဖွဲ့စည်းတည်ဆောက်ထားပါသည်—</p>
-            <div class="space-y-2.5">
-              <div>
-                <h4 class="font-bold text-[#0f172a]">၁။ FY.27.SNV.Mya (MMK Budget)</h4>
-                <ul class="list-disc pl-5 mt-1 space-y-0.5">
-                  <li>Charmya Study (CS) နှင့် BPO နှစ်ခုတည်းကိုသာ ထည့်သွင်းဖော်ပြထားပါသည်။</li>
-                  <li>Supporting Cost စုစုပေါင်းကို CS နှင့် BPO အောက်သို့ 50:50 အချိုးဖြင့် ခွဲဝေထည့်သွင်းထားပါသည်။</li>
-                </ul>
-              </div>
-              <div>
-                <h4 class="font-bold text-[#0f172a]">၂။ FY.27.SNV.Thai (THB Budget)</h4>
-                <ul class="list-disc pl-5 mt-1 space-y-0.5">
-                  <li>KIBO တစ်ခုတည်း၏ ဝင်ငွေနှင့် လည်ပတ်စရိတ်များကိုသာ သီးသန့်ဖော်ပြထားပြီး Holding နှင့် Chanmya Job (CJ) စရိတ်များကို ရောနှောဖော်ပြခြင်း မရှိပါ။</li>
-                </ul>
-              </div>
-              <div>
-                <h4 class="font-bold text-[#0f172a]">၃။ Holding &amp; Chanmya Job (Cash Flow Only)</h4>
-                <ul class="list-disc pl-5 mt-1 space-y-0.5">
-                  <li>ဤစရိတ်များကို BU P&amp;L များတွင် မထည့်ဘဲ Cash Flow (CF.27) တွင်သာ တိုက်ရိုက် ငွေထွက် (Cash Outflow) အဖြစ် ထည့်သွင်းထားပါသည်။</li>
-                </ul>
-              </div>
-              <div>
-                <h4 class="font-bold text-[#0f172a]">၄။ Supporting Cost</h4>
-                <ul class="list-disc pl-5 mt-1 space-y-0.5">
-                  <li>မြန်မာ Supporting Cost (MMK) နှင့် ထိုင်း Supporting Cost (THB) ဟူ၍ (၂) ပိုင်းခွဲကာ အသေးစိတ် စာရင်းလိုင်းများ (HR နှင့် အခြားရုံးသုံးစရိတ်များ) ဖြင့် သီးသန့်ဖော်ပြထားပါသည်။</li>
-                </ul>
-              </div>
-            </div>
+          <div class="${badgeCls} px-5 py-3 flex items-center justify-between">
+            <h3 class="font-bold text-sm">${title}</h3>
+            <span class="text-xs font-mono opacity-90">Total: ${CalcModule.fmt(grandFy)} ${ccy}</span>
           </div>
-        </div>
-
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-          <div class="bg-[#c5a059] text-[#0f172a] px-5 py-3.5"><h3 class="font-bold text-sm">၂။ FY2027 Budget Notes</h3></div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left border-collapse">
+              <thead class="bg-[#1e3a8a] text-white">
+                <tr>
+                  <th class="px-4 py-2 sticky-col bg-[#1e3a8a]">Description</th>
+                  <th class="px-2 py-2 text-center">CCY</th>
+                  ${mIdxs.map(m => `<th class="px-2.5 py-2 text-right">${ConfigModule.MONTHS[m]}</th>`).join('')}
+                  <th class="px-3 py-2 text-right bg-[#0f172a]">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rowsHtml}
+                <tr class="bg-slate-100 font-bold border-y border-slate-200">
+                  <td class="px-4 py-2 sticky-col bg-slate-100">Total HR Supporting (${ccy})</td>
+                  <td class="px-2 py-2 text-center">${ccy}</td>
+                  ${mIdxs.map(m => `<td class="px-2.5 py-2 text-right tabular-nums">${CalcModule.fmt(totM[m])}</td>`).join('')}
+                  <td class="px-3 py-2 text-right tabular-nums">${CalcModule.fmt(hrTotFy)}</td>
+                </tr>
+                <tr class="border-b hover:bg-slate-50">
+                  <td class="px-4 py-2 sticky-col bg-white">Other Office &amp; Admin Opex (${ccy})</td>
+                  <td class="px-2 py-2 text-center">${ccy}</td>
+                  ${mIdxs.map(m => `<td class="px-2.5 py-2 text-right tabular-nums">${CalcModule.fmt(otherOpexM[m])}</td>`).join('')}
+                  <td class="px-3 py-2 text-right tabular-nums font-semibold bg-slate-50">${CalcModule.fmt(otherFy)}</td>
+                </tr>
+                <tr class="bg-[#0f172a] text-white font-bold">
+                  <td class="px-4 py-2.5 sticky-col bg-[#0f172a]">Grand Total ${title}</td>
+                  <td class="px-2 py-2.5 text-center">${ccy}</td>
+                  ${mIdxs.map(m => `<td class="px-2.5 py-2.5 text-right tabular-nums">${CalcModule.fmt(grandM[m])}</td>`).join('')}
+                  <td class="px-3 py-2.5 text-right tabular-nums">${CalcModule.fmt(grandFy)}</td>
+                </tr>
                 <tr class="bg-emerald-50 font-semibold text-emerald-950 border-t border-emerald-200">
                   <td class="px-4 py-2 sticky-col bg-emerald-50">↳ CS Share (50%) / BPO Share (50%) — Each</td>
                   <td class="px-2 py-2 text-center">${ccy}</td>
@@ -105,25 +104,45 @@ const ViewsModule = {
       <div class="space-y-6">
         <div class="bg-[#0f172a] text-white rounded-2xl p-6 shadow-sm border border-slate-700">
           <h2 class="text-xl font-bold flex items-center gap-2">📌 FY2027 Budget Notes &amp; Strategic Plans</h2>
-          <p class="text-xs text-slate-300 mt-1">Word ဖိုင်များတွင် ဖော်ပြထားသည့်အတိုင်း BPO, KIBO, Charmya Study Revenue Plans၊ HR Cost ပြောင်းလဲမှုနှင့် FY2027 Budget Notes များကို အပြည့်အစုံ စုစည်းဖော်ပြထားပါသည်။</p>
+          <p class="text-xs text-slate-300 mt-1">FY2027 ဘတ်ဂျက်ဖွဲ့စည်းပုံ (Structure &amp; Concept)၊ Budget Notes နှင့် BPO, KIBO, Charmya Study Revenue Plans၊ HR Cost ပြောင်းလဲမှုများကို အပြည့်အစုံ စုစည်းဖော်ပြထားပါသည်။</p>
         </div>
 
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-          <div class="bg-[#1e3a8a] text-white px-5 py-3.5"><h3 class="font-bold text-sm">၃။ BPO FY2027 Revenue Plan</h3></div>
+          <div class="bg-[#1e3a8a] text-white px-5 py-3.5"><h3 class="font-bold text-sm">၁။ FY2027 ဘတ်ဂျက်နှင့် ငွေသားစီးဆင်းမှု ဖွဲ့စည်းပုံ (Structure &amp; Concept)</h3></div>
           <div class="p-5 space-y-3 text-xs text-slate-700 leading-relaxed">
             <p>စာရင်းဇယားများကို ပိုမိုရှင်းလင်းစေရန်နှင့် လက်တွေ့ငွေသားစီးဆင်းမှု (Actual Cash Position) ကို တိကျစွာ သိရှိနိုင်ရန် အောက်ပါအတိုင်း ဖွဲ့စည်းတည်ဆောက်ထားပါသည်—</p>
             <div class="space-y-2.5">
-              <div><h4 class="font-bold text-[#0f172a]">၁။ Supporting Cost (သီးသန့် Menu)</h4><p>မြန်မာ Supporting Cost (MMK) နှင့် ထိုင်း Supporting Cost (THB) ဟူ၍ (၂) ပိုင်းခွဲကာ အသေးစိတ် စာရင်းလိုင်းများ (HR နှင့် အခြားရုံးသုံးစရိတ်များ) ဖြင့် သီးသန့်ဖော်ပြထားပါသည်။</p></div>
-              <div><h4 class="font-bold text-[#0f172a]">၂။ FY.27.SNV.Mya (MMK Budget)</h4><p>Charmya Study (CS) နှင့် BPO နှစ်ခုတည်းကိုသာ ထည့်သွင်းဖော်ပြထားပြီး Supporting Cost စုစုပေါင်းကို CS နှင့် BPO အောက်သို့ 50:50 အချိုးဖြင့် ခွဲဝေထည့်သွင်းထားပါသည်။</p></div>
-              <div><h4 class="font-bold text-[#0f172a]">၃။ FY.27.SNV.Thai (THB Budget)</h4><p>KIBO တစ်ခုတည်း၏ ဝင်ငွေနှင့် လည်ပတ်စရိတ်များကိုသာ သီးသန့်ဖော်ပြထားပြီး Holding နှင့် Chanmya Job (CJ) စရိတ်များကို ရောနှောဖော်ပြခြင်း မရှိပါ။</p></div>
-              <div><h4 class="font-bold text-[#0f172a]">၄။ Holding &amp; Chanmya Job (Cash Flow Only)</h4><p>ယခင် Other BU (CF-Only) အစား Holding ဟူ၍ သုံးနှုန်းထားပြီး Holding ဝန်ထမ်းများ၏ လစာ (Salary) နှင့် နေထိုင်စရိတ် (Accommodation) အပြည့်အစုံကို ထည့်သွင်းတွက်ချက်ထားပါသည်။ BU P&amp;L များတွင် မထည့်ဘဲ Cash Flow (CF.27) တွင်သာ တိုက်ရိုက် ငွေထွက် (Cash Outflow) အဖြစ် ထည့်သွင်းထားပါသည်။</p></div>
-              <div><h4 class="font-bold text-[#0f172a]">၅။ CF.27.Mya&amp;Thai (Actual Cash Flow — Dual Currency)</h4><p>တကယ့်လက်တွေ့ ငွေသားစီးဆင်းမှု (Actual Cash) ကိုသာ ဦးတည်ထားသဖြင့် MMK တစ်မျိုးတည်းသို့ ပြောင်းလဲပေါင်းစည်းခြင်း (FX Conversion) မပြုလုပ်ဘဲ လတိုင်းအောက်တွင် <b>MMK</b> နှင့် <b>THB</b> ကော်လံ (၂) ခုခွဲ၍ ဖော်ပြထားပါသည်။ မြန်မာ Supporting Cost ကို MMK ကော်လံထဲသို့လည်းကောင်း၊ ထိုင်း Supporting Cost ကို THB ကော်လံထဲသို့လည်းကောင်း တိုက်ရိုက် ငွေထွက်အဖြစ် ထည့်သွင်းထားပါသည်။</p></div>
+              <div>
+                <h4 class="font-bold text-[#0f172a]">၁။ FY.27.SNV.Mya (MMK Budget)</h4>
+                <ul class="list-disc pl-5 mt-1 space-y-0.5">
+                  <li>Charmya Study (CS) နှင့် BPO နှစ်ခုတည်းကိုသာ ထည့်သွင်းဖော်ပြထားပါသည်။</li>
+                  <li>Supporting Cost စုစုပေါင်းကို CS နှင့် BPO အောက်သို့ 50:50 အချိုးဖြင့် ခွဲဝေထည့်သွင်းထားပါသည်။</li>
+                </ul>
+              </div>
+              <div>
+                <h4 class="font-bold text-[#0f172a]">၂။ FY.27.SNV.Thai (THB Budget)</h4>
+                <ul class="list-disc pl-5 mt-1 space-y-0.5">
+                  <li>KIBO တစ်ခုတည်း၏ ဝင်ငွေနှင့် လည်ပတ်စရိတ်များကိုသာ သီးသန့်ဖော်ပြထားပြီး Holding နှင့် Chanmya Job (CJ) စရိတ်များကို ရောနှောဖော်ပြခြင်း မရှိပါ။</li>
+                </ul>
+              </div>
+              <div>
+                <h4 class="font-bold text-[#0f172a]">၃။ Holding &amp; Chanmya Job (Cash Flow Only)</h4>
+                <ul class="list-disc pl-5 mt-1 space-y-0.5">
+                  <li>ဤစရိတ်များကို BU P&amp;L များတွင် မထည့်ဘဲ Cash Flow (CF.27) တွင်သာ တိုက်ရိုက် ငွေထွက် (Cash Outflow) အဖြစ် ထည့်သွင်းထားပါသည်။</li>
+                </ul>
+              </div>
+              <div>
+                <h4 class="font-bold text-[#0f172a]">၄။ Supporting Cost</h4>
+                <ul class="list-disc pl-5 mt-1 space-y-0.5">
+                  <li>မြန်မာ Supporting Cost (MMK) နှင့် ထိုင်း Supporting Cost (THB) ဟူ၍ (၂) ပိုင်းခွဲကာ အသေးစိတ် စာရင်းလိုင်းများ (HR နှင့် အခြားရုံးသုံးစရိတ်များ) ဖြင့် သီးသန့်ဖော်ပြထားပါသည်။</li>
+                </ul>
+              </div>
             </div>
           </div>
         </div>
 
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-          <div class="bg-teal-800 text-white px-5 py-3.5"><h3 class="font-bold text-sm">၄။ KIBO FY2027 Revenue Plan</h3></div>
+          <div class="bg-[#c5a059] text-[#0f172a] px-5 py-3.5"><h3 class="font-bold text-sm">၂။ FY2027 Budget Notes</h3></div>
           <div class="p-5 space-y-4 text-xs text-slate-700 leading-relaxed">
             <div><h4 class="font-bold text-[#0f172a] mb-1">၁။ Charmya Study (CS) — Marketing Cost</h4><p>Marketing အတွက် January မှ December အထိ တစ်လ 3,000,000 MMK နှုန်းဖြင့် တစ်နှစ် 36,000,000 MMK လျာထားပါတယ်။ BU Budget မှာ E-2.2.4 — Monthly Marketing Allocation အဖြစ် သတ်မှတ်ထားပြီး Cash Flow Summary မှာ Operating Cost အောက် ထည့်တွက်ထားပါတယ်။</p></div>
             <div class="pt-3 border-t border-slate-100 space-y-2">
@@ -137,7 +156,7 @@ const ViewsModule = {
         </div>
 
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-          <div class="bg-[#0f172a] text-white px-5 py-3.5"><h3 class="font-bold text-sm">၅။ Charmya Study (CS) FY2027 Revenue Plan</h3></div>
+          <div class="bg-[#1e3a8a] text-white px-5 py-3.5"><h3 class="font-bold text-sm">၃။ BPO FY2027 Revenue Plan</h3></div>
           <div class="p-5 space-y-3 text-xs text-slate-700 leading-relaxed">
             <p>BPO ရဲ့ FY2027 ဝင်ငွေရည်မှန်းချက်က တစ်လ <b>ကျပ် 62.75 သန်း</b>၊ တစ်နှစ် <b>ကျပ် 753.00 သန်း</b> ဖြစ်ပါတယ်။ လက်ရှိ Budget အရ Call Center &amp; CR Service က ဝင်ငွေရဲ့ 92.0% ရှိပြီး Legal Service က ကျန်တဲ့ 8.0% ကို ဖြည့်ပေးပါတယ်။</p>
             <div class="overflow-x-auto border rounded-xl">
@@ -157,7 +176,7 @@ const ViewsModule = {
         </div>
 
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-          <div class="bg-slate-800 text-white px-5 py-3.5"><h3 class="font-bold text-sm">၆။ FY2027 Budget — HR Cost ပြောင်းလဲမှု (Dec 2026 Base)</h3></div>
+          <div class="bg-teal-800 text-white px-5 py-3.5"><h3 class="font-bold text-sm">၄။ KIBO FY2027 Revenue Plan</h3></div>
           <div class="p-5 space-y-3 text-xs text-slate-700 leading-relaxed">
             <p>KIBO ရဲ့ FY2027 ဝင်ငွေရည်မှန်းချက်က <b>130,000 THB (ကျပ် 20.8 သန်း)</b> ဖြစ်ပါတယ်။ January–June 2027 အတွင်း Japan Visa Application Service (R-5.2) ကို လျှောက်ထားသူ <b>13 ဦး × 10,000 THB</b> ဆောင်ရွက်ပေးဖို့ လျာထားပါတယ်။</p>
             <div class="overflow-x-auto border rounded-xl max-w-xl">
@@ -177,7 +196,7 @@ const ViewsModule = {
         </div>
 
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-          <div class="bg-[#0f172a] text-white px-5 py-3.5"><h3 class="font-bold text-sm">၄။ Charmya Study (CS) FY2027 Revenue Plan</h3></div>
+          <div class="bg-[#0f172a] text-white px-5 py-3.5"><h3 class="font-bold text-sm">၅။ Charmya Study (CS) FY2027 Revenue Plan</h3></div>
           <div class="p-5 space-y-3 text-xs text-slate-700 leading-relaxed">
             <p>Charmya Study ရဲ့ FY2027 Plan မှာ ကျောင်းသားအသစ် <b>447 ဦး</b> ခေါ်ယူဖို့ နဲ့ ဝန်ဆောင်ခ <b>ကျပ် 1,796.5 သန်း</b> ကောက်ခံဖို့ လျာထားပါတယ်။ (စာချုပ်တစ်စောင်လျှင် ၅ သန်း = Initial 1.0M + 2nd 3.0M [60:40] + Final 1.0M [60:40])</p>
             <div class="overflow-x-auto border rounded-xl">
@@ -201,7 +220,7 @@ const ViewsModule = {
         </div>
 
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-          <div class="bg-slate-800 text-white px-5 py-3.5"><h3 class="font-bold text-sm">၅။ FY2027 Budget — HR Cost ပြောင်းလဲမှု (Dec 2026 Base)</h3></div>
+          <div class="bg-slate-800 text-white px-5 py-3.5"><h3 class="font-bold text-sm">၆။ FY2027 Budget — HR Cost ပြောင်းလဲမှု (Dec 2026 Base)</h3></div>
           <div class="p-5 space-y-3 text-xs text-slate-700 leading-relaxed">
             <p>December 2026 ကို အခြေခံလအဖြစ် ယူထားပါတယ်။ Ma Khin May Hsu အတွက် Charmya Study Director Payment 1,500,000 MMK ကို December 2026 မှစပြီး ထည့်ထားပါတယ်။</p>
             <div class="overflow-x-auto border rounded-xl max-w-lg">
