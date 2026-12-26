@@ -195,6 +195,7 @@ const AppModule = {
       () => this.state.users || ConfigModule.USERS,
       (user) => {
         this.currentUser = user;
+        StorageModule.saveData(this.state, user, 'စနစ်သို့ Login ဝင်ရောက်ခဲ့သည်');
         this.render();
       }
     );
