@@ -572,108 +572,158 @@ const ViewsModule = {
   },
 
   renderCF(root, state, ui, rerender) {
-    // Actual Cash Flow in 2 Columns (MMK & THB) - No FX conversion mixing
+    // Actual Cash Flow in Dual Currency (MMK & THB) with Hybrid Mode: Estimate | Actual | Compare
     const mIdxs = ui.cfMonths && ui.cfMonths.length ? ui.cfMonths : [0,1,2,3,4,5,6,7,8,9,10,11];
+    const mode = ui.cfMode || 'estimate';
     const fx = Number(state.settings.estimateFx) || 160;
     const isThbConv = (it) => it.sheet === 'mya' && /thailand|thai|mmk eq\./i.test(it.desc);
     const z12 = () => Array(12).fill(0);
 
-    const toActualCash = (it) => {
-      const mmk = z12(), thb = z12();
-      it.targets.forEach((v, i) => {
-        const n = Number(v) || 0;
-        if (it.ccy === 'THB') thb[i] += n;
-        else if (isThbConv(it)) thb[i] += Math.round(n / fx);
-        else mmk[i] += n;
+    const calcCashArrays = (srcKey) => {
+      const toCash = (it) => {
+        const mmk = z12(), thb = z12();
+        const arr = srcKey === 'actual' ? it.actuals : it.targets;
+        arr.forEach((v, i) => {
+          const n = Number(v) || 0;
+          if (it.ccy === 'THB') thb[i] += n;
+          else if (isThbConv(it)) {
+            const rate = srcKey === 'actual' ? (Number(state.settings.actualFx[i]) || fx) : fx;
+            thb[i] += Math.round(n / rate);
+          } else mmk[i] += n;
+        });
+        return { mmk, thb };
+      };
+      const addArr = (a, b) => a.map((v, i) => v + b[i]);
+      const cashInMMK = z12(), cashInTHB = z12(), cashOutMMK = z12(), cashOutTHB = z12();
+
+      const revItems = state.budgetItems.filter(it => it.category === 'Revenue').map(it => {
+        const c = toCash(it);
+        for (let i = 0; i < 12; i++) { cashInMMK[i] += c.mmk[i]; cashInTHB[i] += c.thb[i]; }
+        return { key: it.id, label: `<span class="bg-slate-200 px-1.5 py-0.5 rounded font-mono mr-1.5 text-[11px]">${it.code}</span>${it.bu_id} — ${it.desc}`, mmk: c.mmk, thb: c.thb };
       });
-      return { mmk, thb };
+
+      const outCats = ['Direct Cost (COGS)', 'HR Costs', 'Operating Expense', 'Shared Supporting (50:50)', 'Holding'];
+      const outItems = [];
+      outCats.forEach(cat => {
+        const items = state.budgetItems.filter(it => it.category === cat);
+        if (!items.length) return;
+        let catMMK = z12(), catTHB = z12();
+        items.forEach(it => {
+          const c = toCash(it);
+          catMMK = addArr(catMMK, c.mmk);
+          catTHB = addArr(catTHB, c.thb);
+        });
+        for (let i = 0; i < 12; i++) { cashOutMMK[i] += catMMK[i]; cashOutTHB[i] += catTHB[i]; }
+        const label = cat === 'Shared Supporting (50:50)' ? 'Supporting Cost (Myanmar→MMK, Thailand→THB)' : cat;
+        outItems.push({ key: cat, label, mmk: catMMK, thb: catTHB });
+      });
+
+      const opMMK = Number(state.settings.openingCashMMK) || 0;
+      const opTHB = Number(state.settings.openingCashTHB) || 0;
+      const openMMK = [], openTHB = [], netMMK = [], netTHB = [], closeMMK = [], closeTHB = [];
+      let rM = opMMK, rT = opTHB;
+      for (let i = 0; i < 12; i++) {
+        openMMK.push(rM); openTHB.push(rT);
+        netMMK.push(cashInMMK[i] - cashOutMMK[i]); netTHB.push(cashInTHB[i] - cashOutTHB[i]);
+        rM += netMMK[i]; rT += netTHB[i];
+        closeMMK.push(rM); closeTHB.push(rT);
+      }
+      return { revItems, outItems, cashInMMK, cashInTHB, cashOutMMK, cashOutTHB, openMMK, openTHB, netMMK, netTHB, closeMMK, closeTHB };
     };
 
-    const addArr = (a, b) => a.map((v, i) => v + b[i]);
-    const cashInMMK = z12(), cashInTHB = z12();
-    const cashOutMMK = z12(), cashOutTHB = z12();
+    const est = calcCashArrays('estimate');
+    const act = calcCashArrays('actual');
+    const isCmp = mode === 'compare';
+    const d = mode === 'actual' ? act : est;
 
-    const makeDualRow = (label, mmkArr, thbArr, cls = 'border-b hover:bg-slate-50', stickyBg = 'bg-white', isParen = false) => {
+    const sumM = (arr) => mIdxs.reduce((s, m) => s + arr[m], 0);
+    const makeRow = (label, tMMK, tTHB, aMMK, aTHB, cls = 'border-b hover:bg-slate-50', stickyBg = 'bg-white', isParen = false) => {
       const f = isParen ? CalcModule.fmtParen : CalcModule.fmt;
-      const totMMK = mIdxs.reduce((s, m) => s + mmkArr[m], 0);
-      const totTHB = mIdxs.reduce((s, m) => s + thbArr[m], 0);
+      if (isCmp) {
+        return `<tr class="${cls} text-xs">
+          <td class="px-4 py-1.5 sticky-col ${stickyBg} whitespace-nowrap">${label}</td>
+          ${mIdxs.map(m => `
+            <td class="px-2 py-1.5 text-right tabular-nums border-l-2 border-slate-200">${f(tMMK[m])}</td>
+            <td class="px-2 py-1.5 text-right tabular-nums">${f(tTHB[m])}</td>
+            <td class="px-2 py-1.5 text-right tabular-nums bg-amber-50/40 border-l border-slate-100">${f(aMMK[m])}</td>
+            <td class="px-2 py-1.5 text-right tabular-nums bg-amber-50/40">${f(aTHB[m])}</td>`).join('')}
+          <td class="px-2.5 py-1.5 text-right tabular-nums font-semibold border-l-2 border-slate-300 bg-slate-50/80">${f(sumM(tMMK))}</td>
+          <td class="px-2.5 py-1.5 text-right tabular-nums font-semibold bg-slate-50/80">${f(sumM(tTHB))}</td>
+          <td class="px-2.5 py-1.5 text-right tabular-nums font-semibold bg-amber-100/60 border-l border-slate-200">${f(sumM(aMMK))}</td>
+          <td class="px-2.5 py-1.5 text-right tabular-nums font-semibold bg-amber-100/60">${f(sumM(aTHB))}</td>
+        </tr>`;
+      }
+      const mArr = mode === 'actual' ? aMMK : tMMK;
+      const tArr = mode === 'actual' ? aTHB : tTHB;
       return `<tr class="${cls} text-xs">
         <td class="px-4 py-1.5 sticky-col ${stickyBg} whitespace-nowrap">${label}</td>
-        ${mIdxs.map(m => `<td class="px-2 py-1.5 text-right tabular-nums border-l border-slate-100">${f(mmkArr[m])}</td><td class="px-2 py-1.5 text-right tabular-nums">${f(thbArr[m])}</td>`).join('')}
-        <td class="px-2.5 py-1.5 text-right tabular-nums font-semibold border-l-2 border-slate-300 bg-slate-50/80">${f(totMMK)}</td>
-        <td class="px-2.5 py-1.5 text-right tabular-nums font-semibold bg-slate-50/80">${f(totTHB)}</td>
+        ${mIdxs.map(m => `<td class="px-2 py-1.5 text-right tabular-nums border-l border-slate-100">${f(mArr[m])}</td><td class="px-2 py-1.5 text-right tabular-nums">${f(tArr[m])}</td>`).join('')}
+        <td class="px-2.5 py-1.5 text-right tabular-nums font-semibold border-l-2 border-slate-300 bg-slate-50/80">${f(sumM(mArr))}</td>
+        <td class="px-2.5 py-1.5 text-right tabular-nums font-semibold bg-slate-50/80">${f(sumM(tArr))}</td>
       </tr>`;
     };
 
-    const inRows = state.budgetItems.filter(it => it.category === 'Revenue').map(it => {
-      const c = toActualCash(it);
-      for (let i = 0; i < 12; i++) { cashInMMK[i] += c.mmk[i]; cashInTHB[i] += c.thb[i]; }
-      return makeDualRow(`<span class="bg-slate-200 px-1.5 py-0.5 rounded font-mono mr-1.5 text-[11px]">${it.code}</span>${it.bu_id} — ${it.desc}`, c.mmk, c.thb);
-    }).join('');
+    const inRows = est.revItems.map((it, i) => makeRow(it.label, it.mmk, it.thb, act.revItems[i].mmk, act.revItems[i].thb)).join('');
+    const outRows = est.outItems.map((it, i) => makeRow(it.label, it.mmk, it.thb, act.outItems[i].mmk, act.outItems[i].thb)).join('');
+    const colSpan = 1 + (mIdxs.length + 1) * (isCmp ? 4 : 2);
 
-    const outCats = ['Direct Cost (COGS)', 'HR Costs', 'Operating Expense', 'Shared Supporting (50:50)', 'Holding'];
-    let outRows = '';
-    outCats.forEach(cat => {
-      const items = state.budgetItems.filter(it => it.category === cat);
-      if (!items.length) return;
-      let catMMK = z12(), catTHB = z12();
-      items.forEach(it => {
-        const c = toActualCash(it);
-        catMMK = addArr(catMMK, c.mmk);
-        catTHB = addArr(catTHB, c.thb);
-      });
-      for (let i = 0; i < 12; i++) { cashOutMMK[i] += catMMK[i]; cashOutTHB[i] += catTHB[i]; }
-      const label = cat === 'Shared Supporting (50:50)' ? 'Supporting Cost (Myanmar→MMK, Thailand→THB)' : cat;
-      outRows += makeDualRow(label, catMMK, catTHB);
-    });
+    const theadHtml = isCmp
+      ? `<tr>
+          <th rowspan="3" class="px-4 py-2 sticky-col bg-[#1e3a8a]">Description</th>
+          ${mIdxs.map(m => `<th colspan="4" class="px-2 py-1.5 text-center border-l-2 border-blue-400">${ConfigModule.MONTHS[m]}</th>`).join('')}
+          <th colspan="4" class="px-2 py-1.5 text-center border-l-2 border-slate-400 bg-[#0f172a]">Total (${mIdxs.length}M)</th>
+        </tr>
+        <tr class="bg-[#172554] text-[10px]">
+          ${mIdxs.map(() => `<th colspan="2" class="px-2 py-1 text-center border-l-2 border-blue-400">Target</th><th colspan="2" class="px-2 py-1 text-center border-l border-blue-700">Actual</th>`).join('')}
+          <th colspan="2" class="px-2 py-1 text-center border-l-2 border-slate-400 bg-[#0f172a]">Target</th><th colspan="2" class="px-2 py-1 text-center border-l border-slate-600 bg-[#0f172a]">Actual</th>
+        </tr>
+        <tr class="bg-[#172554] text-[10px]">
+          ${mIdxs.map(() => `<th class="px-2 py-1 text-right border-l-2 border-blue-400">MMK</th><th class="px-2 py-1 text-right">THB</th><th class="px-2 py-1 text-right border-l border-blue-700">MMK</th><th class="px-2 py-1 text-right">THB</th>`).join('')}
+          <th class="px-2 py-1 text-right border-l-2 border-slate-400 bg-[#0f172a]">MMK</th><th class="px-2 py-1 text-right bg-[#0f172a]">THB</th><th class="px-2 py-1 text-right border-l border-slate-600 bg-[#0f172a]">MMK</th><th class="px-2 py-1 text-right bg-[#0f172a]">THB</th>
+        </tr>`
+      : `<tr>
+          <th rowspan="2" class="px-4 py-2 sticky-col bg-[#1e3a8a]">Description</th>
+          ${mIdxs.map(m => `<th colspan="2" class="px-2 py-1.5 text-center border-l border-blue-700">${ConfigModule.MONTHS[m]}</th>`).join('')}
+          <th colspan="2" class="px-2 py-1.5 text-center border-l-2 border-slate-400 bg-[#0f172a]">Total (${mIdxs.length}M)</th>
+        </tr>
+        <tr class="bg-[#172554] text-[10px]">
+          ${mIdxs.map(() => `<th class="px-2 py-1 text-right border-l border-blue-800">MMK</th><th class="px-2 py-1 text-right">THB</th>`).join('')}
+          <th class="px-2 py-1 text-right border-l-2 border-slate-400 bg-[#0f172a]">MMK</th><th class="px-2 py-1 text-right bg-[#0f172a]">THB</th>
+        </tr>`;
 
-    const opMMK = Number(state.settings.openingCashMMK) || 0;
-    const opTHB = Number(state.settings.openingCashTHB) || 0;
-    const openMMK = [], openTHB = [], netMMK = [], netTHB = [], closeMMK = [], closeTHB = [];
-    let rM = opMMK, rT = opTHB;
-    for (let i = 0; i < 12; i++) {
-      openMMK.push(rM); openTHB.push(rT);
-      netMMK.push(cashInMMK[i] - cashOutMMK[i]); netTHB.push(cashInTHB[i] - cashOutTHB[i]);
-      rM += netMMK[i]; rT += netTHB[i];
-      closeMMK.push(rM); closeTHB.push(rT);
-    }
-
-    const colSpan = 1 + (mIdxs.length + 1) * 2;
     root.innerHTML = `
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-        <div class="bg-[#0f172a] text-white px-5 py-4 flex flex-col gap-2">
-          <h2 class="text-lg font-bold">CF.27.Mya&amp;Thai — Actual Cash Flow (MMK &amp; THB)</h2>
-          <p class="text-xs text-slate-300">တကယ့် Cash အစစ် (MMK &amp; THB) ကိုပဲ ကော်လံ ၂ ခုခွဲပြထားပါသည်။ မြန်မာ Supporting Cost → MMK ကော်လံ၊ ထိုင်း Supporting Cost → THB ကော်လံ။</p>
+        <div class="bg-[#0f172a] text-white px-5 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold">CF.27.Mya&amp;Thai — Actual Cash Flow (MMK &amp; THB)</h2>
+            <p class="text-xs text-slate-300">Mode: ${mode === 'estimate' ? 'Estimate (Target)' : (mode === 'actual' ? 'Actual Cash' : 'Compare (Target vs Actual)')} | မြန်မာ Supporting Cost → MMK ကော်လံ၊ ထိုင်း Supporting Cost → THB ကော်လံ။</p>
+          </div>
+          <div class="flex items-center gap-1 bg-slate-800 p-1 rounded-xl shrink-0">
+            <button class="cf-mode px-3 py-1 rounded-lg text-xs font-semibold transition ${mode === 'estimate' ? 'bg-[#c5a059] text-[#0f172a]' : 'text-slate-200 hover:bg-slate-700'}" data-m="estimate">Estimate</button>
+            <button class="cf-mode px-3 py-1 rounded-lg text-xs font-semibold transition ${mode === 'actual' ? 'bg-[#c5a059] text-[#0f172a]' : 'text-slate-200 hover:bg-slate-700'}" data-m="actual">Actual</button>
+            <button class="cf-mode px-3 py-1 rounded-lg text-xs font-semibold transition ${mode === 'compare' ? 'bg-[#c5a059] text-[#0f172a]' : 'text-slate-200 hover:bg-slate-700'}" data-m="compare">Compare</button>
+          </div>
         </div>
         <div class="px-5 py-3 bg-slate-50 border-b border-slate-200">${CalcModule.buildPeriodBar('cf', mIdxs)}</div>
         <div class="overflow-x-auto">
           <table class="w-full text-xs text-left border-collapse">
-            <thead class="bg-[#1e3a8a] text-white">
-              <tr>
-                <th rowspan="2" class="px-4 py-2 sticky-col bg-[#1e3a8a]">Description</th>
-                ${mIdxs.map(m => `<th colspan="2" class="px-2 py-1.5 text-center border-l border-blue-700">${ConfigModule.MONTHS[m]}</th>`).join('')}
-                <th colspan="2" class="px-2 py-1.5 text-center border-l-2 border-slate-400 bg-[#0f172a]">Total (${mIdxs.length}M)</th>
-              </tr>
-              <tr class="bg-[#172554] text-[10px]">
-                ${mIdxs.map(() => `<th class="px-2 py-1 text-right border-l border-blue-800">MMK</th><th class="px-2 py-1 text-right">THB</th>`).join('')}
-                <th class="px-2 py-1 text-right border-l-2 border-slate-400 bg-[#0f172a]">MMK</th><th class="px-2 py-1 text-right bg-[#0f172a]">THB</th>
-              </tr>
-            </thead>
+            <thead class="bg-[#1e3a8a] text-white">${theadHtml}</thead>
             <tbody>
-              ${makeDualRow('Opening Cash Balance', openMMK, openTHB, 'bg-blue-50 font-bold text-slate-800 border-b', 'bg-blue-50')}
+              ${makeRow('Opening Cash Balance', est.openMMK, est.openTHB, act.openMMK, act.openTHB, 'bg-blue-50 font-bold text-slate-800 border-b', 'bg-blue-50')}
               <tr class="bg-emerald-50/60 font-bold text-emerald-900 uppercase tracking-wider text-[11px]"><td colspan="${colSpan}" class="px-4 py-1.5">Cash Receipts (Inflows)</td></tr>
               ${inRows}
-              ${makeDualRow('Total Cash Receipts', cashInMMK, cashInTHB, 'border-y border-emerald-200 bg-emerald-50 font-bold text-emerald-950', 'bg-emerald-50')}
+              ${makeRow('Total Cash Receipts', est.cashInMMK, est.cashInTHB, act.cashInMMK, act.cashInTHB, 'border-y border-emerald-200 bg-emerald-50 font-bold text-emerald-950', 'bg-emerald-50')}
               <tr class="bg-rose-50/60 font-bold text-rose-900 uppercase tracking-wider text-[11px]"><td colspan="${colSpan}" class="px-4 py-1.5">Cash Payments (Outflows)</td></tr>
               ${outRows}
-              ${makeDualRow('Total Cash Payments', cashOutMMK, cashOutTHB, 'border-y border-rose-200 bg-rose-50 font-bold text-rose-950', 'bg-rose-50')}
-              ${makeDualRow('Net Cash Flow', netMMK, netTHB, 'border-b bg-slate-100 font-bold', 'bg-slate-100', true)}
-              ${makeDualRow('Closing Cash Balance', closeMMK, closeTHB, 'bg-[#0f172a] text-white font-bold', 'bg-[#0f172a]', false)}
+              ${makeRow('Total Cash Payments', est.cashOutMMK, est.cashOutTHB, act.cashOutMMK, act.cashOutTHB, 'border-y border-rose-200 bg-rose-50 font-bold text-rose-950', 'bg-rose-50')}
+              ${makeRow('Net Cash Flow', est.netMMK, est.netTHB, act.netMMK, act.netTHB, 'border-b bg-slate-100 font-bold', 'bg-slate-100', true)}
+              ${makeRow('Closing Cash Balance', est.closeMMK, est.closeTHB, act.closeMMK, act.closeTHB, 'bg-[#0f172a] text-white font-bold', 'bg-[#0f172a]', false)}
             </tbody>
           </table>
         </div>
       </div>`;
 
+    root.querySelectorAll('.cf-mode').forEach(btn => { btn.onclick = () => { ui.cfMode = btn.getAttribute('data-m'); rerender(); }; });
     const allBtn = root.querySelector('.cf-all');
     if (allBtn) allBtn.onclick = () => { ui.cfMonths = [0,1,2,3,4,5,6,7,8,9,10,11]; rerender(); };
     root.querySelectorAll('.cf-per').forEach(btn => { btn.onclick = () => { ui.cfMonths = CalcModule.toggleMonth(ui.cfMonths || [0,1,2,3,4,5,6,7,8,9,10,11], parseInt(btn.getAttribute('data-p'), 10)); rerender(); }; });
