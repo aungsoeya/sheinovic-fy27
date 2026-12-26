@@ -85,14 +85,14 @@
             <button id="group-dash" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-[#c5a059] text-[#0f172a]">📊 Dashboard (ကြည့်ရှုရန်)</button>
             <button id="btn-budget-notes" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition text-white hover:bg-slate-700 border border-amber-500/40">📌 Budget Notes &amp; Plans</button>
             <button id="group-input" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-200 hover:bg-slate-700">✏️ Data Input (ထည့်သွင်းရန်)</button>
-            <button id="btn-export-excel" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-emerald-600 text-white hover:bg-emerald-500">📥 Export Excel</button>
+        <div class="sm:text-right shrink-0 pl-12 sm:pl-0 flex sm:flex-col items-center sm:items-end gap-2 sm:gap-1">
+          <div>
+            <div class="text-[10px] text-slate-400">Update ချိန်</div>
+            <div id="last-log-time" class="text-xs font-mono font-semibold text-blue-300">—</div>
           </div>
-          <div class="flex items-center gap-2 bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-700">
-            <span id="cloud-status" class="text-[11px] font-semibold text-emerald-400">☁️ Syncing...</span>
-            <span class="text-slate-600">|</span>
-            <span class="text-xs text-amber-300 font-semibold" id="active-user-badge">👤 User</span>
-            <button id="btn-logout" class="text-[11px] text-slate-300 hover:text-white underline ml-1">ထွက်မည်</button>
-          </div>
+          <button id="btn-open-log-history" class="px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-[11px] font-semibold text-amber-300 border border-slate-600 transition whitespace-nowrap">
+            📋 History ကြည့်ရန်
+          </button>
         </div>
       </div>
       <div class="bg-[#1e293b] border-t border-slate-700/60">
@@ -145,19 +145,19 @@
 
   <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-[#0f172a] text-white px-4 py-3 rounded-xl shadow-xl border border-[#c5a059] text-sm"></div>
 
-  <!-- Firebase SDK (Cloud Storage & Auth) -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-    window._CloudSDK = { initializeApp, getAuth, signInAnonymously, signInWithCustomToken, getFirestore, doc, setDoc, onSnapshot };
-  </script>
-
-  <!-- JS Files (Same Folder as index.html) -->
-  <script src="config.js"></script>
-  <script src="seedData.js"></script>
-  <script src="storage.js"></script>
+  <!-- Activity Log History Modal -->
+  <div id="log-history-modal" class="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-3xl w-full max-h-[82vh] flex flex-col overflow-hidden">
+      <div class="bg-[#0f172a] text-white px-5 py-3.5 flex items-center justify-between border-b-2 border-[#c5a059]">
+        <div>
+          <h3 class="text-sm font-bold">📋 Activity Log History (ပြင်ဆင်မှု မှတ်တမ်းများ)</h3>
+          <p class="text-[11px] text-slate-300">နောက်ဆုံး ပြင်ဆင်ခဲ့သော မှတ်တမ်း (၁၀၀) ကြောင်းအထိ ပြသထားပါသည်။</p>
+        </div>
+        <button id="btn-close-log-modal" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-bold text-sm">✕</button>
+      </div>
+      <div id="log-history-body" class="p-4 overflow-y-auto flex-1 bg-slate-50"></div>
+    </div>
+  </div>
   <script src="calc.js"></script>
   <script src="views.js"></script>
   <script src="auth.js"></script>
