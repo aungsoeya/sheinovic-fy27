@@ -12,8 +12,10 @@ const ConfigModule = {
   },
   MONTHS: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
   DASH_TABS: [
-    { id: 'dash-mya', label: 'FY.27.SNV.Mya', primary: true },
-    { id: 'dash-thai', label: 'FY.27.SNV.Thai', primary: true },
+    { id: 'dash-mya', label: 'MM.BU.FY27', primary: true },
+    { id: 'dash-thai', label: 'TH.BU.FY27', primary: true },
+    { id: 'dash-ccy-mmk', label: 'FY.27.SNV.Mya', primary: true },
+    { id: 'dash-ccy-thb', label: 'FY.27.SNV.Thai', primary: true },
     { id: 'dash-cf', label: 'CF.27.Mya&Thai', primary: true },
     { id: 'dash-cf-detail', label: 'CF.27 (Detailed)', primary: true },
     { id: 'dash-compare', label: 'Business Line Comparison' },
