@@ -781,14 +781,31 @@ const ViewsModule = {
         </tr>`;
 
     root.innerHTML = `<div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-      <div class="bg-[#0f172a] text-white px-5 py-4 flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-lg font-bold">${buNames[bu] || bu} — ${CalcModule.getMonthsLabel(idxs)}</h2>
-        <div class="flex gap-1">${['BPO','CS','KIBO','HOLD','CJ'].map(b => `<button class="buv-bu px-2.5 py-1 rounded-lg text-xs border font-semibold ${bu === b ? 'bg-[#c5a059] text-[#0f172a] border-[#c5a059]' : 'bg-slate-800 text-slate-200 border-slate-700'}" data-b="${b}">${b}</button>`).join('')}</div>
+      <div class="bg-[#0f172a] text-white px-5 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold">${buNames[bu] || bu} — ${CalcModule.getMonthsLabel(idxs)}</h2>
+          <p class="text-xs text-slate-300 mt-0.5">Currency View: ${ccyMode === 'split' ? 'Split (MMK / THB) + MMK Equivalent' : 'MMK Equivalent Only'} | Mode: ${mode === 'target' ? 'Estimate (Fixed FX ' + state.settings.estimateFx + ')' : 'Actual (Dynamic FX)'}</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex gap-1 bg-slate-800 p-1 rounded-xl">
+            ${['BPO','CS','KIBO','HOLD','CJ'].map(b => `<button class="buv-bu px-2.5 py-1 rounded-lg text-xs font-semibold transition ${bu === b ? 'bg-[#c5a059] text-[#0f172a]' : 'text-slate-200 hover:bg-slate-700'}" data-b="${b}">${b}</button>`).join('')}
+          </div>
+          <div class="flex items-center gap-1 bg-slate-800 p-1 rounded-xl">
+            <button class="buv-ccy px-2.5 py-1 rounded-lg text-xs font-semibold transition ${ccyMode === 'split' ? 'bg-[#c5a059] text-[#0f172a]' : 'text-slate-200 hover:bg-slate-700'}" data-c="split">Split (MMK / THB)</button>
+            <button class="buv-ccy px-2.5 py-1 rounded-lg text-xs font-semibold transition ${ccyMode === 'mmk' ? 'bg-[#c5a059] text-[#0f172a]' : 'text-slate-200 hover:bg-slate-700'}" data-c="mmk">MMK Equivalent</button>
+          </div>
+          <div class="flex items-center gap-1 bg-slate-800 p-1 rounded-xl">
+            <button class="buv-mode px-3 py-1 rounded-lg text-xs font-semibold transition ${mode === 'target' ? 'bg-[#c5a059] text-[#0f172a]' : 'text-slate-200 hover:bg-slate-700'}" data-m="target">Estimate</button>
+            <button class="buv-mode px-3 py-1 rounded-lg text-xs font-semibold transition ${mode === 'actual' ? 'bg-[#c5a059] text-[#0f172a]' : 'text-slate-200 hover:bg-slate-700'}" data-m="actual">Actual</button>
+          </div>
+        </div>
       </div>
       <div class="px-5 py-3 bg-slate-50 border-b border-slate-200">${CalcModule.buildPeriodBar('buv', idxs)}</div>
       <div class="overflow-x-auto"><table class="w-full text-xs text-left border-collapse"><thead class="bg-[#1e3a8a] text-white">${theadHtml}</thead><tbody>${bodyRows}</tbody></table></div>
     </div>`;
     root.querySelectorAll('.buv-bu').forEach(btn => { btn.onclick = () => { ui.buViewBU = btn.getAttribute('data-b'); rerender(); }; });
+    root.querySelectorAll('.buv-ccy').forEach(btn => { btn.onclick = () => { ui.buViewCcyMode = btn.getAttribute('data-c'); rerender(); }; });
+    root.querySelectorAll('.buv-mode').forEach(btn => { btn.onclick = () => { ui.buViewMode = btn.getAttribute('data-m'); rerender(); }; });
     const allBtn = root.querySelector('.buv-all');
     if (allBtn) allBtn.onclick = () => { ui.buViewMonths = [0,1,2,3,4,5,6,7,8,9,10,11]; rerender(); };
     root.querySelectorAll('.buv-per').forEach(btn => { btn.onclick = () => { ui.buViewMonths = CalcModule.toggleMonth(ui.buViewMonths, parseInt(btn.getAttribute('data-p'), 10)); rerender(); }; });
