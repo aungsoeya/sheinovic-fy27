@@ -625,6 +625,101 @@ const ViewsModule = {
     root.querySelectorAll('.bs-ccy').forEach(btn => { btn.onclick = () => { ui.myaCcyMode = btn.getAttribute('data-c'); rerender(); }; });
   },
 
+  renderCurrencyBudget(root, state, ui, targetCcy, rerender) {
+    const isMMK = targetCcy === 'MMK';
+    const fx = Number(state.settings.estimateFx) || 160;
+    const mIdxs = ui.myaMonths && ui.myaMonths.length ? ui.myaMonths : [0,1,2,3,4,5,6,7,8,9,10,11];
+    const isThbConv = (it) => it.sheet === 'mya' && /thailand|thai|mmk eq\./i.test(it.desc);
+
+    // Filter items by actual native currency (without FX mixing)
+    const rows = state.budgetItems.filter(it => {
+      if (isMMK) return it.ccy === 'MMK' && !isThbConv(it);
+      return it.ccy === 'THB' || isThbConv(it);
+    });
+
+    const getVal = (it, m, isAct = false) => {
+      const n = Number((isAct ? it.actuals : it.targets)[m]) || 0;
+      if (!isMMK && isThbConv(it)) {
+        const rate = isAct ? (Number(state.settings.actualFx[m]) || fx) : fx;
+        return Math.round(n / rate);
+      }
+      return n;
+    };
+
+    const cats = ['Revenue', 'Direct Cost (COGS)', 'HR Costs', 'Operating Expense', 'Shared Supporting (50:50)', 'Holding'];
+    const colSpan = 2 + mIdxs.length * 2;
+    let revFy = 0, costFy = 0;
+    const revT = mIdxs.map(() => 0), revA = mIdxs.map(() => 0), costT = mIdxs.map(() => 0), costA = mIdxs.map(() => 0);
+
+    let bodyRows = '';
+    cats.forEach(cat => {
+      const catItems = rows.filter(it => it.category === cat);
+      if (!catItems.length) return;
+      bodyRows += `<tr class="bg-blue-50/80 font-bold text-slate-800"><td colspan="${colSpan}" class="px-4 py-1.5 text-xs uppercase tracking-wider sticky-col bg-blue-50/80">${cat}</td></tr>`;
+      let catFy = 0;
+      const catT = mIdxs.map(() => 0), catA = mIdxs.map(() => 0);
+
+      catItems.forEach(it => {
+        const fyVal = [0,1,2,3,4,5,6,7,8,9,10,11].reduce((s, m) => s + getVal(it, m, false), 0);
+        catFy += fyVal;
+        bodyRows += `<tr class="border-b hover:bg-slate-50 text-xs">
+          <td class="px-4 py-1.5 sticky-col bg-white whitespace-nowrap"><span class="bg-slate-200 px-1.5 py-0.5 rounded font-mono mr-1.5 text-[11px]">${it.code}</span>${it.bu_id} — ${it.desc}</td>
+          <td class="px-3 py-1.5 text-right tabular-nums font-semibold bg-slate-50">${CalcModule.fmt(fyVal)}</td>
+          ${mIdxs.map((m, pos) => {
+            const tv = getVal(it, m, false), av = getVal(it, m, true);
+            catT[pos] += tv; catA[pos] += av;
+            return `<td class="px-2.5 py-1.5 text-right tabular-nums border-l border-slate-100">${CalcModule.fmt(tv)}</td><td class="px-2.5 py-1.5 text-right tabular-nums bg-amber-50/40">${CalcModule.fmt(av)}</td>`;
+          }).join('')}
+        </tr>`;
+      });
+
+      if (cat === 'Revenue') { revFy += catFy; mIdxs.forEach((_, pos) => { revT[pos] += catT[pos]; revA[pos] += catA[pos]; }); }
+      else { costFy += catFy; mIdxs.forEach((_, pos) => { costT[pos] += catT[pos]; costA[pos] += catA[pos]; }); }
+
+      const subCls = cat === 'Revenue' ? 'bg-emerald-50 border-y border-emerald-200 text-emerald-950' : (cat === 'Holding' ? 'bg-amber-50 border-y border-amber-200 text-amber-950' : 'bg-slate-100 border-y border-slate-200 text-slate-900');
+      const subBg = cat === 'Revenue' ? 'bg-emerald-50' : (cat === 'Holding' ? 'bg-amber-50' : 'bg-slate-100');
+      bodyRows += `<tr class="${subCls} font-bold text-xs">
+        <td class="px-4 py-2 sticky-col ${subBg} whitespace-nowrap">Total ${cat}</td>
+        <td class="px-3 py-2 text-right tabular-nums">${CalcModule.fmt(catFy)}</td>
+        ${mIdxs.map((_, pos) => `<td class="px-2.5 py-2 text-right tabular-nums border-l border-slate-200">${CalcModule.fmt(catT[pos])}</td><td class="px-2.5 py-2 text-right tabular-nums">${CalcModule.fmt(catA[pos])}</td>`).join('')}
+      </tr>`;
+    });
+
+    bodyRows += `
+      <tr class="bg-rose-50 font-bold text-xs border-y border-rose-200 text-rose-950">
+        <td class="px-4 py-2.5 sticky-col bg-rose-50 whitespace-nowrap">TOTAL ${targetCcy} OUTFLOW (COST)</td>
+        <td class="px-3 py-2.5 text-right tabular-nums">${CalcModule.fmt(costFy)}</td>
+        ${mIdxs.map((_, pos) => `<td class="px-2.5 py-2.5 text-right tabular-nums border-l border-rose-200">${CalcModule.fmt(costT[pos])}</td><td class="px-2.5 py-2.5 text-right tabular-nums">${CalcModule.fmt(costA[pos])}</td>`).join('')}
+      </tr>
+      <tr class="bg-[#0f172a] text-white font-bold text-xs">
+        <td class="px-4 py-2.5 sticky-col bg-[#0f172a] whitespace-nowrap">NET ${targetCcy} SURPLUS / (DEFICIT)</td>
+        <td class="px-3 py-2.5 text-right tabular-nums">${CalcModule.fmtParen(revFy - costFy)}</td>
+        ${mIdxs.map((_, pos) => `<td class="px-2.5 py-2.5 text-right tabular-nums border-l border-slate-700">${CalcModule.fmtParen(revT[pos] - costT[pos])}</td><td class="px-2.5 py-2.5 text-right tabular-nums">${CalcModule.fmtParen(revA[pos] - costA[pos])}</td>`).join('')}
+      </tr>`;
+
+    root.innerHTML = `
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="bg-[#0f172a] text-white px-5 py-4">
+          <h2 class="text-lg font-bold">${isMMK ? 'FY.27.SNV.Mya — All MMK Budget' : 'FY.27.SNV.Thai — All THB Budget'}</h2>
+          <p class="text-xs text-slate-300 mt-0.5">${isMMK ? 'မူရင်း ကျပ်ငွေ (MMK) ဖြင့်သာ အမှန်တကယ် ဝင်/ထွက်မည့် စာရင်းအားလုံး (CS, BPO, Myanmar Supporting, Holding MMK)' : 'မူရင်း ဘတ်ငွေ (THB) ဖြင့်သာ အမှန်တကယ် ဝင်/ထွက်မည့် စာရင်းအားလုံး (KIBO, Thai Supporting, Thai Salaries/Visa, Holding/CJ THB)'}</p>
+        </div>
+        <div class="px-5 py-3 bg-slate-50 border-b border-slate-200">${CalcModule.buildPeriodBar('ccyb', mIdxs)}</div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left border-collapse">
+            <thead class="bg-[#1e3a8a] text-white">
+              <tr><th rowspan="2" class="px-4 py-2 sticky-col bg-[#1e3a8a]">Description</th><th rowspan="2" class="px-3 py-2 text-right bg-[#0f172a]">FY2027 Target (${targetCcy})</th>${mIdxs.map(m => `<th colspan="2" class="px-2.5 py-1.5 text-center border-l border-blue-700">${ConfigModule.MONTHS[m]}</th>`).join('')}</tr>
+              <tr class="bg-[#172554]">${mIdxs.map(() => `<th class="px-2.5 py-1 text-right border-l border-blue-800">Target</th><th class="px-2.5 py-1 text-right">Actual</th>`).join('')}</tr>
+            </thead>
+            <tbody>${bodyRows}</tbody>
+          </table>
+        </div>
+      </div>`;
+
+    const allBtn = root.querySelector('.ccyb-all');
+    if (allBtn) allBtn.onclick = () => { ui.myaMonths = [0,1,2,3,4,5,6,7,8,9,10,11]; rerender(); };
+    root.querySelectorAll('.ccyb-per').forEach(btn => { btn.onclick = () => { ui.myaMonths = CalcModule.toggleMonth(ui.myaMonths, parseInt(btn.getAttribute('data-p'), 10)); rerender(); }; });
+  },
+
   renderCF(root, state, ui, rerender, detailed = false) {
     // Actual Cash Flow in Dual Currency (MMK & THB) with Hybrid Mode: Estimate | Actual | Compare
     const mIdxs = ui.cfMonths && ui.cfMonths.length ? ui.cfMonths : [0,1,2,3,4,5,6,7,8,9,10,11];
