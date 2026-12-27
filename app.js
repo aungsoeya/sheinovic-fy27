@@ -7,6 +7,7 @@ const AppModule = {
   currentUser: '',
   ui: {
     group: 'overview',
+    overviewMode: 'compare',
     dashGroup: 'cash',
     activeTab: 'overview',
     cmpMode: 'target',
