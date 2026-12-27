@@ -42,16 +42,16 @@
       <div class="w-20 h-20 mx-auto rounded-2xl bg-[#0f172a] p-2 flex items-center justify-center shadow-lg mb-3 overflow-hidden border border-[#c5a059]/40">
         <img src="logo.jpg" alt="SHEINOVIC Logo" class="w-full h-full object-contain" />
       </div>
-      <h2 class="text-lg font-bold text-[#0f172a]">SHEINOVIC (MM&amp;TH)</h2>
-      <p class="text-xs text-slate-500">FY2027 ဘတ်ဂျက်နှင့် ငွေသားစီးဆင်းမှု စနစ်</p>
-      <div class="mt-6 text-left space-y-3">
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1.5">အသုံးပြုသူအမည် (Username)</label>
-          <input id="login-username" type="text" placeholder="ဥပမာ - admin, may, aung" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-[#c5a059] focus:ring-2 focus:ring-[#c5a059]/30 text-sm" />
+      <div class="bg-white border-b border-slate-200 shadow-sm">
+        <div class="max-w-full mx-auto px-4 lg:px-6 py-2 flex items-center justify-center overflow-x-auto" id="sub-nav-wrap">
+          <div id="group-nav" class="flex items-center gap-1 shrink-0 empty:hidden"></div>
+          <div id="group-divider" class="h-5 w-px bg-slate-300 shrink-0 hidden"></div>
+          <div id="sub-nav" class="flex items-center gap-4 overflow-x-auto"></div>
         </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1.5">စကားဝှက် (Password)</label>
-          <div class="relative">
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-full w-full mx-auto px-4 lg:px-6 py-5" id="app-root"></main>
             <input id="login-password" type="password" placeholder="စကားဝှက်ထည့်ပါ" class="w-full px-4 py-2.5 pr-11 rounded-xl border border-slate-300 focus:outline-none focus:border-[#c5a059] focus:ring-2 focus:ring-[#c5a059]/30 text-sm" />
             <button type="button" id="btn-toggle-pw" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-sm select-none" title="Show/Hide Password">👁️</button>
           </div>
@@ -69,7 +69,7 @@
   <div id="app-shell" class="min-h-screen flex flex-col hidden">
     <!-- Live Sync Log Banner & Firebase Status Bar (Moved to Top) -->
     <div class="bg-[#020617] border-b border-slate-800">
-      <div class="max-w-7xl w-full mx-auto px-4 py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-white">
+      <div class="max-w-7xl w-full mx-auto px-4 py-1.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-white">
         <div class="flex items-center gap-2.5 min-w-0">
           <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
           <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shrink-0">Live Sync</span>
@@ -77,12 +77,18 @@
             FY2027 Budget ဒေတာများကို ချိတ်ဆက်ထားပါသည်
           </p>
         </div>
-        <div class="flex items-center gap-3 shrink-0">
+        <div class="flex flex-wrap items-center gap-3 shrink-0">
           <span class="text-[11px] text-slate-400 hidden md:inline">Firebase: <strong class="font-mono text-emerald-400">sheinovic-fy27</strong></span>
           <span id="last-log-time" class="text-[11px] font-mono font-semibold text-blue-300">—</span>
           <button id="btn-open-log-history" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-amber-300 border border-slate-700 transition whitespace-nowrap">
             📋 History ကြည့်ရန်
           </button>
+          <div class="flex items-center gap-2 bg-slate-800/90 px-2.5 py-1 rounded-lg text-[11px] border border-slate-700/80">
+            <span id="cloud-status" class="font-semibold text-emerald-400 whitespace-nowrap">☁️ Cloud Synced</span>
+            <span class="text-slate-600">|</span>
+            <span id="active-user-badge" class="font-semibold text-amber-300 whitespace-nowrap">👤 -</span>
+            <button id="btn-logout" class="text-slate-300 hover:text-white underline ml-1 whitespace-nowrap">ထွက်မည်</button>
+          </div>
         </div>
       </div>
     </div>
@@ -108,12 +114,6 @@
             <button id="btn-budget-notes" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition text-white hover:bg-slate-700 border border-amber-500/40">📌 Budget Notes &amp; Plans</button>
             <button id="group-input" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-200 hover:bg-slate-700">✏️ Data Input (ထည့်သွင်းရန်)</button>
             <button id="btn-export-excel" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-emerald-600 hover:bg-emerald-500 text-white">📥 Export Excel</button>
-          </div>
-          <div class="flex items-center gap-2 bg-slate-800/80 px-3 py-1.5 rounded-xl text-xs">
-            <span id="cloud-status" class="text-[11px] font-semibold text-emerald-400">☁️ Cloud Synced</span>
-            <span class="text-slate-600">|</span>
-            <span id="active-user-badge" class="font-semibold text-amber-300">👤 -</span>
-            <button id="btn-logout" class="text-slate-300 hover:text-white underline text-[11px] ml-1">ထွက်မည်</button>
           </div>
         </div>
       </div>
