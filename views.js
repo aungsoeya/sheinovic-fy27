@@ -917,18 +917,51 @@ const ViewsModule = {
     cats.forEach(cat => {
       const catItems = rows.filter(it => it.category === cat);
       if (!catItems.length) return;
-      bodyRows += `<tr class="bg-blue-50/80 font-bold text-slate-800"><td colspan="${colSpan}" class="px-4 py-1.5 text-xs uppercase tracking-wider sticky-col bg-blue-50/80">${cat}</td></tr>`;
+      const catTitle = cat === 'Shared Supporting (50:50)'
+        ? (isMMK ? 'Myanmar Supporting Cost (100%)' : 'Thailand Supporting Cost (100%)')
+        : cat;
+      bodyRows += `<tr class="bg-blue-50/80 font-bold text-slate-800"><td colspan="${colSpan}" class="px-4 py-1.5 text-xs uppercase tracking-wider sticky-col bg-blue-50/80">${catTitle}</td></tr>`;
       let catFy = 0;
       const catT = mIdxs.map(() => 0), catA = mIdxs.map(() => 0);
 
-      catItems.forEach(it => {
-        const fyVal = [0,1,2,3,4,5,6,7,8,9,10,11].reduce((s, m) => s + getVal(it, m, false), 0);
+      // Supporting Cost (50:50) ကို CS+BPO ခွဲမပြဘဲ 100% တစ်ကြောင်းတည်း ပေါင်းပြရန်
+      const displayItems = [];
+      if (cat === 'Shared Supporting (50:50)') {
+        const merged = {};
+        catItems.forEach(it => {
+          const cleanDesc = it.desc.replace(/\s*\(50%,?\s*(MMK eq\.)?\)/gi, '').trim();
+          const key = it.code + '|' + cleanDesc;
+          if (!merged[key]) {
+            merged[key] = {
+              code: it.code,
+              bu_id: 'SUP',
+              desc: cleanDesc + ' (100%)',
+              targets: Array(12).fill(0),
+              actuals: Array(12).fill(0),
+              _src: it
+            };
+          }
+          for (let m = 0; m < 12; m++) {
+            merged[key].targets[m] += getVal(it, m, false);
+            merged[key].actuals[m] += getVal(it, m, true);
+          }
+        });
+        Object.values(merged).forEach(mIt => displayItems.push({ ...mIt, _isMerged: true }));
+      } else {
+        catItems.forEach(it => displayItems.push(it));
+      }
+
+      displayItems.forEach(it => {
+        const fyVal = it._isMerged
+          ? it.targets.reduce((s, v) => s + v, 0)
+          : [0,1,2,3,4,5,6,7,8,9,10,11].reduce((s, m) => s + getVal(it, m, false), 0);
         catFy += fyVal;
         bodyRows += `<tr class="border-b hover:bg-slate-50 text-xs">
           <td class="px-4 py-1.5 sticky-col bg-white whitespace-nowrap"><span class="bg-slate-200 px-1.5 py-0.5 rounded font-mono mr-1.5 text-[11px]">${it.code}</span>${it.bu_id} — ${it.desc}</td>
           <td class="px-3 py-1.5 text-right tabular-nums font-semibold bg-slate-50">${CalcModule.fmt(fyVal)}</td>
           ${mIdxs.map((m, pos) => {
-            const tv = getVal(it, m, false), av = getVal(it, m, true);
+            const tv = it._isMerged ? it.targets[m] : getVal(it, m, false);
+            const av = it._isMerged ? it.actuals[m] : getVal(it, m, true);
             catT[pos] += tv; catA[pos] += av;
             return `<td class="px-2.5 py-1.5 text-right tabular-nums border-l border-slate-100">${CalcModule.fmt(tv)}</td><td class="px-2.5 py-1.5 text-right tabular-nums bg-amber-50/40">${CalcModule.fmt(av)}</td>`;
           }).join('')}
@@ -941,7 +974,7 @@ const ViewsModule = {
       const subCls = cat === 'Revenue' ? 'bg-emerald-50 border-y border-emerald-200 text-emerald-950' : (cat === 'Holding' ? 'bg-amber-50 border-y border-amber-200 text-amber-950' : 'bg-slate-100 border-y border-slate-200 text-slate-900');
       const subBg = cat === 'Revenue' ? 'bg-emerald-50' : (cat === 'Holding' ? 'bg-amber-50' : 'bg-slate-100');
       bodyRows += `<tr class="${subCls} font-bold text-xs">
-        <td class="px-4 py-2 sticky-col ${subBg} whitespace-nowrap">Total ${cat}</td>
+        <td class="px-4 py-2 sticky-col ${subBg} whitespace-nowrap">Total ${catTitle}</td>
         <td class="px-3 py-2 text-right tabular-nums">${CalcModule.fmt(catFy)}</td>
         ${mIdxs.map((_, pos) => `<td class="px-2.5 py-2 text-right tabular-nums border-l border-slate-200">${CalcModule.fmt(catT[pos])}</td><td class="px-2.5 py-2 text-right tabular-nums">${CalcModule.fmt(catA[pos])}</td>`).join('')}
       </tr>`;
