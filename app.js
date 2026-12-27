@@ -128,21 +128,24 @@ const AppModule = {
     if (inpBtn) inpBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition ' + (this.ui.group === 'input' ? 'bg-[#c5a059] text-[#0f172a]' : 'text-slate-200 hover:bg-slate-700');
 
     const groupNav = document.getElementById('group-nav');
+    const groupDivider = document.getElementById('group-divider');
     const subNav = document.getElementById('sub-nav');
     if (!subNav) return;
 
     if (this.ui.group === 'overview' || isNotes) {
       if (groupNav) groupNav.innerHTML = '';
+      if (groupDivider) groupDivider.classList.add('hidden');
       subNav.innerHTML = '';
       return;
     }
 
     if (this.ui.group === 'dash') {
       const groups = ConfigModule.DASH_GROUPS || [];
+      if (groupDivider) groupDivider.classList.remove('hidden');
       if (groupNav) {
         groupNav.innerHTML = groups.map(g => {
           const isAct = this.ui.dashGroup === g.id;
-          return `<button class="px-3 py-1 rounded-full text-[11px] font-bold transition whitespace-nowrap shrink-0 border ${isAct ? 'bg-amber-400 text-[#0f172a] border-amber-400' : 'bg-slate-800 text-slate-300 border-slate-600 hover:bg-slate-700'}" data-grp="${g.id}">${g.label}</button>`;
+          return `<button class="px-2.5 py-1 rounded-md text-[11px] font-semibold transition whitespace-nowrap shrink-0 ${isAct ? 'bg-[#c5a059] text-[#0f172a] shadow-sm' : 'text-slate-300 hover:text-white hover:bg-slate-800'}" data-grp="${g.id}">${g.label}</button>`;
         }).join('');
         groupNav.querySelectorAll('button').forEach(btn => {
           btn.onclick = () => {
@@ -159,18 +162,20 @@ const AppModule = {
       subNav.innerHTML = tabs.map(t => {
         const isAct = this.ui.activeTab === t.id;
         const cls = isAct
-          ? 'nav-btn active px-3 py-1.5 rounded-lg text-xs whitespace-nowrap transition shrink-0'
-          : (t.primary
-            ? 'nav-btn px-3 py-1.5 rounded-lg text-xs whitespace-nowrap transition shrink-0 bg-teal-900/60 text-teal-100 border border-teal-600/50 hover:bg-teal-800'
-            : 'nav-btn px-3 py-1.5 rounded-lg text-xs whitespace-nowrap transition shrink-0 text-slate-300 hover:bg-slate-700');
+          ? 'px-3 py-1.5 text-xs font-bold text-amber-300 border-b-2 border-[#c5a059] whitespace-nowrap transition shrink-0'
+          : 'px-3 py-1.5 text-xs font-medium text-slate-300 hover:text-white border-b-2 border-transparent whitespace-nowrap transition shrink-0';
         return `<button class="${cls}" data-tab="${t.id}">${t.label}</button>`;
       }).join('');
     } else {
       if (groupNav) groupNav.innerHTML = '';
+      if (groupDivider) groupDivider.classList.add('hidden');
       const tabs = ConfigModule.INPUT_TABS;
       subNav.innerHTML = tabs.map(t => {
         const isAct = this.ui.activeTab === t.id;
-        return `<button class="nav-btn ${isAct ? 'active' : 'text-slate-300 hover:bg-slate-700'} px-3 py-1.5 rounded-lg text-xs whitespace-nowrap transition shrink-0" data-tab="${t.id}">${t.label}</button>`;
+        const cls = isAct
+          ? 'px-3 py-1.5 text-xs font-bold text-amber-300 border-b-2 border-[#c5a059] whitespace-nowrap transition shrink-0'
+          : 'px-3 py-1.5 text-xs font-medium text-slate-300 hover:text-white border-b-2 border-transparent whitespace-nowrap transition shrink-0';
+        return `<button class="${cls}" data-tab="${t.id}">${t.label}</button>`;
       }).join('');
     }
 
