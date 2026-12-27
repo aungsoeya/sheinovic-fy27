@@ -14,108 +14,131 @@ const ViewsModule = {
   renderExecutiveOverview(root, state, ui, rerender) {
     this.destroyCharts();
     const fx = Number(state.settings?.estimateFx) || 160;
+    const mode = ui.overviewMode || 'compare'; // 'plan' | 'actual' | 'compare'
     const isThbConv = (it) => it.sheet === 'mya' && /thailand|thai|mmk eq\./i.test(it.desc);
 
-    // Monthly Revenue, Cost, Profit in MMK Eq.
-    const revM = Array(12).fill(0);
-    const costM = Array(12).fill(0);
-    const revByBU = { CS: 0, BPO: 0, KIBO: 0 };
-    const costByBU = { CS: 0, BPO: 0, KIBO: 0, HOLD_CJ: 0 };
+    const calcSeries = (srcKey) => {
+      const revM = Array(12).fill(0);
+      const costM = Array(12).fill(0);
+      const revByBU = { CS: 0, BPO: 0, KIBO: 0 };
+      const costByBU = { CS: 0, BPO: 0, KIBO: 0, HOLD_CJ: 0 };
 
-    state.budgetItems.forEach(it => {
-      if (it.category === 'Revenue') {
-        it.targets.forEach((v, i) => {
-          const val = (Number(v) || 0) * (it.ccy === 'THB' ? fx : 1);
-          revM[i] += val;
-          if (revByBU[it.bu_id] !== undefined) revByBU[it.bu_id] += val;
-        });
-      } else {
-        it.targets.forEach((v, i) => {
-          const val = (Number(v) || 0) * (it.ccy === 'THB' ? fx : 1);
-          costM[i] += val;
-          if (costByBU[it.bu_id] !== undefined) costByBU[it.bu_id] += val;
-          else if (it.bu_id === 'HOLD' || it.bu_id === 'CJ') costByBU.HOLD_CJ += val;
-        });
-      }
-    });
-
-    const profitM = revM.map((r, i) => r - costM[i]);
-    const totRev = revM.reduce((a, b) => a + b, 0);
-    const totCost = costM.reduce((a, b) => a + b, 0);
-    const totProfit = totRev - totCost;
-    const marginPct = totRev > 0 ? ((totProfit / totRev) * 100).toFixed(1) : '0.0';
-
-    // Cash Position Trend (MMK & THB)
-    let rM = Number(state.settings?.openingCashMMK) || 0;
-    let rT = Number(state.settings?.openingCashTHB) || 0;
-    const closeMMK = [];
-    const closeTHB = [];
-    for (let i = 0; i < 12; i++) {
-      let inM = 0, outM = 0, inT = 0, outT = 0;
       state.budgetItems.forEach(it => {
-        const n = Number(it.targets[i]) || 0;
-        const isRev = it.category === 'Revenue';
-        if (it.ccy === 'THB') {
-          if (isRev) inT += n; else outT += n;
-        } else if (isThbConv(it)) {
-          const thbVal = Math.round(n / fx);
-          if (isRev) inT += thbVal; else outT += thbVal;
-        } else {
-          if (isRev) inM += n; else outM += n;
-        }
+        const arr = srcKey === 'actual' ? it.actuals : it.targets;
+        arr.forEach((v, i) => {
+          const rate = srcKey === 'actual' ? (Number(state.settings?.actualFx?.[i]) || fx) : fx;
+          const val = (Number(v) || 0) * (it.ccy === 'THB' ? rate : 1);
+          if (it.category === 'Revenue') {
+            revM[i] += val;
+            if (revByBU[it.bu_id] !== undefined) revByBU[it.bu_id] += val;
+          } else {
+            costM[i] += val;
+            if (costByBU[it.bu_id] !== undefined) costByBU[it.bu_id] += val;
+            else if (it.bu_id === 'HOLD' || it.bu_id === 'CJ') costByBU.HOLD_CJ += val;
+          }
+        });
       });
-      rM += (inM - outM);
-      rT += (inT - outT);
-      closeMMK.push(rM);
-      closeTHB.push(rT);
-    }
 
+      const profitM = revM.map((r, i) => r - costM[i]);
+      const totRev = revM.reduce((a, b) => a + b, 0);
+      const totCost = costM.reduce((a, b) => a + b, 0);
+      const totProfit = totRev - totCost;
+
+      let rM = Number(state.settings?.openingCashMMK) || 0;
+      let rT = Number(state.settings?.openingCashTHB) || 0;
+      const closeMMK = [];
+      const closeTHB = [];
+      for (let i = 0; i < 12; i++) {
+        let inM = 0, outM = 0, inT = 0, outT = 0;
+        const rate = srcKey === 'actual' ? (Number(state.settings?.actualFx?.[i]) || fx) : fx;
+        state.budgetItems.forEach(it => {
+          const arr = srcKey === 'actual' ? it.actuals : it.targets;
+          const n = Number(arr[i]) || 0;
+          const isRev = it.category === 'Revenue';
+          if (it.ccy === 'THB') {
+            if (isRev) inT += n; else outT += n;
+          } else if (isThbConv(it)) {
+            const thbVal = Math.round(n / rate);
+            if (isRev) inT += thbVal; else outT += thbVal;
+          } else {
+            if (isRev) inM += n; else outM += n;
+          }
+        });
+        rM += (inM - outM);
+        rT += (inT - outT);
+        closeMMK.push(rM);
+        closeTHB.push(rT);
+      }
+
+      return { revM, costM, profitM, revByBU, costByBU, totRev, totCost, totProfit, closeMMK, closeTHB };
+    };
+
+    const plan = calcSeries('plan');
+    const act = calcSeries('actual');
+    const d = mode === 'actual' ? act : plan;
+    const isCmp = mode === 'compare';
+
+    const marginPct = d.totRev > 0 ? ((d.totProfit / d.totRev) * 100).toFixed(1) : '0.0';
     const toM = (v) => (v / 1e6).toFixed(1) + 'M';
     const pct = (v, t) => t > 0 ? Math.min(100, Math.max(0, Math.round((v / t) * 100))) : 0;
+    const achPct = (a, p) => p > 0 ? ((a / p) * 100).toFixed(1) + '%' : '0.0%';
 
     root.innerHTML = `
       <div class="space-y-6">
-        <!-- Hero Banner -->
-        <div class="bg-[#0f172a] text-white rounded-2xl p-5 border border-slate-700 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <!-- Hero Banner with Plan / Actual / Compare Switcher -->
+        <div class="bg-[#0f172a] text-white rounded-2xl p-5 border border-slate-700 shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-3">
           <div>
             <h2 class="text-lg font-bold flex items-center gap-2">🏠 FY2027 Executive Overview</h2>
-            <p class="text-xs text-slate-300 mt-0.5">BOD Infographic Dashboard &bull; Estimate Target (Fixed FX: ${fx} MMK/THB)</p>
+            <p class="text-xs text-slate-300 mt-0.5">BOD Infographic Dashboard &bull; Mode: <b class="text-amber-300">${mode === 'plan' ? 'Plan (Estimate Target)' : (mode === 'actual' ? 'Actual' : 'Plan vs Actual Compare')}</b> &bull; Fixed FX: ${fx} MMK/THB</p>
           </div>
-          <span class="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-semibold w-fit">FY2027 Full Year (Jan–Dec)</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex items-center gap-1 bg-slate-800 p-1 rounded-xl border border-slate-700">
+              <button class="ov-mode px-3 py-1.5 rounded-lg text-xs font-semibold transition ${mode === 'plan' ? 'bg-[#c5a059] text-[#0f172a]' : 'text-slate-200 hover:bg-slate-700'}" data-m="plan">Plan (Target)</button>
+              <button class="ov-mode px-3 py-1.5 rounded-lg text-xs font-semibold transition ${mode === 'actual' ? 'bg-[#c5a059] text-[#0f172a]' : 'text-slate-200 hover:bg-slate-700'}" data-m="actual">Actual</button>
+              <button class="ov-mode px-3 py-1.5 rounded-lg text-xs font-semibold transition ${mode === 'compare' ? 'bg-[#c5a059] text-[#0f172a]' : 'text-slate-200 hover:bg-slate-700'}" data-m="compare">Compare (Plan vs Actual)</button>
+            </div>
+            <span class="px-3 py-1.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-semibold w-fit">FY2027 (Jan–Dec)</span>
+          </div>
         </div>
 
         <!-- 4 KPI Cards -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
-            <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wide">Total FY27 Revenue</div>
-            <div class="text-2xl font-bold text-[#0f172a] mt-1 tabular-nums">${toM(totRev)} <span class="text-xs font-semibold text-slate-400">MMK</span></div>
-            <div class="text-[11px] text-emerald-600 font-semibold mt-1">CS + BPO + KIBO (Eq.)</div>
+            <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wide">${isCmp ? 'FY27 Revenue (Actual vs Plan)' : 'Total FY27 Revenue'}</div>
+            <div class="text-2xl font-bold text-[#0f172a] mt-1 tabular-nums">${toM(isCmp ? act.totRev : d.totRev)} <span class="text-xs font-semibold text-slate-400">MMK</span></div>
+            <div class="text-[11px] font-semibold mt-1 ${isCmp ? 'text-[#1e3a8a]' : 'text-emerald-600'}">
+              ${isCmp ? `Plan: ${toM(plan.totRev)} &bull; Ach: ${achPct(act.totRev, plan.totRev)}` : 'CS + BPO + KIBO (Eq.)'}
+            </div>
           </div>
           <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
-            <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wide">Total Cost &amp; Outflow</div>
-            <div class="text-2xl font-bold text-rose-600 mt-1 tabular-nums">${toM(totCost)} <span class="text-xs font-semibold text-slate-400">MMK</span></div>
-            <div class="text-[11px] text-slate-500 font-medium mt-1">Incl. Supporting &amp; Holding</div>
+            <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wide">${isCmp ? 'FY27 Cost (Actual vs Plan)' : 'Total Cost & Outflow'}</div>
+            <div class="text-2xl font-bold text-rose-600 mt-1 tabular-nums">${toM(isCmp ? act.totCost : d.totCost)} <span class="text-xs font-semibold text-slate-400">MMK</span></div>
+            <div class="text-[11px] text-slate-500 font-medium mt-1">
+              ${isCmp ? `Plan: ${toM(plan.totCost)} &bull; ${achPct(act.totCost, plan.totCost)}` : 'Incl. Supporting & Holding'}
+            </div>
           </div>
           <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
-            <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wide">Net Profit / Surplus</div>
-            <div class="text-2xl font-bold ${totProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'} mt-1 tabular-nums">${toM(totProfit)} <span class="text-xs font-semibold text-slate-400">MMK</span></div>
-            <div class="text-[11px] font-semibold text-[#1e3a8a] mt-1">Net Margin: ${marginPct}%</div>
+            <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wide">${isCmp ? 'Net Profit (Actual vs Plan)' : 'Net Profit / Surplus'}</div>
+            <div class="text-2xl font-bold ${(isCmp ? act.totProfit : d.totProfit) >= 0 ? 'text-emerald-600' : 'text-rose-600'} mt-1 tabular-nums">${toM(isCmp ? act.totProfit : d.totProfit)} <span class="text-xs font-semibold text-slate-400">MMK</span></div>
+            <div class="text-[11px] font-semibold text-[#1e3a8a] mt-1">
+              ${isCmp ? `Plan: ${toM(plan.totProfit)} &bull; Var: ${toM(act.totProfit - plan.totProfit)}` : `Net Margin: ${marginPct}%`}
+            </div>
           </div>
           <div class="bg-[#0f172a] text-white rounded-2xl p-5 border border-[#c5a059]/60 shadow-sm">
             <div class="text-[11px] font-bold text-amber-300 uppercase tracking-wide">Closing Cash (Dec 27)</div>
-            <div class="text-lg font-bold mt-1 tabular-nums">${CalcModule.fmt(closeMMK[11])} <span class="text-[11px] font-normal text-slate-300">MMK</span></div>
-            <div class="text-sm font-semibold text-teal-300 mt-0.5 tabular-nums">${CalcModule.fmt(closeTHB[11])} <span class="text-[11px] font-normal text-slate-300">THB</span></div>
+            <div class="text-lg font-bold mt-1 tabular-nums">${CalcModule.fmt(d.closeMMK[11])} <span class="text-[11px] font-normal text-slate-300">MMK</span></div>
+            <div class="text-sm font-semibold text-teal-300 mt-0.5 tabular-nums">${CalcModule.fmt(d.closeTHB[11])} <span class="text-[11px] font-normal text-slate-300">THB</span></div>
           </div>
         </div>
 
         <!-- Main Charts Grid -->
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
           <div class="lg:col-span-2 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
-            <h3 class="text-sm font-bold text-[#0f172a] mb-3">📊 Monthly Revenue vs Cost vs Profit (MMK Millions)</h3>
+            <h3 class="text-sm font-bold text-[#0f172a] mb-3">${isCmp ? '📊 Monthly Plan vs Actual Revenue (MMK Millions)' : '📊 Monthly Revenue vs Cost vs Profit (MMK Millions)'}</h3>
             <div class="relative h-72 w-full"><canvas id="chart-rev-cost"></canvas></div>
           </div>
           <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col">
-            <h3 class="text-sm font-bold text-[#0f172a] mb-3">🍩 Revenue Share by BU</h3>
+            <h3 class="text-sm font-bold text-[#0f172a] mb-3">🍩 Revenue Share by BU (${mode === 'actual' ? 'Actual' : 'Plan'})</h3>
             <div class="relative h-64 w-full flex-1"><canvas id="chart-bu-donut"></canvas></div>
           </div>
         </div>
@@ -129,12 +152,12 @@ const ViewsModule = {
         <!-- BU Health Mini Cards -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
           ${[
-            { name: 'Charmya Study (CS)', rev: revByBU.CS, cost: costByBU.CS, color: 'bg-[#1e3a8a]' },
-            { name: 'BPO', rev: revByBU.BPO, cost: costByBU.BPO, color: 'bg-[#c5a059]' },
-            { name: 'KIBO (Jan–Jun)', rev: revByBU.KIBO, cost: costByBU.KIBO, color: 'bg-teal-600' }
+            { name: 'Charmya Study (CS)', rev: d.revByBU.CS, cost: d.costByBU.CS, color: 'bg-[#1e3a8a]' },
+            { name: 'BPO', rev: d.revByBU.BPO, cost: d.costByBU.BPO, color: 'bg-[#c5a059]' },
+            { name: 'KIBO (Jan–Jun)', rev: d.revByBU.KIBO, cost: d.costByBU.KIBO, color: 'bg-teal-600' }
           ].map(b => {
             const p = b.rev - b.cost;
-            const share = pct(b.rev, totRev);
+            const share = pct(b.rev, d.totRev);
             return `
               <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-2">
                 <div class="flex items-center justify-between">
@@ -154,19 +177,29 @@ const ViewsModule = {
         </div>
       </div>`;
 
+    root.querySelectorAll('.ov-mode').forEach(btn => {
+      btn.onclick = () => { ui.overviewMode = btn.getAttribute('data-m'); rerender(); };
+    });
+
     if (typeof Chart === 'undefined') return;
 
-    // 1. Bar + Line Chart: Monthly Revenue vs Cost vs Profit
+    // 1. Bar + Line Chart
+    const c1Datasets = isCmp
+      ? [
+          { label: 'Plan Revenue', data: plan.revM.map(v => +(v / 1e6).toFixed(2)), backgroundColor: '#94a3b8', borderRadius: 4 },
+          { label: 'Actual Revenue', data: act.revM.map(v => +(v / 1e6).toFixed(2)), backgroundColor: '#1e3a8a', borderRadius: 4 },
+          { label: 'Plan Cost', data: plan.costM.map(v => +(v / 1e6).toFixed(2)), backgroundColor: '#fda4af', borderRadius: 4 },
+          { label: 'Actual Cost', data: act.costM.map(v => +(v / 1e6).toFixed(2)), backgroundColor: '#e11d48', borderRadius: 4 }
+        ]
+      : [
+          { label: 'Revenue', data: d.revM.map(v => +(v / 1e6).toFixed(2)), backgroundColor: '#1e3a8a', borderRadius: 4 },
+          { label: 'Cost', data: d.costM.map(v => +(v / 1e6).toFixed(2)), backgroundColor: '#e11d48', borderRadius: 4 },
+          { label: 'Net Profit', data: d.profitM.map(v => +(v / 1e6).toFixed(2)), type: 'line', borderColor: '#c5a059', backgroundColor: '#c5a059', borderWidth: 2.5, tension: 0.3 }
+        ];
+
     const c1 = new Chart(document.getElementById('chart-rev-cost'), {
       type: 'bar',
-      data: {
-        labels: ConfigModule.MONTHS,
-        datasets: [
-          { label: 'Revenue', data: revM.map(v => +(v / 1e6).toFixed(2)), backgroundColor: '#1e3a8a', borderRadius: 4 },
-          { label: 'Cost', data: costM.map(v => +(v / 1e6).toFixed(2)), backgroundColor: '#e11d48', borderRadius: 4 },
-          { label: 'Net Profit', data: profitM.map(v => +(v / 1e6).toFixed(2)), type: 'line', borderColor: '#c5a059', backgroundColor: '#c5a059', borderWidth: 2.5, tension: 0.3 }
-        ]
-      },
+      data: { labels: ConfigModule.MONTHS, datasets: c1Datasets },
       options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } } }
     });
 
@@ -175,20 +208,24 @@ const ViewsModule = {
       type: 'doughnut',
       data: {
         labels: ['Charmya Study (CS)', 'BPO', 'KIBO'],
-        datasets: [{ data: [+(revByBU.CS/1e6).toFixed(2), +(revByBU.BPO/1e6).toFixed(2), +(revByBU.KIBO/1e6).toFixed(2)], backgroundColor: ['#1e3a8a', '#c5a059', '#0d9488'], borderWidth: 2 }]
+        datasets: [{ data: [+(d.revByBU.CS/1e6).toFixed(2), +(d.revByBU.BPO/1e6).toFixed(2), +(d.revByBU.KIBO/1e6).toFixed(2)], backgroundColor: ['#1e3a8a', '#c5a059', '#0d9488'], borderWidth: 2 }]
       },
       options: { responsive: true, maintainAspectRatio: false, cutout: '62%', plugins: { legend: { position: 'bottom' } } }
     });
 
     // 3. Area Line Chart: Cash Position Trend
+    const c3Datasets = isCmp
+      ? [
+          { label: 'Plan Closing Cash (MMK M)', data: plan.closeMMK.map(v => +(v / 1e6).toFixed(2)), borderColor: '#64748b', borderDash: [5, 5], borderWidth: 2, tension: 0.3, fill: false },
+          { label: 'Actual Closing Cash (MMK M)', data: act.closeMMK.map(v => +(v / 1e6).toFixed(2)), borderColor: '#0f172a', backgroundColor: 'rgba(15, 23, 42, 0.12)', fill: true, borderWidth: 2.5, tension: 0.3 }
+        ]
+      : [
+          { label: 'Closing Cash (MMK Millions)', data: d.closeMMK.map(v => +(v / 1e6).toFixed(2)), borderColor: '#0f172a', backgroundColor: 'rgba(15, 23, 42, 0.12)', fill: true, borderWidth: 2.5, tension: 0.3 }
+        ];
+
     const c3 = new Chart(document.getElementById('chart-cash-trend'), {
       type: 'line',
-      data: {
-        labels: ConfigModule.MONTHS,
-        datasets: [
-          { label: 'Closing Cash (MMK Millions)', data: closeMMK.map(v => +(v / 1e6).toFixed(2)), borderColor: '#0f172a', backgroundColor: 'rgba(15, 23, 42, 0.12)', fill: true, borderWidth: 2.5, tension: 0.3 }
-        ]
-      },
+      data: { labels: ConfigModule.MONTHS, datasets: c3Datasets },
       options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } } }
     });
 
