@@ -157,6 +157,8 @@ const AppModule = {
     const t = this.ui.activeTab;
     if (t === 'dash-mya') ViewsModule.renderBudgetSheet(root, this.state, this.ui, 'mya', rerender);
     else if (t === 'dash-thai') ViewsModule.renderBudgetSheet(root, this.state, this.ui, 'thai', rerender);
+    else if (t === 'dash-ccy-mmk') ViewsModule.renderCurrencyBudget(root, this.state, this.ui, 'MMK', rerender);
+    else if (t === 'dash-ccy-thb') ViewsModule.renderCurrencyBudget(root, this.state, this.ui, 'THB', rerender);
     else if (t === 'dash-cf') ViewsModule.renderCF(root, this.state, this.ui, rerender, false);
     else if (t === 'dash-cf-detail') ViewsModule.renderCF(root, this.state, this.ui, rerender, true);
     else if (t === 'dash-compare') ViewsModule.renderCompare(root, this.state, this.ui, false, rerender);
