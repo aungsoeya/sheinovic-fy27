@@ -731,6 +731,39 @@ const ViewsModule = {
       });
     });
 
+    // Calculate Total Revenue, Total Cost, Profit/(Loss), and Margin (%)
+    const totRev = revM.reduce((a, b) => ({ mmk: a.mmk + b.mmk, thb: a.thb + b.thb, conv: a.conv + b.conv }), { mmk: 0, thb: 0, conv: 0 });
+    const totCost = costM.reduce((a, b) => ({ mmk: a.mmk + b.mmk, thb: a.thb + b.thb, conv: a.conv + b.conv }), { mmk: 0, thb: 0, conv: 0 });
+    const totPL = { mmk: totRev.mmk - totCost.mmk, thb: totRev.thb - totCost.thb, conv: totRev.conv - totCost.conv };
+    const margin = (r, p) => r > 0 ? ((p / r) * 100).toFixed(1) + '%' : 'N/A';
+
+    const renderSummaryRow = (label, mArr, totObj, cls, stickyBg, isParen = false) => {
+      const f = isParen ? CalcModule.fmtParen : CalcModule.fmt;
+      const mCells = mArr.map(v => ccyMode === 'split'
+        ? `<td class="px-2 py-2 text-right tabular-nums border-l border-slate-200">${f(v.mmk)}</td><td class="px-2 py-2 text-right tabular-nums">${f(v.thb)}</td><td class="px-2 py-2 text-right tabular-nums font-semibold">${f(v.conv)}</td>`
+        : `<td class="px-2.5 py-2 text-right tabular-nums border-l border-slate-200">${f(v.conv)}</td>`
+      ).join('');
+      const tCells = ccyMode === 'split'
+        ? `<td class="px-2 py-2 text-right tabular-nums font-semibold border-l-2 border-slate-300">${f(totObj.mmk)}</td><td class="px-2 py-2 text-right tabular-nums font-semibold">${f(totObj.thb)}</td><td class="px-2 py-2 text-right tabular-nums font-bold">${f(totObj.conv)}</td>`
+        : `<td class="px-2.5 py-2 text-right tabular-nums font-bold border-l-2 border-slate-300">${f(totObj.conv)}</td>`;
+      return `<tr class="${cls} text-xs"><td class="px-4 py-2 sticky-col ${stickyBg} whitespace-nowrap">${label}</td>${mCells}${tCells}</tr>`;
+    };
+
+    const marginCells = idxs.map((_, pos) => {
+      const mVal = margin(revM[pos].conv, revM[pos].conv - costM[pos].conv);
+      return ccyMode === 'split'
+        ? `<td class="px-2 py-2.5 text-right border-l border-slate-200">—</td><td class="px-2 py-2.5 text-right">—</td><td class="px-2 py-2.5 text-right font-bold">${mVal}</td>`
+        : `<td class="px-2.5 py-2.5 text-right border-l border-slate-200 font-bold">${mVal}</td>`;
+    }).join('');
+    const totMarginVal = margin(totRev.conv, totPL.conv);
+    const totMarginCells = ccyMode === 'split'
+      ? `<td class="px-2 py-2.5 text-right border-l-2 border-slate-300">—</td><td class="px-2 py-2.5 text-right">—</td><td class="px-2 py-2.5 text-right font-bold">${totMarginVal}</td>`
+      : `<td class="px-2.5 py-2.5 text-right border-l-2 border-slate-300 font-bold">${totMarginVal}</td>`;
+
+    bodyRows += renderSummaryRow('TOTAL COST', costM, totCost, 'bg-rose-50 font-bold border-y border-rose-200 text-rose-950', 'bg-rose-50', false);
+    bodyRows += renderSummaryRow('PROFIT / (LOSS)', idxs.map((_, i) => ({ mmk: revM[i].mmk - costM[i].mmk, thb: revM[i].thb - costM[i].thb, conv: revM[i].conv - costM[i].conv })), totPL, 'bg-slate-100 font-bold border-b border-slate-300 text-slate-900', 'bg-slate-100', true);
+    bodyRows += `<tr class="bg-emerald-50 font-bold text-xs text-emerald-950 border-b border-emerald-200"><td class="px-4 py-2.5 sticky-col bg-emerald-50 whitespace-nowrap">Profit Margin (%)</td>${marginCells}${totMarginCells}</tr>`;
+
     const theadHtml = ccyMode === 'split'
       ? `<tr>
           <th rowspan="2" class="px-4 py-2 sticky-col bg-[#1e3a8a]">Description</th>
