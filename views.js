@@ -370,28 +370,31 @@ const ViewsModule = {
           <p class="text-xs text-slate-300 mt-1">FY2027 ဘတ်ဂျက်ဖွဲ့စည်းပုံ (Structure &amp; Concept)၊ Budget Notes နှင့် BPO, KIBO, Charmya Study Revenue Plans၊ HR Cost ပြောင်းလဲမှုများကို အပြည့်အစုံ စုစည်းဖော်ပြထားပါသည်။</p>
         </div>
 
+        <!-- ၁။ FY2027 ဘတ်ဂျက်နှင့် ငွေသားစီးဆင်းမှု ဖွဲ့စည်းပုံ (Structure & Concept) -->
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
           <div class="bg-[#1e3a8a] text-white px-5 py-3.5"><h3 class="font-bold text-sm">၁။ FY2027 ဘတ်ဂျက်နှင့် ငွေသားစီးဆင်းမှု ဖွဲ့စည်းပုံ (Structure &amp; Concept)</h3></div>
           <div class="p-5 space-y-3 text-xs text-slate-700 leading-relaxed">
             <p>စာရင်းဇယားများကို ပိုမိုရှင်းလင်းစေရန်နှင့် လက်တွေ့ငွေသားစီးဆင်းမှု (Actual Cash Position) ကို တိကျစွာ သိရှိနိုင်ရန် အောက်ပါအတိုင်း ဖွဲ့စည်းတည်ဆောက်ထားပါသည်—</p>
             <div class="space-y-2.5">
               <div>
-                <h4 class="font-bold text-[#0f172a]">၁။ FY.27.SNV.Mya (MMK Budget)</h4>
+                <h4 class="font-bold text-[#0f172a]">၁။ FY.27.SNV.Mya (MMK Cash Budget)</h4>
                 <ul class="list-disc pl-5 mt-1 space-y-0.5">
-                  <li>Charmya Study (CS) နှင့် BPO နှစ်ခုတည်းကိုသာ ထည့်သွင်းဖော်ပြထားပါသည်။</li>
-                  <li>Supporting Cost စုစုပေါင်းကို CS နှင့် BPO အောက်သို့ 50:50 အချိုးဖြင့် ခွဲဝေထည့်သွင်းထားပါသည်။</li>
+                  <li>မူရင်း <b>ကျပ်ငွေ (MMK)</b> ဖြင့် အမှန်တကယ် ဝင်/ထွက်မည့် ငွေသားစာရင်းအားလုံးကို တိုက်ရိုက် ဖော်ပြထားပါသည်။</li>
+                  <li><b>Myanmar Supporting Cost အပြည့်အစုံ (100%)</b>၊ <b>CS နှင့် BPO (MMK ဝင်ငွေ/စရိတ်)</b> နှင့် <b>Holding (MMK)</b> တို့ အားလုံးကို စုစည်းထည့်သွင်းထားပါသည်။</li>
                 </ul>
               </div>
               <div>
-                <h4 class="font-bold text-[#0f172a]">၂။ FY.27.SNV.Thai (THB Budget)</h4>
+                <h4 class="font-bold text-[#0f172a]">၂။ FY.27.SNV.Thai (THB Cash Budget)</h4>
                 <ul class="list-disc pl-5 mt-1 space-y-0.5">
-                  <li>KIBO တစ်ခုတည်း၏ ဝင်ငွေနှင့် လည်ပတ်စရိတ်များကိုသာ သီးသန့်ဖော်ပြထားပြီး Holding နှင့် Chanmya Job (CJ) စရိတ်များကို ရောနှောဖော်ပြခြင်း မရှိပါ။</li>
+                  <li>မူရင်း <b>ဘတ်ငွေ (THB)</b> ဖြင့် အမှန်တကယ် ဝင်/ထွက်မည့် ငွေသားစာရင်းအားလုံးကို တိုက်ရိုက် ဖော်ပြထားပါသည်။</li>
+                  <li><b>KIBO (THB)</b>၊ <b>Thai Supporting Cost အပြည့်အစုံ (100%)</b>၊ <b>CS &amp; BPO အတွက် ထိုင်းဘတ်ငွေဖြင့် ပေးချေရသည့် လစာ/နေထိုင်စရိတ်/Visa Allowance</b> နှင့် <b>Holding &amp; Chanmya Job (CJ) (THB)</b> စရိတ်အားလုံးကို စုစည်းထည့်သွင်းထားပါသည်။</li>
                 </ul>
               </div>
               <div>
-                <h4 class="font-bold text-[#0f172a]">၃။ Holding &amp; Chanmya Job (Cash Flow Only)</h4>
+                <h4 class="font-bold text-[#0f172a]">၃။ MM.BU.FY27 &amp; TH.BU.FY27 (BU Budgets / P&amp;L View)</h4>
                 <ul class="list-disc pl-5 mt-1 space-y-0.5">
-                  <li>ဤစရိတ်များကို BU P&amp;L များတွင် မထည့်ဘဲ Cash Flow (CF.27) တွင်သာ တိုက်ရိုက် ငွေထွက် (Cash Outflow) အဖြစ် ထည့်သွင်းထားပါသည်။</li>
+                  <li>လုပ်ငန်းယူနစ်တစ်ခုချင်းစီ၏ အမြတ်အရှုံး (P&amp;L) ကို သုံးသပ်နိုင်ရန် <b>MM.BU.FY27</b> (CS နှင့် BPO — Supporting Cost 50:50 ခွဲဝေချက်အပါအဝင်) နှင့် <b>TH.BU.FY27</b> (KIBO သီးသန့်) ဟူ၍ ခွဲခြားထားပါသည်။</li>
+                  <li>Holding နှင့် Chanmya Job (CJ) စရိတ်များကို BU P&amp;L များတွင် မထည့်ဘဲ <b>Cash Budget / Cash Flow (CF.27)</b> တွင်သာ ထည့်သွင်းထားပါသည်။</li>
                 </ul>
               </div>
               <div>
@@ -404,106 +407,136 @@ const ViewsModule = {
           </div>
         </div>
 
+        <!-- ၂။ FY2027 Budget Notes -->
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-          <div class="bg-[#c5a059] text-[#0f172a] px-5 py-3.5"><h3 class="font-bold text-sm">၂။ FY2027 Budget Notes</h3></div>
+          <div class="bg-[#1e3a8a] text-white px-5 py-3.5"><h3 class="font-bold text-sm">၂။ FY2027 Budget Notes</h3></div>
           <div class="p-5 space-y-4 text-xs text-slate-700 leading-relaxed">
-            <div><h4 class="font-bold text-[#0f172a] mb-1">၁။ Charmya Study (CS) — Marketing Cost</h4><p>Marketing အတွက် January မှ December အထိ တစ်လ 3,000,000 MMK နှုန်းဖြင့် တစ်နှစ် 36,000,000 MMK လျာထားပါတယ်။ BU Budget မှာ E-2.2.4 — Monthly Marketing Allocation အဖြစ် သတ်မှတ်ထားပြီး Cash Flow Summary မှာ Operating Cost အောက် ထည့်တွက်ထားပါတယ်။</p></div>
-            <div class="pt-3 border-t border-slate-100"><h4 class="font-bold text-[#0f172a] mb-1">၂။ Charmya Study (CS) — Referral Fee (E-1.2)</h4><p>Interview အောင်တဲ့ Referral ကျောင်းသားတစ်ဦးလျှင် <b>၁၀၀,၀၀၀ ကျပ် (၁ သိန်း)</b> ကို Interview အောင်တဲ့လမှာ ပေးဖို့ သတ်မှတ်ခဲ့ပါတယ်။ Budget တွက်ရာမှာ Interview အောင်သူတွေရဲ့ <b>၅၀%</b> ကို Referral Channel က လာသူ လို့ ခန့်မှန်းထားပါတယ်။ ဥပမာ Interview အောင်သူ ၅၀ ဦးရှိရင် Referral ကျောင်းသား ၂၅ ဦး × ၁ သိန်း = ၂၅ သိန်း ထည့်တွက်ပါတယ်။</p></div>
-            <div class="pt-3 border-t border-slate-100 space-y-2">
-              <h4 class="font-bold text-[#0f172a]">၃။ HR Reserve Fund</h4>
-              <p>March မှ December အထိ လစာတိုးခြင်းနှင့် ဝန်ထမ်းအသစ်ခန့်အပ်ခြင်း အတွက် အခြေခံ HR Cost ပေါ် 25% လျာထားပါတယ်။ January နဲ့ February မှာ ဒီ 25% reserve ကို မထည့်ထားပါ။</p>
-              <div class="overflow-x-auto border rounded-xl max-w-md"><table class="w-full text-left border-collapse"><thead class="bg-slate-100 text-slate-800 font-bold"><tr><th class="px-3 py-2">BU</th><th class="px-3 py-2 text-right">တစ်လ MMK</th><th class="px-3 py-2 text-right">တစ်လ THB</th></tr></thead><tbody><tr class="border-t"><td class="px-3 py-1.5">Charmya Study</td><td class="px-3 py-1.5 text-right tabular-nums">612,500</td><td class="px-3 py-1.5 text-right tabular-nums">10,150</td></tr><tr class="border-t"><td class="px-3 py-1.5">BPO</td><td class="px-3 py-1.5 text-right tabular-nums">562,500</td><td class="px-3 py-1.5 text-right tabular-nums">19,700</td></tr><tr class="border-t bg-slate-50 font-semibold"><td class="px-3 py-1.5">စုစုပေါင်း တစ်လ</td><td class="px-3 py-1.5 text-right tabular-nums">1,175,000</td><td class="px-3 py-1.5 text-right tabular-nums">29,850</td></tr><tr class="border-t bg-emerald-50 font-bold text-emerald-950"><td class="px-3 py-2">March–December စုစုပေါင်း</td><td class="px-3 py-2 text-right tabular-nums">11,750,000</td><td class="px-3 py-2 text-right tabular-nums">298,500</td></tr></tbody></table></div>
+            <div>
+              <h4 class="font-bold text-[#0f172a]">၁။ Charmya Study (CS) — Marketing Cost</h4>
+              <p class="mt-0.5">Marketing အတွက် January မှ December အထိ တစ်လ 3,000,000 MMK နှုန်းဖြင့် တစ်နှစ် 36,000,000 MMK လျာထားပါတယ်။ BU Budget မှာ E-2.2.4 — Monthly Marketing Allocation အဖြစ် သတ်မှတ်ထားပြီး Cash Flow Summary မှာ Operating Cost အောက် ထည့်တွက်ထားပါတယ်။</p>
             </div>
-            <div class="pt-3 border-t border-slate-100"><h4 class="font-bold text-[#0f172a] mb-1">၄။ KIBO — June 2027 အထိ</h4><p>KIBO ရဲ့ ဝင်ငွေနဲ့ လည်ပတ်စရိတ်ကို January မှ June 2027 အထိ လျာထားပါတယ်။ Freelance Teacher အတွက် တစ်လ 4,000 THB ပါဝင်ပါတယ်။ June မှာ KIBO အလုပ်ရပ်စဲမှု နစ်နာကြေး (Staff Severance Pay) အဖြစ် Weeradech Saenta — 90,000 THB နဲ့ Suttida Homdee — 60,000 THB၊ စုစုပေါင်း 150,000 THB ထည့်ထားပါတယ်။</p></div>
-            <div class="pt-3 border-t border-slate-100"><h4 class="font-bold text-[#0f172a] mb-1">၅။ Supporting Cost — BU အလိုက် 50% / 50%</h4><p>Myanmar နဲ့ Thailand Supporting Cost ကို BPO 50%၊ Charmya Study 50% ခွဲဝေပြီး သက်ဆိုင်ရာ BU Budget ထဲ ထည့်ထားပါတယ်။ Cash Flow မှာ Myanmar Supporting ကို MMK ကော်လံထဲ၊ Thailand Supporting ကို THB ကော်လံထဲ တိုက်ရိုက် ငွေထွက်အဖြစ် ထည့်ထားပါတယ်။</p></div>
+            <div>
+              <h4 class="font-bold text-[#0f172a]">၂။ Charmya Study (CS) — Referral Fee (E-1.2)</h4>
+              <p class="mt-0.5">Interview အောင်တဲ့ Referral ကျောင်းသားတစ်ဦးလျှင် <b>၁၀၀,၀၀၀ ကျပ် (၁ သိန်း)</b> ကို Interview အောင်တဲ့လမှာ ပေးဖို့ သတ်မှတ်ခဲ့ပါတယ်။ Budget တွက်ရာမှာ Interview အောင်သူတွေရဲ့ <b>၅၀%</b> ကို Referral Channel က လာသူ လို့ ခန့်မှန်းထားပါတယ်။ ဥပမာ Interview အောင်သူ ၅၀ ဦးရှိရင် Referral ကျောင်းသား ၂၅ ဦး × ၁ သိန်း = ၂၅ သိန်း ထည့်တွက်ပါတယ်။</p>
+            </div>
+            <div>
+              <h4 class="font-bold text-[#0f172a] mb-1.5">၃။ HR Reserve Fund</h4>
+              <p class="mb-2">March မှ December အထိ လစာတိုးခြင်းနှင့် ဝန်ထမ်းအသစ်ခန့်အပ်ခြင်း အတွက် အခြေခံ HR Cost ပေါ် 25% လျာထားပါတယ်။ January နဲ့ February မှာ ဒီ 25% reserve ကို မထည့်ထားပါ။</p>
+              <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                <table class="w-full text-xs">
+                  <thead class="bg-slate-100 text-[#0f172a]">
+                    <tr><th class="px-3 py-2 text-left">BU</th><th class="px-3 py-2 text-right">တစ်လ MMK</th><th class="px-3 py-2 text-right">တစ်လ THB</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr class="border-t border-slate-100"><td class="px-3 py-1.5">Charmya Study</td><td class="px-3 py-1.5 text-right font-mono">612,500</td><td class="px-3 py-1.5 text-right font-mono">10,150</td></tr>
+                    <tr class="border-t border-slate-100"><td class="px-3 py-1.5">BPO</td><td class="px-3 py-1.5 text-right font-mono">562,500</td><td class="px-3 py-1.5 text-right font-mono">19,700</td></tr>
+                    <tr class="border-t border-slate-200 bg-slate-50 font-bold"><td class="px-3 py-1.5">စုစုပေါင်း တစ်လ</td><td class="px-3 py-1.5 text-right font-mono">1,175,000</td><td class="px-3 py-1.5 text-right font-mono">29,850</td></tr>
+                    <tr class="border-t border-slate-200 bg-amber-50 font-bold text-[#0f172a]"><td class="px-3 py-1.5">March–December စုစုပေါင်း</td><td class="px-3 py-1.5 text-right font-mono">11,750,000</td><td class="px-3 py-1.5 text-right font-mono">298,500</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div>
+              <h4 class="font-bold text-[#0f172a]">၄။ KIBO — June 2027 အထိ</h4>
+              <p class="mt-0.5">KIBO ရဲ့ ဝင်ငွေနဲ့ လည်ပတ်စရိတ်ကို January မှ June 2027 အထိ လျာထားပါတယ်။ Freelance Teacher အတွက် တစ်လ 4,000 THB ပါဝင်ပါတယ်။ June မှာ KIBO အလုပ်ရပ်စဲမှု နစ်နာကြေး (Staff Severance Pay) အဖြစ် Weeradech Saenta — 90,000 THB နဲ့ Suttida Homdee — 60,000 THB၊ စုစုပေါင်း 150,000 THB ထည့်ထားပါတယ်။</p>
+            </div>
+            <div>
+              <h4 class="font-bold text-[#0f172a]">၅။ Supporting Cost — BU P&amp;L အတွက် 50% / 50% (Cash Budget တွင် 100%)</h4>
+              <p class="mt-0.5">BU P&amp;L (MM.BU.FY27) တွက်ချက်ရာတွင်သာ Myanmar နဲ့ Thailand Supporting Cost ကို BPO 50%၊ Charmya Study 50% ခွဲဝေထည့်ထားပါတယ်။ <b>Cash Budget (FY.27.SNV.Mya / Thai)</b> နှင့် <b>Cash Flow (CF.27)</b> မှာတော့ ခွဲဝေခြင်းမပြုဘဲ Myanmar Supporting 100% ကို MMK ကော်လံထဲ၊ Thailand Supporting 100% ကို THB ကော်လံထဲ တိုက်ရိုက် ငွေထွက်အဖြစ် ထည့်ထားပါတယ်။</p>
+            </div>
           </div>
         </div>
 
+        <!-- ၃။ BPO FY2027 Revenue Plan -->
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
           <div class="bg-[#1e3a8a] text-white px-5 py-3.5"><h3 class="font-bold text-sm">၃။ BPO FY2027 Revenue Plan</h3></div>
           <div class="p-5 space-y-3 text-xs text-slate-700 leading-relaxed">
             <p>BPO ရဲ့ FY2027 ဝင်ငွေရည်မှန်းချက်က တစ်လ <b>ကျပ် 62.75 သန်း</b>၊ တစ်နှစ် <b>ကျပ် 753.00 သန်း</b> ဖြစ်ပါတယ်။ လက်ရှိ Budget အရ Call Center &amp; CR Service က ဝင်ငွေရဲ့ 92.0% ရှိပြီး Legal Service က ကျန်တဲ့ 8.0% ကို ဖြည့်ပေးပါတယ်။</p>
-            <div class="overflow-x-auto border rounded-xl">
-              <table class="w-full text-left border-collapse">
-                <thead class="bg-slate-100 text-slate-800 font-bold">
-                  <tr><th class="px-3 py-2">Budget No.</th><th class="px-3 py-2">ဝန်ဆောင်မှု</th><th class="px-3 py-2 text-right">လစဉ် လျာထားငွေ</th><th class="px-3 py-2">တွက်ချက်ပုံ</th><th class="px-3 py-2 text-right">FY2027 ဝင်ငွေ (ကျပ်သန်း)</th></tr>
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+              <table class="w-full text-xs">
+                <thead class="bg-slate-100 text-[#0f172a]">
+                  <tr><th class="px-3 py-2 text-left">Budget No.</th><th class="px-3 py-2 text-left">ဝန်ဆောင်မှု</th><th class="px-3 py-2 text-right">လစဉ် လျာထားငွေ</th><th class="px-3 py-2 text-right">တွက်ချက်ပုံ</th><th class="px-3 py-2 text-right">FY2027 ဝင်ငွေ (ကျပ်သန်း)</th></tr>
                 </thead>
                 <tbody>
-                  <tr class="border-t"><td class="px-3 py-1.5 font-mono">R-1.1</td><td class="px-3 py-1.5">Call Center &amp; CR Service</td><td class="px-3 py-1.5 text-right tabular-nums">57.75</td><td class="px-3 py-1.5">57.75 × 12 လ</td><td class="px-3 py-1.5 text-right tabular-nums">693.00</td></tr>
-                  <tr class="border-t"><td class="px-3 py-1.5 font-mono">R-1.3</td><td class="px-3 py-1.5">Legal Service</td><td class="px-3 py-1.5 text-right tabular-nums">5.00</td><td class="px-3 py-1.5">5.00 × 12 လ</td><td class="px-3 py-1.5 text-right tabular-nums">60.00</td></tr>
-                  <tr class="border-t bg-emerald-50 font-bold text-emerald-950"><td colspan="2" class="px-3 py-2">စုစုပေါင်း</td><td class="px-3 py-2 text-right tabular-nums">62.75</td><td class="px-3 py-2">62.75 × 12 လ</td><td class="px-3 py-2 text-right tabular-nums">753.00</td></tr>
+                  <tr class="border-t border-slate-100"><td class="px-3 py-1.5 font-mono">R-1.1</td><td class="px-3 py-1.5">Call Center &amp; CR Service</td><td class="px-3 py-1.5 text-right font-mono">57.75</td><td class="px-3 py-1.5 text-right">57.75 × 12 လ</td><td class="px-3 py-1.5 text-right font-mono font-bold">693.00</td></tr>
+                  <tr class="border-t border-slate-100"><td class="px-3 py-1.5 font-mono">R-1.3</td><td class="px-3 py-1.5">Legal Service</td><td class="px-3 py-1.5 text-right font-mono">5.00</td><td class="px-3 py-1.5 text-right">5.00 × 12 လ</td><td class="px-3 py-1.5 text-right font-mono font-bold">60.00</td></tr>
+                  <tr class="border-t border-slate-200 bg-emerald-50 font-bold"><td class="px-3 py-1.5" colspan="2">စုစုပေါင်း</td><td class="px-3 py-1.5 text-right font-mono">62.75</td><td class="px-3 py-1.5 text-right">62.75 × 12 လ</td><td class="px-3 py-1.5 text-right font-mono">753.00</td></tr>
                 </tbody>
               </table>
             </div>
-            <p class="text-slate-600">လက်ရှိ BPO Budget မှာ Digital Media ဝင်ငွေကို ဖယ်ထားပြီး M38 Production အတွက်လည်း BPO အောက်မှာ ဝင်ငွေ လျာထားချက် မရှိပါဘူး။ January မှ December အထိ တစ်လစီ ကျပ် 62.75 သန်း တူညီစွာ လျာထားပါတယ်။</p>
+            <p class="text-slate-500">လက်ရှိ BPO Budget မှာ Digital Media ဝင်ငွေကို ဖယ်ထားပြီး M38 Production အတွက်လည်း BPO အောက်မှာ ဝင်ငွေ လျာထားချက် မရှိပါဘူး။ January မှ December အထိ တစ်လစီ ကျပ် 62.75 သန်း တူညီစွာ လျာထားပါတယ်။</p>
           </div>
         </div>
 
+        <!-- ၄။ KIBO FY2027 Revenue Plan -->
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-          <div class="bg-teal-800 text-white px-5 py-3.5"><h3 class="font-bold text-sm">၄။ KIBO FY2027 Revenue Plan</h3></div>
+          <div class="bg-[#1e3a8a] text-white px-5 py-3.5"><h3 class="font-bold text-sm">၄။ KIBO FY2027 Revenue Plan</h3></div>
           <div class="p-5 space-y-3 text-xs text-slate-700 leading-relaxed">
             <p>KIBO ရဲ့ FY2027 ဝင်ငွေရည်မှန်းချက်က <b>130,000 THB (ကျပ် 20.8 သန်း)</b> ဖြစ်ပါတယ်။ January–June 2027 အတွင်း Japan Visa Application Service (R-5.2) ကို လျှောက်ထားသူ <b>13 ဦး × 10,000 THB</b> ဆောင်ရွက်ပေးဖို့ လျာထားပါတယ်။</p>
-            <div class="overflow-x-auto border rounded-xl max-w-xl">
-              <table class="w-full text-left border-collapse">
-                <thead class="bg-slate-100 text-slate-800 font-bold">
-                  <tr><th class="px-3 py-2">လ</th><th class="px-3 py-2 text-right">လျှောက်ထားသူ</th><th class="px-3 py-2 text-right">ဝင်ငွေ (THB)</th><th class="px-3 py-2 text-right">MMK Eq. (ကျပ်သန်း)</th></tr>
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+              <table class="w-full text-xs">
+                <thead class="bg-slate-100 text-[#0f172a]">
+                  <tr><th class="px-3 py-2 text-left">လ</th><th class="px-3 py-2 text-right">လျှောက်ထားသူ</th><th class="px-3 py-2 text-right">ဝင်ငွေ (THB)</th><th class="px-3 py-2 text-right">MMK Eq. (ကျပ်သန်း)</th></tr>
                 </thead>
                 <tbody>
-                  <tr class="border-t"><td class="px-3 py-1.5">January–May (တစ်လ)</td><td class="px-3 py-1.5 text-right tabular-nums">2 × 5 = 10</td><td class="px-3 py-1.5 text-right tabular-nums">20,000 × 5 = 100,000</td><td class="px-3 py-1.5 text-right tabular-nums">3.2 × 5 = 16.0</td></tr>
-                  <tr class="border-t"><td class="px-3 py-1.5">June</td><td class="px-3 py-1.5 text-right tabular-nums">3</td><td class="px-3 py-1.5 text-right tabular-nums">30,000</td><td class="px-3 py-1.5 text-right tabular-nums">4.8</td></tr>
-                  <tr class="border-t"><td class="px-3 py-1.5">July–December</td><td class="px-3 py-1.5 text-right tabular-nums">0</td><td class="px-3 py-1.5 text-right tabular-nums">0</td><td class="px-3 py-1.5 text-right tabular-nums">0.0</td></tr>
-                  <tr class="border-t bg-emerald-50 font-bold text-emerald-950"><td class="px-3 py-2">FY2027 စုစုပေါင်း</td><td class="px-3 py-2 text-right tabular-nums">13</td><td class="px-3 py-2 text-right tabular-nums">130,000</td><td class="px-3 py-2 text-right tabular-nums">20.8</td></tr>
+                  <tr class="border-t border-slate-100"><td class="px-3 py-1.5">January–May (တစ်လ)</td><td class="px-3 py-1.5 text-right">2 × 5 = 10</td><td class="px-3 py-1.5 text-right font-mono">20,000 × 5 = 100,000</td><td class="px-3 py-1.5 text-right font-mono">3.2 × 5 = 16.0</td></tr>
+                  <tr class="border-t border-slate-100"><td class="px-3 py-1.5">June</td><td class="px-3 py-1.5 text-right">3</td><td class="px-3 py-1.5 text-right font-mono">30,000</td><td class="px-3 py-1.5 text-right font-mono">4.8</td></tr>
+                  <tr class="border-t border-slate-100"><td class="px-3 py-1.5">July–December</td><td class="px-3 py-1.5 text-right">0</td><td class="px-3 py-1.5 text-right font-mono">0</td><td class="px-3 py-1.5 text-right font-mono">0.0</td></tr>
+                  <tr class="border-t border-slate-200 bg-emerald-50 font-bold"><td class="px-3 py-1.5">FY2027 စုစုပေါင်း</td><td class="px-3 py-1.5 text-right">13</td><td class="px-3 py-1.5 text-right font-mono">130,000</td><td class="px-3 py-1.5 text-right font-mono">20.8</td></tr>
                 </tbody>
               </table>
             </div>
           </div>
         </div>
 
+        <!-- ၅။ Charmya Study (CS) FY2027 Revenue Plan -->
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-          <div class="bg-[#0f172a] text-white px-5 py-3.5"><h3 class="font-bold text-sm">၅။ Charmya Study (CS) FY2027 Revenue Plan</h3></div>
+          <div class="bg-[#1e3a8a] text-white px-5 py-3.5"><h3 class="font-bold text-sm">၅။ Charmya Study (CS) FY2027 Revenue Plan</h3></div>
           <div class="p-5 space-y-3 text-xs text-slate-700 leading-relaxed">
             <p>Charmya Study ရဲ့ FY2027 Plan မှာ ကျောင်းသားအသစ် <b>447 ဦး</b> ခေါ်ယူဖို့ နဲ့ ဝန်ဆောင်ခ <b>ကျပ် 1,796.5 သန်း</b> ကောက်ခံဖို့ လျာထားပါတယ်။ (စာချုပ်တစ်စောင်လျှင် ၅ သန်း = Initial 1.0M + 2nd 3.0M [60:40] + Final 1.0M [60:40])</p>
-            <div class="overflow-x-auto border rounded-xl">
-              <table class="w-full text-left border-collapse">
-                <thead class="bg-slate-100 text-slate-800 font-bold">
-                  <tr><th class="px-3 py-2">Intake</th><th class="px-3 py-2 text-right">ရှိပြီးသား</th><th class="px-3 py-2 text-right">Dec 2026 အသစ်</th><th class="px-3 py-2 text-right">2027 အသစ်</th><th class="px-3 py-2 text-right">စုစုပေါင်း</th><th class="px-3 py-2 text-right">FY2027 ကောက်ခံငွေ (ကျပ်သန်း)</th></tr>
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+              <table class="w-full text-xs">
+                <thead class="bg-slate-100 text-[#0f172a]">
+                  <tr><th class="px-3 py-2 text-left">Intake</th><th class="px-3 py-2 text-right">ရှိပြီးသား</th><th class="px-3 py-2 text-right">Dec 2026 အသစ်</th><th class="px-3 py-2 text-right">2027 အသစ်</th><th class="px-3 py-2 text-right">စုစုပေါင်း</th><th class="px-3 py-2 text-right">FY2027 ကောက်ခံငွေ (ကျပ်သန်း)</th></tr>
                 </thead>
                 <tbody>
-                  <tr class="border-t"><td class="px-3 py-1.5">Apr 2027</td><td class="px-3 py-1.5 text-right tabular-nums">29</td><td class="px-3 py-1.5 text-right tabular-nums">0</td><td class="px-3 py-1.5 text-right tabular-nums">0</td><td class="px-3 py-1.5 text-right tabular-nums">29</td><td class="px-3 py-1.5 text-right tabular-nums">28.5</td></tr>
-                  <tr class="border-t"><td class="px-3 py-1.5">Jul 2027</td><td class="px-3 py-1.5 text-right tabular-nums">9</td><td class="px-3 py-1.5 text-right tabular-nums">10</td><td class="px-3 py-1.5 text-right tabular-nums">32</td><td class="px-3 py-1.5 text-right tabular-nums">51</td><td class="px-3 py-1.5 text-right tabular-nums">235.0</td></tr>
-                  <tr class="border-t"><td class="px-3 py-1.5">Oct 2027</td><td class="px-3 py-1.5 text-right tabular-nums">2</td><td class="px-3 py-1.5 text-right tabular-nums">0</td><td class="px-3 py-1.5 text-right tabular-nums">150</td><td class="px-3 py-1.5 text-right tabular-nums">152</td><td class="px-3 py-1.5 text-right tabular-nums">758.0</td></tr>
-                  <tr class="border-t"><td class="px-3 py-1.5">Jan 2028</td><td class="px-3 py-1.5 text-right tabular-nums">0</td><td class="px-3 py-1.5 text-right tabular-nums">0</td><td class="px-3 py-1.5 text-right tabular-nums">15</td><td class="px-3 py-1.5 text-right tabular-nums">15</td><td class="px-3 py-1.5 text-right tabular-nums">75.0</td></tr>
-                  <tr class="border-t"><td class="px-3 py-1.5">Apr 2028</td><td class="px-3 py-1.5 text-right tabular-nums">0</td><td class="px-3 py-1.5 text-right tabular-nums">0</td><td class="px-3 py-1.5 text-right tabular-nums">150</td><td class="px-3 py-1.5 text-right tabular-nums">150</td><td class="px-3 py-1.5 text-right tabular-nums">600.0</td></tr>
-                  <tr class="border-t"><td class="px-3 py-1.5">Jul 2028</td><td class="px-3 py-1.5 text-right tabular-nums">0</td><td class="px-3 py-1.5 text-right tabular-nums">0</td><td class="px-3 py-1.5 text-right tabular-nums">100</td><td class="px-3 py-1.5 text-right tabular-nums">100</td><td class="px-3 py-1.5 text-right tabular-nums">100.0</td></tr>
-                  <tr class="border-t bg-emerald-50 font-bold text-emerald-950"><td class="px-3 py-2">စုစုပေါင်း</td><td class="px-3 py-2 text-right tabular-nums">40</td><td class="px-3 py-2 text-right tabular-nums">10</td><td class="px-3 py-2 text-right tabular-nums">447</td><td class="px-3 py-2 text-right tabular-nums">497</td><td class="px-3 py-2 text-right tabular-nums">1,796.5</td></tr>
+                  <tr class="border-t border-slate-100"><td class="px-3 py-1.5">Apr 2027</td><td class="px-3 py-1.5 text-right">29</td><td class="px-3 py-1.5 text-right">0</td><td class="px-3 py-1.5 text-right">0</td><td class="px-3 py-1.5 text-right">29</td><td class="px-3 py-1.5 text-right font-mono">28.5</td></tr>
+                  <tr class="border-t border-slate-100"><td class="px-3 py-1.5">Jul 2027</td><td class="px-3 py-1.5 text-right">9</td><td class="px-3 py-1.5 text-right">10</td><td class="px-3 py-1.5 text-right">32</td><td class="px-3 py-1.5 text-right">51</td><td class="px-3 py-1.5 text-right font-mono">235.0</td></tr>
+                  <tr class="border-t border-slate-100"><td class="px-3 py-1.5">Oct 2027</td><td class="px-3 py-1.5 text-right">2</td><td class="px-3 py-1.5 text-right">0</td><td class="px-3 py-1.5 text-right">150</td><td class="px-3 py-1.5 text-right">152</td><td class="px-3 py-1.5 text-right font-mono">758.0</td></tr>
+                  <tr class="border-t border-slate-100"><td class="px-3 py-1.5">Jan 2028</td><td class="px-3 py-1.5 text-right">0</td><td class="px-3 py-1.5 text-right">0</td><td class="px-3 py-1.5 text-right">15</td><td class="px-3 py-1.5 text-right">15</td><td class="px-3 py-1.5 text-right font-mono">75.0</td></tr>
+                  <tr class="border-t border-slate-100"><td class="px-3 py-1.5">Apr 2028</td><td class="px-3 py-1.5 text-right">0</td><td class="px-3 py-1.5 text-right">0</td><td class="px-3 py-1.5 text-right">150</td><td class="px-3 py-1.5 text-right">150</td><td class="px-3 py-1.5 text-right font-mono">600.0</td></tr>
+                  <tr class="border-t border-slate-100"><td class="px-3 py-1.5">Jul 2028</td><td class="px-3 py-1.5 text-right">0</td><td class="px-3 py-1.5 text-right">0</td><td class="px-3 py-1.5 text-right">100</td><td class="px-3 py-1.5 text-right">100</td><td class="px-3 py-1.5 text-right font-mono">100.0</td></tr>
+                  <tr class="border-t border-slate-200 bg-emerald-50 font-bold"><td class="px-3 py-1.5">စုစုပေါင်း</td><td class="px-3 py-1.5 text-right">40</td><td class="px-3 py-1.5 text-right">10</td><td class="px-3 py-1.5 text-right">447</td><td class="px-3 py-1.5 text-right">497</td><td class="px-3 py-1.5 text-right font-mono">1,796.5</td></tr>
                 </tbody>
               </table>
             </div>
-            <p class="text-slate-600">စုစုပေါင်း ကောက်ခံရန် 2,356.5 သန်း (အသစ် 457 × 5 = 2,285 သန်း + လက်ကျန် 71.5 သန်း) ကို Dec 2026 မှာ 10.0 သန်း၊ FY2027 မှာ 1,796.5 သန်း၊ 2028 မှာ 550.0 သန်း ခွဲလျာထားပါတယ်။</p>
+            <p class="text-slate-500">စုစုပေါင်း ကောက်ခံရန် 2,356.5 သန်း (အသစ် 457 × 5 = 2,285 သန်း + လက်ကျန် 71.5 သန်း) ကို Dec 2026 မှာ 10.0 သန်း၊ FY2027 မှာ 1,796.5 သန်း၊ 2028 မှာ 550.0 သန်း ခွဲလျာထားပါတယ်။</p>
           </div>
         </div>
 
+        <!-- ၆။ FY2027 Budget — HR Cost ပြောင်းလဲမှု (Dec 2026 Base) -->
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-          <div class="bg-slate-800 text-white px-5 py-3.5"><h3 class="font-bold text-sm">၆။ FY2027 Budget — HR Cost ပြောင်းလဲမှု (Dec 2026 Base)</h3></div>
+          <div class="bg-[#1e3a8a] text-white px-5 py-3.5"><h3 class="font-bold text-sm">၆။ FY2027 Budget — HR Cost ပြောင်းလဲမှု (Dec 2026 Base)</h3></div>
           <div class="p-5 space-y-3 text-xs text-slate-700 leading-relaxed">
             <p>December 2026 ကို အခြေခံလအဖြစ် ယူထားပါတယ်။ Ma Khin May Hsu အတွက် Charmya Study Director Payment 1,500,000 MMK ကို December 2026 မှစပြီး ထည့်ထားပါတယ်။</p>
-            <div class="overflow-x-auto border rounded-xl max-w-lg">
-              <table class="w-full text-left border-collapse">
-                <thead class="bg-slate-100 text-slate-800 font-bold">
-                  <tr><th class="px-3 py-2">စုစုပေါင်း HR Cost</th><th class="px-3 py-2 text-right">MMK</th><th class="px-3 py-2 text-right">THB</th></tr>
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+              <table class="w-full text-xs">
+                <thead class="bg-slate-100 text-[#0f172a]">
+                  <tr><th class="px-3 py-2 text-left">စုစုပေါင်း HR Cost</th><th class="px-3 py-2 text-right">MMK</th><th class="px-3 py-2 text-right">THB</th></tr>
                 </thead>
                 <tbody>
-                  <tr class="border-t"><td class="px-3 py-1.5">December 2026</td><td class="px-3 py-1.5 text-right tabular-nums">9,960,000</td><td class="px-3 py-1.5 text-right tabular-nums">373,557</td></tr>
-                  <tr class="border-t"><td class="px-3 py-1.5">January 2027</td><td class="px-3 py-1.5 text-right tabular-nums">9,650,000</td><td class="px-3 py-1.5 text-right tabular-nums">273,657</td></tr>
-                  <tr class="border-t"><td class="px-3 py-1.5">February 2027</td><td class="px-3 py-1.5 text-right tabular-nums">9,850,000</td><td class="px-3 py-1.5 text-right tabular-nums">245,957</td></tr>
-                  <tr class="border-t bg-slate-50 font-semibold"><td class="px-3 py-1.5">February − January</td><td class="px-3 py-1.5 text-right tabular-nums">+200,000</td><td class="px-3 py-1.5 text-right tabular-nums">−27,700</td></tr>
-                  <tr class="border-t bg-amber-50 font-bold text-amber-950"><td class="px-3 py-2">February − December</td><td class="px-3 py-2 text-right tabular-nums">−110,000</td><td class="px-3 py-2 text-right tabular-nums">−127,600</td></tr>
+                  <tr class="border-t border-slate-100"><td class="px-3 py-1.5">December 2026</td><td class="px-3 py-1.5 text-right font-mono">9,960,000</td><td class="px-3 py-1.5 text-right font-mono">373,557</td></tr>
+                  <tr class="border-t border-slate-100"><td class="px-3 py-1.5">January 2027</td><td class="px-3 py-1.5 text-right font-mono">9,650,000</td><td class="px-3 py-1.5 text-right font-mono">273,657</td></tr>
+                  <tr class="border-t border-slate-100"><td class="px-3 py-1.5">February 2027</td><td class="px-3 py-1.5 text-right font-mono">9,850,000</td><td class="px-3 py-1.5 text-right font-mono">245,957</td></tr>
+                  <tr class="border-t border-slate-200 bg-slate-50 font-bold"><td class="px-3 py-1.5">February − January</td><td class="px-3 py-1.5 text-right font-mono text-rose-600">+200,000</td><td class="px-3 py-1.5 text-right font-mono text-emerald-700">−27,700</td></tr>
+                  <tr class="border-t border-slate-200 bg-amber-50 font-bold"><td class="px-3 py-1.5">February − December</td><td class="px-3 py-1.5 text-right font-mono text-emerald-700">−110,000</td><td class="px-3 py-1.5 text-right font-mono text-emerald-700">−127,600</td></tr>
                 </tbody>
               </table>
             </div>
           </div>
         </div>
-      </div>`;
+      </div>
+    `;
   },
 
   renderCompare(root, state, ui, detailed, rerender) {
