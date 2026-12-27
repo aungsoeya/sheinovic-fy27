@@ -6,8 +6,9 @@ const AppModule = {
   state: null,
   currentUser: '',
   ui: {
-    group: 'dash',
-    activeTab: 'dash-mya',
+    group: 'overview',
+    dashGroup: 'cash',
+    activeTab: 'overview',
     cmpMode: 'target',
     cmpCcyMode: 'split',
     cmpMonths: [0,1,2,3,4,5,6,7,8,9,10,11],
@@ -116,26 +117,63 @@ const AppModule = {
     modal.classList.remove('hidden');
   },
   renderNav() {
+    const ovBtn = document.getElementById('group-overview');
     const dashBtn = document.getElementById('group-dash');
     const bnBtn = document.getElementById('btn-budget-notes');
     const inpBtn = document.getElementById('group-input');
     const isNotes = this.ui.group === 'dash' && this.ui.activeTab === 'dash-notes';
+    if (ovBtn) ovBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition ' + (this.ui.group === 'overview' ? 'bg-[#c5a059] text-[#0f172a]' : 'text-slate-200 hover:bg-slate-700');
     if (dashBtn) dashBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition ' + (this.ui.group === 'dash' && !isNotes ? 'bg-[#c5a059] text-[#0f172a]' : 'text-slate-200 hover:bg-slate-700');
     if (bnBtn) bnBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition ' + (isNotes ? 'bg-[#c5a059] text-[#0f172a]' : 'text-white hover:bg-slate-700 border border-amber-500/40');
     if (inpBtn) inpBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition ' + (this.ui.group === 'input' ? 'bg-[#c5a059] text-[#0f172a]' : 'text-slate-200 hover:bg-slate-700');
 
-    const tabs = this.ui.group === 'dash' ? ConfigModule.DASH_TABS : ConfigModule.INPUT_TABS;
+    const groupNav = document.getElementById('group-nav');
     const subNav = document.getElementById('sub-nav');
     if (!subNav) return;
-    subNav.innerHTML = tabs.map(t => {
-      const isAct = this.ui.activeTab === t.id;
-      const cls = isAct
-        ? 'nav-btn active px-3 py-1.5 rounded-lg text-xs whitespace-nowrap transition shrink-0'
-        : (t.primary
-          ? 'nav-btn px-3 py-1.5 rounded-lg text-xs whitespace-nowrap transition shrink-0 bg-teal-900/60 text-teal-100 border border-teal-600/50 hover:bg-teal-800'
-          : 'nav-btn px-3 py-1.5 rounded-lg text-xs whitespace-nowrap transition shrink-0 text-slate-300 hover:bg-slate-700');
-      return `<button class="${cls}" data-tab="${t.id}">${t.label}</button>`;
-    }).join('');
+
+    if (this.ui.group === 'overview' || isNotes) {
+      if (groupNav) groupNav.innerHTML = '';
+      subNav.innerHTML = '';
+      return;
+    }
+
+    if (this.ui.group === 'dash') {
+      const groups = ConfigModule.DASH_GROUPS || [];
+      if (groupNav) {
+        groupNav.innerHTML = groups.map(g => {
+          const isAct = this.ui.dashGroup === g.id;
+          return `<button class="px-3 py-1 rounded-full text-[11px] font-bold transition whitespace-nowrap shrink-0 border ${isAct ? 'bg-amber-400 text-[#0f172a] border-amber-400' : 'bg-slate-800 text-slate-300 border-slate-600 hover:bg-slate-700'}" data-grp="${g.id}">${g.label}</button>`;
+        }).join('');
+        groupNav.querySelectorAll('button').forEach(btn => {
+          btn.onclick = () => {
+            const gid = btn.getAttribute('data-grp');
+            this.ui.dashGroup = gid;
+            const grpObj = groups.find(x => x.id === gid);
+            if (grpObj && grpObj.tabs.length) this.ui.activeTab = grpObj.tabs[0].id;
+            this.render();
+          };
+        });
+      }
+      const activeGroupObj = groups.find(x => x.id === this.ui.dashGroup) || groups[0];
+      const tabs = activeGroupObj ? activeGroupObj.tabs : [];
+      subNav.innerHTML = tabs.map(t => {
+        const isAct = this.ui.activeTab === t.id;
+        const cls = isAct
+          ? 'nav-btn active px-3 py-1.5 rounded-lg text-xs whitespace-nowrap transition shrink-0'
+          : (t.primary
+            ? 'nav-btn px-3 py-1.5 rounded-lg text-xs whitespace-nowrap transition shrink-0 bg-teal-900/60 text-teal-100 border border-teal-600/50 hover:bg-teal-800'
+            : 'nav-btn px-3 py-1.5 rounded-lg text-xs whitespace-nowrap transition shrink-0 text-slate-300 hover:bg-slate-700');
+        return `<button class="${cls}" data-tab="${t.id}">${t.label}</button>`;
+      }).join('');
+    } else {
+      if (groupNav) groupNav.innerHTML = '';
+      const tabs = ConfigModule.INPUT_TABS;
+      subNav.innerHTML = tabs.map(t => {
+        const isAct = this.ui.activeTab === t.id;
+        return `<button class="nav-btn ${isAct ? 'active' : 'text-slate-300 hover:bg-slate-700'} px-3 py-1.5 rounded-lg text-xs whitespace-nowrap transition shrink-0" data-tab="${t.id}">${t.label}</button>`;
+      }).join('');
+    }
+
     subNav.querySelectorAll('button').forEach(btn => {
       btn.onclick = () => {
         this.ui.activeTab = btn.getAttribute('data-tab');
@@ -147,6 +185,7 @@ const AppModule = {
     this.renderNav();
     const root = document.getElementById('app-root');
     if (!root) return;
+    if (ViewsModule.destroyCharts) ViewsModule.destroyCharts();
     const rerender = () => this.render();
     const save = (msg) => this.saveAndToast(msg);
     const reset = async () => {
@@ -155,7 +194,8 @@ const AppModule = {
       this.render();
     };
     const t = this.ui.activeTab;
-    if (t === 'dash-mya') ViewsModule.renderBudgetSheet(root, this.state, this.ui, 'mya', rerender);
+    if (this.ui.group === 'overview' || t === 'overview') ViewsModule.renderExecutiveOverview(root, this.state, this.ui, rerender);
+    else if (t === 'dash-mya') ViewsModule.renderBudgetSheet(root, this.state, this.ui, 'mya', rerender);
     else if (t === 'dash-thai') ViewsModule.renderBudgetSheet(root, this.state, this.ui, 'thai', rerender);
     else if (t === 'dash-ccy-mmk') ViewsModule.renderCurrencyBudget(root, this.state, this.ui, 'MMK', rerender);
     else if (t === 'dash-ccy-thb') ViewsModule.renderCurrencyBudget(root, this.state, this.ui, 'THB', rerender);
@@ -175,7 +215,9 @@ const AppModule = {
   start() {
     this.state = StorageModule.loadData();
     if (!this.state.users) this.state.users = { ...ConfigModule.USERS };
-    document.getElementById('group-dash').onclick = () => { this.ui.group = 'dash'; this.ui.activeTab = 'dash-mya'; this.render(); };
+    const ovBtn = document.getElementById('group-overview');
+    if (ovBtn) ovBtn.onclick = () => { this.ui.group = 'overview'; this.ui.activeTab = 'overview'; this.render(); };
+    document.getElementById('group-dash').onclick = () => { this.ui.group = 'dash'; this.ui.dashGroup = this.ui.dashGroup || 'cash'; this.ui.activeTab = 'dash-ccy-mmk'; this.render(); };
     const bnBtn = document.getElementById('btn-budget-notes');
     if (bnBtn) bnBtn.onclick = () => { this.ui.group = 'dash'; this.ui.activeTab = 'dash-notes'; this.render(); };
     document.getElementById('group-input').onclick = () => { this.ui.group = 'input'; this.ui.activeTab = 'input-actual'; this.render(); };
