@@ -141,34 +141,27 @@ const AppModule = {
 
     if (this.ui.group === 'dash') {
       const groups = ConfigModule.DASH_GROUPS || [];
-      if (groupDivider) groupDivider.classList.remove('hidden');
-      if (groupNav) {
-        groupNav.innerHTML = groups.map(g => {
-          const isAct = this.ui.dashGroup === g.id;
-          return `<button class="px-2.5 py-1 rounded-md text-[11px] font-semibold transition whitespace-nowrap shrink-0 ${isAct ? 'bg-[#c5a059] text-[#0f172a] shadow-sm' : 'text-slate-300 hover:text-white hover:bg-slate-800'}" data-grp="${g.id}">${g.label}</button>`;
-        }).join('');
-        groupNav.querySelectorAll('button').forEach(btn => {
-          btn.onclick = () => {
-            const gid = btn.getAttribute('data-grp');
-            this.ui.dashGroup = gid;
-            const grpObj = groups.find(x => x.id === gid);
-            if (grpObj && grpObj.tabs.length) this.ui.activeTab = grpObj.tabs[0].id;
-            this.render();
-          };
-        });
-      }
-      const activeGroupObj = groups.find(x => x.id === this.ui.dashGroup) || groups[0];
-      const tabs = activeGroupObj ? activeGroupObj.tabs : [];
-      subNav.innerHTML = tabs.map(t => {
-        const isAct = this.ui.activeTab === t.id;
-        const cls = isAct
-          ? 'px-3 py-1.5 text-xs font-bold text-amber-300 border-b-2 border-[#c5a059] whitespace-nowrap transition shrink-0'
-          : 'px-3 py-1.5 text-xs font-medium text-slate-300 hover:text-white border-b-2 border-transparent whitespace-nowrap transition shrink-0';
-        return `<button class="${cls}" data-tab="${t.id}">${t.label}</button>`;
-      }).join('');
+      if (groupDivider) groupDivider.classList.add('hidden');
+      if (groupNav) groupNav.innerHTML = '';
+      subNav.className = 'flex items-stretch gap-4 overflow-x-auto min-w-max py-1';
+      subNav.innerHTML = groups.map((g, gi) => `
+        <div class="flex flex-col justify-between items-center ${gi > 0 ? 'border-l border-slate-600/80 pl-4' : ''}">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-amber-300 text-center w-full pb-1.5 mb-1.5 border-b border-slate-600/70 px-2">${g.label}</div>
+          <div class="flex items-center justify-center gap-1">
+            ${g.tabs.map(t => {
+              const isAct = this.ui.activeTab === t.id;
+              const cls = isAct
+                ? 'px-2.5 py-1 rounded-md text-[11px] font-semibold bg-[#c5a059] text-[#0f172a] shadow-sm whitespace-nowrap transition shrink-0'
+                : 'px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-300 hover:text-white hover:bg-slate-700/70 whitespace-nowrap transition shrink-0';
+              return `<button class="${cls}" data-tab="${t.id}">${t.label}</button>`;
+            }).join('')}
+          </div>
+        </div>
+      `).join('');
     } else {
       if (groupNav) groupNav.innerHTML = '';
       if (groupDivider) groupDivider.classList.add('hidden');
+      subNav.className = 'flex items-center gap-1 overflow-x-auto';
       const tabs = ConfigModule.INPUT_TABS;
       subNav.innerHTML = tabs.map(t => {
         const isAct = this.ui.activeTab === t.id;
