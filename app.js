@@ -147,14 +147,14 @@ const AppModule = {
       if (groupNav) groupNav.innerHTML = '';
       subNav.className = 'flex items-stretch justify-center gap-5 overflow-x-auto min-w-max py-0.5';
       subNav.innerHTML = groups.map((g, gi) => `
-        <div class="flex flex-col justify-between items-center ${gi > 0 ? 'border-l border-slate-200 pl-5' : ''}">
-          <div class="text-[11px] font-extrabold uppercase tracking-wider text-[#1e3a8a] text-center w-full pb-1 mb-1.5 border-b border-slate-200 px-2">${g.label}</div>
+        <div class="flex flex-col justify-between items-center ${gi > 0 ? 'border-l border-slate-600/80 pl-5' : ''}">
+          <div class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300 text-center w-full pb-1 mb-1.5 border-b border-slate-600/70 px-2">${g.label}</div>
           <div class="flex items-center justify-center gap-1.5">
             ${g.tabs.map(t => {
               const isAct = this.ui.activeTab === t.id;
               const cls = isAct
-                ? 'px-3 py-1 rounded-lg text-[11px] font-bold bg-[#1e3a8a] text-white shadow-sm whitespace-nowrap transition shrink-0'
-                : 'px-3 py-1 rounded-lg text-[11px] font-semibold text-slate-700 bg-slate-50 border border-slate-200 hover:bg-blue-50 hover:text-[#1e3a8a] hover:border-blue-200 whitespace-nowrap transition shrink-0';
+                ? 'px-3 py-1 rounded-lg text-[11px] font-bold bg-[#c5a059] text-[#0f172a] shadow-sm whitespace-nowrap transition shrink-0'
+                : 'px-3 py-1 rounded-lg text-[11px] font-semibold text-slate-200 hover:bg-slate-700/80 hover:text-white whitespace-nowrap transition shrink-0';
               return `<button class="${cls}" data-tab="${t.id}">${t.label}</button>`;
             }).join('')}
           </div>
@@ -168,8 +168,8 @@ const AppModule = {
       subNav.innerHTML = tabs.map(t => {
         const isAct = this.ui.activeTab === t.id;
         const cls = isAct
-          ? 'px-3.5 py-1.5 text-xs font-bold text-white bg-[#1e3a8a] rounded-lg shadow-sm whitespace-nowrap transition shrink-0'
-          : 'px-3.5 py-1.5 text-xs font-semibold text-slate-700 bg-slate-50 border border-slate-200 rounded-lg hover:bg-blue-50 hover:text-[#1e3a8a] whitespace-nowrap transition shrink-0';
+          ? 'px-3.5 py-1.5 text-xs font-bold text-[#0f172a] bg-[#c5a059] rounded-lg shadow-sm whitespace-nowrap transition shrink-0'
+          : 'px-3.5 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700/80 hover:text-white rounded-lg whitespace-nowrap transition shrink-0';
         return `<button class="${cls}" data-tab="${t.id}">${t.label}</button>`;
       }).join('');
     }
