@@ -14,7 +14,7 @@ const ConfigModule = {
   DASH_GROUPS: [
     {
       id: 'cash',
-      label: '💰 Cash Budget',
+      label: '$ Cash Budget',
       tabs: [
         { id: 'dash-ccy-mmk', label: 'FY.27.SNV.Mya', primary: true },
         { id: 'dash-ccy-thb', label: 'FY.27.SNV.Thai', primary: true },
