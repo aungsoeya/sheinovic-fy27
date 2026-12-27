@@ -216,8 +216,8 @@ const ViewsModule = {
     // 3. Area Line Chart: Cash Position Trend
     const c3Datasets = isCmp
       ? [
-          { label: 'Plan Closing Cash (MMK M)', data: plan.closeMMK.map(v => +(v / 1e6).toFixed(2)), borderColor: '#64748b', borderDash: [5, 5], borderWidth: 2, tension: 0.3, fill: false },
-          { label: 'Actual Closing Cash (MMK M)', data: act.closeMMK.map(v => +(v / 1e6).toFixed(2)), borderColor: '#0f172a', backgroundColor: 'rgba(15, 23, 42, 0.12)', fill: true, borderWidth: 2.5, tension: 0.3 }
+          { label: 'Plan Closing Cash (MMK M)', data: plan.closeMMK.map(v => +(v / 1e6).toFixed(2)), borderColor: '#1e3a8a', backgroundColor: 'rgba(30, 58, 138, 0.08)', fill: false, borderWidth: 2.5, tension: 0.3 },
+          { label: 'Actual Closing Cash (MMK M)', data: act.closeMMK.map(v => +(v / 1e6).toFixed(2)), borderColor: '#c5a059', backgroundColor: 'rgba(197, 160, 89, 0.14)', fill: true, borderWidth: 2.5, tension: 0.3 }
         ]
       : [
           { label: 'Closing Cash (MMK Millions)', data: d.closeMMK.map(v => +(v / 1e6).toFixed(2)), borderColor: '#0f172a', backgroundColor: 'rgba(15, 23, 42, 0.12)', fill: true, borderWidth: 2.5, tension: 0.3 }
