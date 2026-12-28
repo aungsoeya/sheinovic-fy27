@@ -5,7 +5,7 @@
 const OPS_CONFIG = {
   DEFAULT_EST_FX: 160,
   FISCAL_YEAR: 2027,
-  STORAGE_KEY: 'snv_fy27_monthly_ops_v2',
+  STORAGE_KEY: 'snv_fy27_monthly_ops_v3',
   MONTHS: [
     { key: '2027-01', label: 'Jan 2027', short: 'Jan' },
     { key: '2027-02', label: 'Feb 2027', short: 'Feb' },
@@ -84,6 +84,7 @@ const OPS_CONFIG = {
       parent: 'E-2 Indirect Cost',
       subtotalLabel: 'Total Operation Expense',
       groups: [
+        { code: 'E-2.3',    title: 'General / Operating Expenses', match: (c) => /^E-2\.3$/.test(c) },
         { code: 'E-2.3.1',  title: 'Equipment Purchase', match: (c) => /^E-2\.3\.1$/.test(c) },
         { code: 'E-2.3.2',  title: 'Transportation', match: (c) => /^E-2\.3\.2$/.test(c) },
         { code: 'E-2.3.3',  title: 'Business Travel', match: (c) => /^E-2\.3\.3$/.test(c) },
