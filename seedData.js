@@ -134,9 +134,9 @@ const SeedDataModule = {
         { id: 'kibo_op2', sheet: 'thai', bu_id: 'KIBO', code: 'E-2.3.11', category: 'Operating Expense', desc: 'Electricity', ccy: 'THB', targets: fill6(1500), actuals: z12() },
 
         // CF-Only: Holding (HOLD) & Chanmya Job (CJ)
-        { id: 'hold_th', sheet: 'thai', bu_id: 'HOLD', code: 'CF-HOLD', category: 'Holding', desc: 'Holding Thailand payments (Salary + Accom.)', ccy: 'THB', targets: fill12(69800), actuals: z12() },
+        { id: 'hold_th', sheet: 'thai', bu_id: 'HOLD', code: 'CF-HOLD', category: 'Holding', desc: 'Holding Thailand payments (Salary + Accom.)', ccy: 'THB', targets: [69800,17800,17800,17800,17800,17800,17800,17800,17800,17800,17800,17800], actuals: z12() },
         { id: 'hold_visa', sheet: 'thai', bu_id: 'HOLD', code: 'E-2.1.10', category: 'Holding', desc: 'Holding Visa Allowance (Khaing Mon Oo)', ccy: 'THB', targets: [0,0,0,0,0,0,0,0,10000,0,0,0], actuals: z12() },
-        { id: 'hold_mm', sheet: 'mya', bu_id: 'HOLD', code: 'CF-HOLD', category: 'Holding', desc: 'Holding Myanmar salary (Nang Ei Su Su Phyoe)', ccy: 'MMK', targets: fill12(910000), actuals: z12() },
+        { id: 'hold_mm', sheet: 'mya', bu_id: 'HOLD', code: 'CF-HOLD', category: 'Holding', desc: 'Holding Myanmar salary (Nang Ei Su Su Phyoe + Myat Hay Mar Kyaw)', ccy: 'MMK', targets: [910000,6910000,6910000,6910000,6910000,6910000,6910000,6910000,6910000,6910000,6910000,6910000], actuals: z12() },
         { id: 'cj_th', sheet: 'thai', bu_id: 'CJ', code: 'CF-CJ', category: 'Holding', desc: 'Chanmya Job HR payments', ccy: 'THB', targets: fill12(28300), actuals: z12() },
         { id: 'cj_visa', sheet: 'thai', bu_id: 'CJ', code: 'E-2.1.10', category: 'Holding', desc: 'Chanmya Job Visa Allowance (Aye Chan Nwe)', ccy: 'THB', targets: [0,0,0,0,0,0,0,0,0,10000,0,0], actuals: z12() }
       ],
@@ -196,13 +196,13 @@ const SeedDataModule = {
         { id:'hr48', bu_id:'CJ', name:'Aye Chan Nwe', code:'E-2.1.1', comp:'Basic salary', ccy:'THB', monthly:fill12(13500) },
         { id:'hr49', bu_id:'CJ', name:'Aye Chan Nwe', code:'E-2.1.3', comp:'Accommodation', ccy:'THB', monthly:fill12(2000) },
         { id:'hr50', bu_id:'CJ', name:'Phyo Darli', code:'E-2.1.1', comp:'Basic salary', ccy:'THB', monthly:fill12(11000) },
-        { id:'hr51', bu_id:'CJ', name:'Phyo Darli', code:'E-2.1.3', comp:'Accommodation', ccy:'THB', monthly:fill12(1800) },
-        // HOLD (5 rows)
+        // HOLD (6 rows)
         { id:'hr52', bu_id:'HOLD', name:'Khaing Mon Oo', code:'E-2.1.1', comp:'Basic salary', ccy:'THB', monthly:fill12(16000) },
         { id:'hr53', bu_id:'HOLD', name:'Khaing Mon Oo', code:'E-2.1.3', comp:'Accommodation', ccy:'THB', monthly:fill12(1800) },
-        { id:'hr54', bu_id:'HOLD', name:'Myat Hay Mar Kyaw', code:'E-2.1.1', comp:'Basic salary', ccy:'THB', monthly:fill12(43000) },
-        { id:'hr55', bu_id:'HOLD', name:'Myat Hay Mar Kyaw', code:'E-2.1.3', comp:'Accommodation', ccy:'THB', monthly:fill12(9000) },
+        { id:'hr54', bu_id:'HOLD', name:'Myat Hay Mar Kyaw', code:'E-2.1.1', comp:'Basic salary', ccy:'THB', monthly:[43000,0,0,0,0,0,0,0,0,0,0,0] },
+        { id:'hr55', bu_id:'HOLD', name:'Myat Hay Mar Kyaw', code:'E-2.1.3', comp:'Accommodation', ccy:'THB', monthly:[9000,0,0,0,0,0,0,0,0,0,0,0] },
         { id:'hr56', bu_id:'HOLD', name:'Nang Ei Su Su Phyoe', code:'E-2.1.1', comp:'Basic salary', ccy:'MMK', monthly:fill12(910000) },
+        { id:'hr65', bu_id:'HOLD', name:'Myat Hay Mar Kyaw', code:'E-2.1.1', comp:'Basic salary', ccy:'MMK', monthly:[0,6000000,6000000,6000000,6000000,6000000,6000000,6000000,6000000,6000000,6000000,6000000] },
         // Visa Allowance (E-2.1.10) — 8 rows (80,000 THB Total)
         { id:'hr57', bu_id:'CS', name:'Shwe Eain Si', code:'E-2.1.10', comp:'Visa Allowance', ccy:'THB', monthly:[10000,0,0,0,0,0,0,0,0,0,0,0] },
         { id:'hr58', bu_id:'SUP', name:'Pyae Kyaw Zaw Hein', code:'E-2.1.10', comp:'Visa Allowance', ccy:'THB', monthly:[0,0,0,10000,0,0,0,0,0,0,0,0] },
