@@ -1,5 +1,6 @@
 /**
  * opsViews.js — Part 2: Monthly Ops & Budget Master (Exact Excel Hierarchy UI)
+ * 9. HR Cost Summary ကို BU + Currency အလိုက် ခွဲခြားပြီး Subtotal ပြသပေးသည်။
  */
 const OpsViews = {
   fmt(n) {
@@ -292,27 +293,71 @@ const OpsViews = {
 
   renderHrSummaryTable(items, defaultFx) {
     const hrItems = items.filter(i => i.source === 'hr');
-    let totalMmkEq = 0;
-    const rows = hrItems.map(i => {
-      const fx = i.ccy === 'THB' ? Number(i.fxRate || defaultFx) : 1;
-      const amt = Number(i.act || i.est || 0);
-      const mmkEq = i.ccy === 'THB' ? amt * fx : amt;
-      totalMmkEq += mmkEq;
+    if (!hrItems.length) {
       return `
-        <tr>
-          <td style="border:1px solid #cbd5e1;padding:6px 8px;">${i.code}</td>
-          <td style="border:1px solid #cbd5e1;padding:6px 8px;">${i.desc}</td>
-          <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:center;">${i.bu}</td>
-          <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">${this.fmt(amt)} ${i.ccy}</td>
-          <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">${i.ccy === 'THB' ? fx : '—'}</td>
-          <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;font-weight:600;">${this.fmt(mmkEq)} MMK</td>
+        <div style="background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:18px;text-align:center;color:#64748b;">
+          HR line items မရှိသေးပါ။
+        </div>`;
+    }
+
+    // Group by BU + Currency
+    const groups = new Map();
+    hrItems.forEach(i => {
+      const bu = (i.bu || 'SUP').toUpperCase();
+      const ccy = i.ccy === 'THB' ? 'THB' : 'MMK';
+      const key = `${bu}|${ccy}`;
+      if (!groups.has(key)) groups.set(key, { bu, ccy, rows: [] });
+      groups.get(key).rows.push(i);
+    });
+
+    let grandTotalMmkEq = 0;
+    let sectionsHtml = '';
+
+    groups.forEach(({ bu, ccy, rows }) => {
+      let subNative = 0;
+      let subMmkEq = 0;
+
+      const bodyRows = rows.map(i => {
+        const fx = ccy === 'THB' ? Number(i.fxRate || defaultFx) : 1;
+        const amt = Number(i.act || i.est || 0);
+        const mmkEq = ccy === 'THB' ? amt * fx : amt;
+        subNative += amt;
+        subMmkEq += mmkEq;
+        grandTotalMmkEq += mmkEq;
+
+        return `
+          <tr>
+            <td style="border:1px solid #cbd5e1;padding:6px 8px;">${i.code}</td>
+            <td style="border:1px solid #cbd5e1;padding:6px 8px;">${i.desc}</td>
+            <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:center;">${bu}</td>
+            <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">${this.fmt(amt)} ${ccy}</td>
+            <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">${ccy === 'THB' ? fx : '—'}</td>
+            <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;font-weight:600;">${this.fmt(mmkEq)} MMK</td>
+          </tr>
+        `;
+      }).join('');
+
+      sectionsHtml += `
+        <tr style="background:#f1f5f9;font-weight:700;">
+          <td colspan="6" style="border:1px solid #cbd5e1;padding:7px 10px;color:#0f172a;">
+            BU: ${bu} — Currency: ${ccy} (${rows.length} items)
+          </td>
+        </tr>
+        ${bodyRows}
+        <tr style="background:#e2efda;font-weight:700;">
+          <td colspan="3" style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">Subtotal (${bu} - ${ccy})</td>
+          <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">${this.fmt(subNative)} ${ccy}</td>
+          <td style="border:1px solid #cbd5e1;"></td>
+          <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">${this.fmt(subMmkEq)} MMK</td>
         </tr>
       `;
-    }).join('');
+    });
 
     return `
       <div style="background:#fff;border:1px solid #cbd5e1;border-radius:10px;overflow-x:auto;">
-        <div style="padding:10px 14px;border-bottom:1px solid #cbd5e1;font-weight:700;">9. HR Cost Summary (Individual / Line-item Payroll — Admin Only)</div>
+        <div style="padding:10px 14px;border-bottom:1px solid #cbd5e1;font-weight:700;">
+          9. HR Cost Summary (Grouped by BU & Currency — Admin Only)
+        </div>
         <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
           <thead>
             <tr style="background:#ddebf7;">
@@ -325,10 +370,10 @@ const OpsViews = {
             </tr>
           </thead>
           <tbody>
-            ${rows || `<tr><td colspan="6" style="padding:14px;text-align:center;color:#64748b;">HR line items မရှိသေးပါ။</td></tr>`}
-            <tr style="background:#e2efda;font-weight:800;">
-              <td colspan="5" style="border:1px solid #cbd5e1;padding:7px 8px;text-align:right;">Combined HR Cost (MMK Eq.)</td>
-              <td style="border:1px solid #cbd5e1;padding:7px 8px;text-align:right;">${this.fmt(totalMmkEq)} MMK</td>
+            ${sectionsHtml}
+            <tr style="background:#ddebf7;font-weight:800;font-size:13px;">
+              <td colspan="5" style="border:1px solid #94a3b8;padding:8px;text-align:right;">Combined HR Cost (All BUs, MMK Eq.)</td>
+              <td style="border:1px solid #94a3b8;padding:8px;text-align:right;">${this.fmt(grandTotalMmkEq)} MMK</td>
             </tr>
           </tbody>
         </table>
