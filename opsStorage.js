@@ -1,11 +1,13 @@
 /**
  * opsStorage.js — Part 2 Cash Budget Storage (Synced with Part 1 StorageModule.loadData)
- * v6:
+ * v6 + Transaction Ledger:
  * 1) MMK (Myanmar) items: (50%) CS + BPO နှစ်ကြောင်းကို SUP (100%) တစ်ကြောင်းတည်း ပေါင်းပြသည်။
  * 2) Thailand (MMK eq.) items: Default FX (160) ဖြင့် ÷ 160 ပြန်စားပြီး ccy: 'THB' အဖြစ် ပြောင်းသည်။
  *    - (50%) ပါသော Thai Supporting items များကို bu: 'SUP' အဖြစ် သီးသန့်ခွဲထုတ်ပြီး
  *      7. TH Supporting နှင့် 2. TH Master တွင် အလိုအလျောက် ပြသပေးသည်။
- * 3) Save & Sync Actuals နှိပ်လျှင် THB items များကို × fxRate ပြန်မြှောက်ပြီး၊
+ * 3) Item တိုင်းတွင် entries: [{ id, date, amount, note }] ဖြင့် မှတ်တမ်းသိမ်းပြီး
+ *    act ကို entries စုစုပေါင်း (Auto-Sum) အဖြစ် အလိုအလျောက် တွက်ချက်ပေးသည်။
+ * 4) Save & Sync Actuals နှိပ်လျှင် THB items များကို × fxRate ပြန်မြှောက်ပြီး၊
  *    merged items များကို 50/50 ပြန်ခွဲကာ Part 1 actuals[mIdx] တစ်ခုတည်းကိုသာ Safe Update လုပ်သည်။
  */
 const OpsStorage = {
@@ -36,18 +38,34 @@ const OpsStorage = {
   },
 
   _isHalfAllocatedItem(desc) {
-    return /\(\s*(?:[^)]*,\s*)?50%(?:\s*,[^)]*)?\)/i.test(String(desc || ''));
+    return /\(\s*(?:[^)]*,\s*)?50\%(?:\s*,[^)]*)?\)/i.test(String(desc || ''));
   },
 
   _cleanDesc(desc) {
     return String(desc || '')
       .replace(/,\s*50%\s*,\s*MMK eq\.\s*\)/i, ')')
-      .replace(/\(\s*50%\s*,\s*MMK eq\.\s*\)/i, '')
+      .replace(/\(\s*50\%\s*,\s*MMK eq\.\s*\)/i, '')
       .replace(/\(\s*MMK eq\.\s*\)/i, '')
       .replace(/,\s*50%\s*\)/i, ')')
-      .replace(/\(\s*50%\s*\)/i, '')
+      .replace(/\(\s*50\%\s*\)/i, '')
       .replace(/\s{2,}/g, ' ')
       .trim();
+  },
+
+  _ensureEntries(item, monthKey) {
+    if (!Array.isArray(item.entries)) {
+      item.entries = [];
+      const existingAct = Number(item.act || 0);
+      if (existingAct !== 0) {
+        item.entries.push({
+          id: `init-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+          date: `${monthKey || '2027-01'}-01`,
+          amount: existingAct,
+          note: 'Existing balance'
+        });
+      }
+    }
+    return item.entries;
   },
 
   _extractItemsForMonth(monthKey, defaultFx = 160) {
@@ -87,7 +105,6 @@ const OpsStorage = {
               bu = 'SUP';
             }
           } else {
-            // တခြား eq. items များကို Cash Budget တွင် နှစ်ခါမပေါင်းအောင် ဖယ်ထုတ်မည်
             return;
           }
         }
@@ -102,6 +119,14 @@ const OpsStorage = {
             existing.est += est;
             existing.act += act;
             existing.sourceIds.push(row.id);
+            if (existing.act !== 0) {
+              existing.entries = [{
+                id: `init-${existing.id}`,
+                date: `${monthKey}-01`,
+                amount: existing.act,
+                note: 'Synced from Part 1'
+              }];
+            }
           } else {
             const mergedItem = {
               id: `merged-${ccy}-${code}-${mergedMap.size}`,
@@ -115,6 +140,12 @@ const OpsStorage = {
               ccy,
               est,
               act,
+              entries: act !== 0 ? [{
+                id: `init-m-${mergedMap.size}`,
+                date: `${monthKey}-01`,
+                amount: act,
+                note: 'Synced from Part 1'
+              }] : [],
               fxRate: null,
               note: convertedFromMmkEq ? `Auto-from Part 1 (÷${fx}, 100%)` : 'Combined 100% (CS+BPO)'
             };
@@ -137,6 +168,12 @@ const OpsStorage = {
           ccy,
           est,
           act,
+          entries: act !== 0 ? [{
+            id: `init-${row.id || idx}`,
+            date: `${monthKey}-01`,
+            amount: act,
+            note: 'Synced from Part 1'
+          }] : [],
           fxRate: null,
           note: convertedFromMmkEq ? `Auto-from Part 1 (÷${fx})` : (row.note || '')
         });
@@ -160,6 +197,7 @@ const OpsStorage = {
           ccy: row.ccy === 'THB' ? 'THB' : 'MMK',
           est: monthlyAmt,
           act: monthlyAmt,
+          entries: [],
           fxRate: null,
           note: row.comp || ''
         });
@@ -198,6 +236,9 @@ const OpsStorage = {
         items: this._extractItemsForMonth(monthKey, defaultFx)
       };
       this._saveAll();
+    } else {
+      // Existing items များတွင် entries array မပါသေးပါက အလိုအလျောက် ဖြည့်ပေးမည်
+      existing.items.forEach(item => this._ensureEntries(item, monthKey));
     }
     return all.months[monthKey];
   },
@@ -217,6 +258,38 @@ const OpsStorage = {
     }
   },
 
+  addEntry(monthKey, itemId, entry) {
+    const m = this.getMonthData(monthKey);
+    const target = m.items.find(i => String(i.id) === String(itemId));
+    if (!target) return null;
+
+    this._ensureEntries(target, monthKey);
+    const amount = Number(entry.amount || 0);
+    if (!amount || isNaN(amount)) return target;
+
+    target.entries.push({
+      id: `ent-${Date.now()}-${Math.floor(Math.random() * 10000)}`,
+      date: entry.date || `${monthKey}-01`,
+      amount,
+      note: String(entry.note || '').trim()
+    });
+    target.act = target.entries.reduce((sum, e) => sum + Number(e.amount || 0), 0);
+    this._saveAll();
+    return target;
+  },
+
+  deleteEntry(monthKey, itemId, entryId) {
+    const m = this.getMonthData(monthKey);
+    const target = m.items.find(i => String(i.id) === String(itemId));
+    if (!target) return null;
+
+    this._ensureEntries(target, monthKey);
+    target.entries = target.entries.filter(e => String(e.id) !== String(entryId));
+    target.act = target.entries.reduce((sum, e) => sum + Number(e.amount || 0), 0);
+    this._saveAll();
+    return target;
+  },
+
   addItem(monthKey, item) {
     const m = this.getMonthData(monthKey);
     m.items.push({
@@ -231,6 +304,7 @@ const OpsStorage = {
       ccy: item.ccy === 'THB' ? 'THB' : 'MMK',
       est: Number(item.est || 0),
       act: Number(item.act || 0),
+      entries: [],
       fxRate: item.fxRate ? Number(item.fxRate) : null,
       note: item.note || ''
     });
