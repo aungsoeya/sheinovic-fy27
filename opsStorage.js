@@ -1,14 +1,16 @@
 /**
  * opsStorage.js — Part 2 Cash Budget Storage (Synced with Part 1 StorageModule.loadData)
+ * v6:
  * 1) MMK (Myanmar) items: (50%) CS + BPO နှစ်ကြောင်းကို SUP (100%) တစ်ကြောင်းတည်း ပေါင်းပြသည်။
- * 2) Thailand (MMK eq.) items: Default FX (160) ဖြင့် ÷ 160 ပြန်စားပြီး THB အဖြစ်
- *    7. TH Supporting / 2. TH Master တွင် အလိုအလျောက် ပြသပေးသည်။
+ * 2) Thailand (MMK eq.) items: Default FX (160) ဖြင့် ÷ 160 ပြန်စားပြီး ccy: 'THB' အဖြစ် ပြောင်းသည်။
+ *    - (50%) ပါသော Thai Supporting items များကို bu: 'SUP' အဖြစ် သီးသန့်ခွဲထုတ်ပြီး
+ *      7. TH Supporting နှင့် 2. TH Master တွင် အလိုအလျောက် ပြသပေးသည်။
  * 3) Save & Sync Actuals နှိပ်လျှင် THB items များကို × fxRate ပြန်မြှောက်ပြီး၊
  *    merged items များကို 50/50 ပြန်ခွဲကာ Part 1 actuals[mIdx] တစ်ခုတည်းကိုသာ Safe Update လုပ်သည်။
  */
 const OpsStorage = {
   _cache: null,
-  KEY: 'snv_fy27_monthly_ops_v5',
+  KEY: 'snv_fy27_monthly_ops_v6',
 
   _monthIndex(monthKey) {
     const parts = String(monthKey || '2027-01').split('-');
@@ -34,7 +36,7 @@ const OpsStorage = {
   },
 
   _isHalfAllocatedItem(desc) {
-    return /\(\s*(?:[^)]*,\s*)?50%\s*\)/i.test(String(desc || ''));
+    return /\(\s*(?:[^)]*,\s*)?50%(?:\s*,[^)]*)?\)/i.test(String(desc || ''));
   },
 
   _cleanDesc(desc) {
@@ -66,6 +68,7 @@ const OpsStorage = {
         const rawDesc = String(row.desc || row.name || '').trim();
         const cat = String(row.category || '').toLowerCase();
         const isRev = cat.includes('rev') || /^r-?/i.test(code);
+        const isHalf = this._isHalfAllocatedItem(rawDesc);
 
         let ccy = row.ccy === 'THB' ? 'THB' : 'MMK';
         let bu = String(row.bu_id || row.bu || 'SUP').toUpperCase();
@@ -80,7 +83,7 @@ const OpsStorage = {
             act = Math.round(act / fx);
             ccy = 'THB';
             convertedFromMmkEq = true;
-            if (this._isHalfAllocatedItem(rawDesc)) {
+            if (isHalf) {
               bu = 'SUP';
             }
           } else {
@@ -89,8 +92,8 @@ const OpsStorage = {
           }
         }
 
-        // 50% Supporting item (MMK ရော TH eq. ပါ) ကို 100% တစ်ကြောင်းတည်း ပေါင်းမည်
-        if (this._isHalfAllocatedItem(rawDesc) && !isRev) {
+        // 50% Supporting item (MMK ရော TH eq. ပါ) ကို SUP (100%) တစ်ကြောင်းတည်း ပေါင်းမည်
+        if (isHalf && !isRev) {
           const cleanDesc = this._cleanDesc(rawDesc);
           const key = `${ccy}|${code}|${cleanDesc.toLowerCase()}`;
 
@@ -246,7 +249,6 @@ const OpsStorage = {
         if (item.source !== 'budget') return;
         const ids = Array.isArray(item.sourceIds) && item.sourceIds.length ? item.sourceIds : [item.id];
         const fx = Number(item.fxRate || defaultFx);
-        // Part 1 တွင် MMK eq. အဖြစ် သိမ်းထားသော item ဖြစ်ပါက × fx ပြန်မြှောက်၍ Sync လုပ်မည်
         const syncTotal = item.convertedFromMmkEq
           ? Math.round(Number(item.act || 0) * fx)
           : Number(item.act || 0);
@@ -257,7 +259,6 @@ const OpsStorage = {
             target.actuals[mIdx] = syncTotal;
           }
         } else {
-          // Merged 100% -> 50/50 ပြန်ခွဲ၍ ပို့မည်
           const baseShare = Math.floor(syncTotal / ids.length);
           const remainder = syncTotal - baseShare * ids.length;
           ids.forEach((srcId, i) => {
