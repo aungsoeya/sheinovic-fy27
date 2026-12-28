@@ -1,6 +1,6 @@
 /**
  * opsViews.js — Part 2: Monthly Ops & Budget Master (Exact Excel Hierarchy UI)
- * 9. HR Cost Summary ကို BU + Currency အလိုက် ခွဲခြားပြီး Subtotal ပြသပေးသည်။
+ * 9. HR Cost Summary: BU filter buttons (All / BPO / CS / etc.) + Native Currency only (No FX / No MMK eq.)
  */
 const OpsViews = {
   fmt(n) {
@@ -98,7 +98,7 @@ const OpsViews = {
         ` : ''}
 
         ${activeTab.type === 'hr'
-          ? this.renderHrSummaryTable(items, defaultFx)
+          ? this.renderHrSummaryTable(items, state)
           : this.renderHierarchyTable(revItems, expItems, activeTab, role, defaultFx, monthLabel)}
       </div>
     `;
@@ -291,7 +291,7 @@ const OpsViews = {
     `;
   },
 
-  renderHrSummaryTable(items, defaultFx) {
+  renderHrSummaryTable(items, state = {}) {
     const hrItems = items.filter(i => i.source === 'hr');
     if (!hrItems.length) {
       return `
@@ -300,9 +300,21 @@ const OpsViews = {
         </div>`;
     }
 
-    // Group by BU + Currency
+    // Available BUs for filter buttons
+    const buSet = new Set();
+    hrItems.forEach(i => buSet.add((i.bu || 'SUP').toUpperCase()));
+    const buList = ['ALL', ...Array.from(buSet).sort()];
+    const activeBu = (state.hrBuFilter || 'ALL').toUpperCase();
+
+    const filtered = activeBu === 'ALL'
+      ? hrItems
+      : hrItems.filter(i => (i.bu || 'SUP').toUpperCase() === activeBu);
+
+    // Group by BU + Currency (Native currency only — no FX / no MMK eq.)
     const groups = new Map();
-    hrItems.forEach(i => {
+    const currencyTotals = { MMK: 0, THB: 0 };
+
+    filtered.forEach(i => {
       const bu = (i.bu || 'SUP').toUpperCase();
       const ccy = i.ccy === 'THB' ? 'THB' : 'MMK';
       const key = `${bu}|${ccy}`;
@@ -310,71 +322,76 @@ const OpsViews = {
       groups.get(key).rows.push(i);
     });
 
-    let grandTotalMmkEq = 0;
     let sectionsHtml = '';
 
     groups.forEach(({ bu, ccy, rows }) => {
       let subNative = 0;
-      let subMmkEq = 0;
 
       const bodyRows = rows.map(i => {
-        const fx = ccy === 'THB' ? Number(i.fxRate || defaultFx) : 1;
         const amt = Number(i.act || i.est || 0);
-        const mmkEq = ccy === 'THB' ? amt * fx : amt;
         subNative += amt;
-        subMmkEq += mmkEq;
-        grandTotalMmkEq += mmkEq;
+        currencyTotals[ccy] = (currencyTotals[ccy] || 0) + amt;
 
         return `
           <tr>
-            <td style="border:1px solid #cbd5e1;padding:6px 8px;">${i.code}</td>
+            <td style="border:1px solid #cbd5e1;padding:6px 8px;color:#475569;">${i.code}</td>
             <td style="border:1px solid #cbd5e1;padding:6px 8px;">${i.desc}</td>
             <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:center;">${bu}</td>
-            <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">${this.fmt(amt)} ${ccy}</td>
-            <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">${ccy === 'THB' ? fx : '—'}</td>
-            <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;font-weight:600;">${this.fmt(mmkEq)} MMK</td>
+            <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:center;">${ccy}</td>
+            <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;font-weight:600;">${this.fmt(amt)} ${ccy}</td>
           </tr>
         `;
       }).join('');
 
       sectionsHtml += `
         <tr style="background:#f1f5f9;font-weight:700;">
-          <td colspan="6" style="border:1px solid #cbd5e1;padding:7px 10px;color:#0f172a;">
-            BU: ${bu} — Currency: ${ccy} (${rows.length} items)
+          <td colspan="5" style="border:1px solid #cbd5e1;padding:7px 10px;color:#0f172a;">
+            ${bu} — ${ccy} (${rows.length} items)
           </td>
         </tr>
         ${bodyRows}
         <tr style="background:#e2efda;font-weight:700;">
-          <td colspan="3" style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">Subtotal (${bu} - ${ccy})</td>
+          <td colspan="4" style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">Subtotal (${bu} - ${ccy})</td>
           <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">${this.fmt(subNative)} ${ccy}</td>
-          <td style="border:1px solid #cbd5e1;"></td>
-          <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">${this.fmt(subMmkEq)} MMK</td>
         </tr>
       `;
     });
 
+    const summaryTotalsHtml = Object.entries(currencyTotals)
+      .filter(([, val]) => val > 0)
+      .map(([ccy, val]) => `
+        <tr style="background:#ddebf7;font-weight:800;font-size:13px;">
+          <td colspan="4" style="border:1px solid #94a3b8;padding:8px;text-align:right;">Total (${activeBu === 'ALL' ? 'All BUs' : activeBu} — ${ccy})</td>
+          <td style="border:1px solid #94a3b8;padding:8px;text-align:right;">${this.fmt(val)} ${ccy}</td>
+        </tr>
+      `).join('');
+
     return `
       <div style="background:#fff;border:1px solid #cbd5e1;border-radius:10px;overflow-x:auto;">
-        <div style="padding:10px 14px;border-bottom:1px solid #cbd5e1;font-weight:700;">
-          9. HR Cost Summary (Grouped by BU & Currency — Admin Only)
+        <div style="padding:10px 14px;border-bottom:1px solid #cbd5e1;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
+          <strong style="font-size:14px;">9. HR Cost Summary (Native Currency Only — ${activeBu === 'ALL' ? 'All BUs' : activeBu})</strong>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;">
+            ${buList.map(bu => `
+              <button type="button" class="ops-hr-bu-btn" data-bu="${bu}"
+                style="padding:4px 10px;border-radius:6px;border:1px solid ${bu === activeBu ? '#0284c7' : '#cbd5e1'};background:${bu === activeBu ? '#e0f2fe' : '#fff'};color:${bu === activeBu ? '#0369a1' : '#334155'};font-size:12px;font-weight:600;cursor:pointer;">
+                ${bu === 'ALL' ? 'All' : bu}
+              </button>
+            `).join('')}
+          </div>
         </div>
         <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
           <thead>
             <tr style="background:#ddebf7;">
-              <th style="border:1px solid #cbd5e1;padding:7px 8px;">Code</th>
+              <th style="border:1px solid #cbd5e1;padding:7px 8px;width:90px;">Code</th>
               <th style="border:1px solid #cbd5e1;padding:7px 8px;text-align:left;">Employee / Item</th>
-              <th style="border:1px solid #cbd5e1;padding:7px 8px;">BU</th>
-              <th style="border:1px solid #cbd5e1;padding:7px 8px;text-align:right;">Amount (Native)</th>
-              <th style="border:1px solid #cbd5e1;padding:7px 8px;text-align:right;">FX Rate</th>
-              <th style="border:1px solid #cbd5e1;padding:7px 8px;text-align:right;">MMK Equivalent</th>
+              <th style="border:1px solid #cbd5e1;padding:7px 8px;width:90px;">BU</th>
+              <th style="border:1px solid #cbd5e1;padding:7px 8px;width:80px;">CCY</th>
+              <th style="border:1px solid #cbd5e1;padding:7px 8px;width:160px;text-align:right;">Amount (Native)</th>
             </tr>
           </thead>
           <tbody>
             ${sectionsHtml}
-            <tr style="background:#ddebf7;font-weight:800;font-size:13px;">
-              <td colspan="5" style="border:1px solid #94a3b8;padding:8px;text-align:right;">Combined HR Cost (All BUs, MMK Eq.)</td>
-              <td style="border:1px solid #94a3b8;padding:8px;text-align:right;">${this.fmt(grandTotalMmkEq)} MMK</td>
-            </tr>
+            ${summaryTotalsHtml}
           </tbody>
         </table>
       </div>
@@ -401,6 +418,13 @@ const OpsViews = {
     container.querySelectorAll('.ops-tab-btn').forEach(btn => {
       btn.onclick = () => {
         state.opsTab = btn.dataset.tab;
+        self.renderMonthlyMaster(container, state);
+      };
+    });
+
+    container.querySelectorAll('.ops-hr-bu-btn').forEach(btn => {
+      btn.onclick = () => {
+        state.hrBuFilter = btn.dataset.bu;
         self.renderMonthlyMaster(container, state);
       };
     });
