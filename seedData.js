@@ -205,4 +205,8 @@ const SeedDataModule = {
         { id:'hr54', bu_id:'HOLD', name:'Myat Hay Mar Kyaw', code:'E-2.1.1', comp:'Basic salary', ccy:'THB', monthly:[43000,0,0,0,0,0,0,0,0,0,0,0] },
         { id:'hr55', bu_id:'HOLD', name:'Myat Hay Mar Kyaw', code:'E-2.1.3', comp:'Accommodation', ccy:'THB', monthly:[9000,0,0,0,0,0,0,0,0,0,0,0] },
         { id:'hr56', bu_id:'HOLD', name:'Nang Ei Su Su Phyoe', code:'E-2.1.1', comp:'Basic salary', ccy:'MMK', monthly:fill12(910000) },
-        { id:'hr65', bu_id:'HOLD', name:'Myat Hay Mar Kyaw', code:'E-2.1.1', comp:'Basic salary', ccy:'MMK', monthly:[0
+        { id:'hr65', bu_id:'HOLD', name:'Myat Hay Mar Kyaw', code:'E-2.1.1', comp:'Basic salary', ccy:'MMK', monthly:[0,6000000,6000000,6000000,6000000,6000000,6000000,6000000,6000000,6000000,6000000,6000000] }
+      ]
+    };
+  }
+};
