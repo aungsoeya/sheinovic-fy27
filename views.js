@@ -1233,7 +1233,7 @@ const ViewsModule = {
 
     let body = '';
     buList.forEach(buCode => {
-      const buRows = state.hrRows.filter(r => r.bu_id === buCode && (ui.hrCCY === 'ALL' || r.ccy === ui.hrCCY));
+      const buRows = state.hrRows.filter(r => r.bu_id === buCode && r.name !== 'Unallocated' && (ui.hrCCY === 'ALL' || r.ccy === ui.hrCCY));
       if (!buRows.length) return;
       const emps = buildEmpMap(buRows);
 
