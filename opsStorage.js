@@ -1,14 +1,15 @@
 /**
- * opsStorage.js — Part 2 Storage synced directly with Part 1 (StorageModule.loadData)
- * budgetItems (108) နှင့် hrRows (57) ကို လအလိုက် တိုက်ရိုက်ဆွဲယူပြီး
- * Save & Sync လုပ်လျှင် Part 1 ရဲ့ actuals[monthIndex] ကိုသာ Safe Update လုပ်သည်။
+ * opsStorage.js — Part 2 Cash Budget Storage (Synced with Part 1 StorageModule.loadData)
+ * 1) (MMK eq.) / (THB eq.) items များကို Part 2 Cash Budget မှ ဖယ်ထုတ်သည်။
+ * 2) (50%) CS + BPO Supporting နှစ်ကြောင်းကို SUP (100%) တစ်ကြောင်းတည်းအဖြစ် ပေါင်းပြသည်။
+ * 3) Save & Sync Actuals နှိပ်လျှင် 100% Actual ကို Part 1 ၏ မူလ CS/BPO 50% နှစ်ကြောင်းဆီ
+ *    အလိုအလျောက် ပြန်ခွဲပြီး actuals[mIdx] တစ်ခုတည်းကိုသာ Safe Update လုပ်သည်။
  */
 const OpsStorage = {
   _cache: null,
-  KEY: 'snv_fy27_monthly_ops_v3',
+  KEY: 'snv_fy27_monthly_ops_v4',
 
   _monthIndex(monthKey) {
-    // '2027-01' -> 0 ... '2027-12' -> 11
     const parts = String(monthKey || '2027-01').split('-');
     const m = parseInt(parts[1], 10);
     if (isNaN(m) || m < 1 || m > 12) return 0;
@@ -22,6 +23,22 @@ const OpsStorage = {
     return null;
   },
 
+  _isEquivalentItem(desc) {
+    return /eq\.|equivalent/i.test(String(desc || ''));
+  },
+
+  _isHalfAllocatedItem(desc) {
+    return /\(\s*(?:[^)]*,\s*)?50%\s*\)/i.test(String(desc || ''));
+  },
+
+  _cleanHalfDesc(desc) {
+    return String(desc || '')
+      .replace(/,\s*50%\s*\)/i, ')')
+      .replace(/\(\s*50%\s*\)/i, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+  },
+
   _extractItemsForMonth(monthKey) {
     const p1 = this._loadPart1();
     const mIdx = this._monthIndex(monthKey);
@@ -29,24 +46,65 @@ const OpsStorage = {
 
     if (!p1) return out;
 
-    // 1) budgetItems (108 items)
+    // 1) budgetItems (108 items) -> Filter out eq. & merge 50% pairs
     if (Array.isArray(p1.budgetItems)) {
+      const mergedMap = new Map();
+
       p1.budgetItems.forEach((row, idx) => {
         if (!row) return;
-        const code = String(row.code || '');
+        const code = String(row.code || '').trim();
+        const desc = String(row.desc || row.name || '').trim();
+
+        // Cash Budget: eq. items များကို ဖယ်ထုတ်မည်
+        if (this._isEquivalentItem(desc)) return;
+
         const cat = String(row.category || '').toLowerCase();
         const isRev = cat.includes('rev') || /^r-?/i.test(code);
+        const ccy = row.ccy === 'THB' ? 'THB' : 'MMK';
         const est = Array.isArray(row.targets) ? Number(row.targets[mIdx] || 0) : 0;
         const act = Array.isArray(row.actuals) ? Number(row.actuals[mIdx] || 0) : 0;
 
+        // 50% Supporting item ဖြစ်ပါက code + cleaned desc + ccy တူလျှင် SUP (100%) အဖြစ် ပေါင်းမည်
+        if (this._isHalfAllocatedItem(desc) && !isRev) {
+          const cleanDesc = this._cleanHalfDesc(desc);
+          const key = `${ccy}|${code}|${cleanDesc.toLowerCase()}`;
+
+          if (mergedMap.has(key)) {
+            const existing = mergedMap.get(key);
+            existing.est += est;
+            existing.act += act;
+            existing.sourceIds.push(row.id);
+          } else {
+            const mergedItem = {
+              id: `merged-${ccy}-${code}-${mergedMap.size}`,
+              source: 'budget',
+              sourceIds: [row.id],
+              code,
+              kind: 'exp',
+              desc: cleanDesc,
+              bu: 'SUP',
+              ccy,
+              est,
+              act,
+              fxRate: null,
+              note: 'Combined 100% (CS+BPO)'
+            };
+            mergedMap.set(key, mergedItem);
+            out.push(mergedItem);
+          }
+          return;
+        }
+
+        // Regular item
         out.push({
           id: row.id || `bi-${idx}`,
           source: 'budget',
+          sourceIds: [row.id],
           code,
           kind: isRev ? 'rev' : 'exp',
-          desc: row.desc || row.name || '',
+          desc,
           bu: String(row.bu_id || row.bu || 'SUP').toUpperCase(),
-          ccy: row.ccy === 'THB' ? 'THB' : 'MMK',
+          ccy,
           est,
           act,
           fxRate: null,
@@ -55,7 +113,7 @@ const OpsStorage = {
       });
     }
 
-    // 2) hrRows (57 items) — HR Cost Summary tab အတွက်
+    // 2) hrRows (57 items) — HR Cost Summary tab (Admin Only) အတွက် သီးသန့်
     if (Array.isArray(p1.hrRows)) {
       p1.hrRows.forEach((row, idx) => {
         if (!row) return;
@@ -63,6 +121,7 @@ const OpsStorage = {
         out.push({
           id: row.id || `hr-${idx}`,
           source: 'hr',
+          sourceIds: [row.id],
           code: String(row.code || 'E-2.1.1'),
           kind: 'exp',
           desc: row.name ? `${row.name}${row.comp ? ' — ' + row.comp : ''}` : (row.comp || 'HR Cost'),
@@ -101,8 +160,7 @@ const OpsStorage = {
     const all = this._loadAll();
     const existing = all.months[monthKey];
 
-    // မရှိသေးလျှင် သို့မဟုတ် item အရေအတွက် နည်းနေလျှင် Part 1 မှ အပြည့်ပြန်ဆွဲမည်
-    if (!existing || !Array.isArray(existing.items) || existing.items.length < 15) {
+    if (!existing || !Array.isArray(existing.items) || existing.items.length < 10) {
       all.months[monthKey] = {
         defaultFx: (window.OPS_CONFIG && window.OPS_CONFIG.DEFAULT_EST_FX) || 160,
         items: this._extractItemsForMonth(monthKey)
@@ -132,6 +190,7 @@ const OpsStorage = {
     m.items.push({
       id: item.id || `custom-${Date.now()}`,
       source: 'custom',
+      sourceIds: [],
       code: item.code || 'E-2.3.99',
       kind: item.kind === 'rev' ? 'rev' : 'exp',
       desc: item.desc || 'New Budget Item',
@@ -154,11 +213,27 @@ const OpsStorage = {
     if (p1 && Array.isArray(p1.budgetItems) && typeof StorageModule.saveData === 'function') {
       m.items.forEach(item => {
         if (item.source !== 'budget') return;
-        const target = p1.budgetItems.find(b => String(b.id) === String(item.id));
-        if (target && Array.isArray(target.actuals)) {
-          target.actuals[mIdx] = Number(item.act || 0);
+        const ids = Array.isArray(item.sourceIds) && item.sourceIds.length ? item.sourceIds : [item.id];
+        const totalAct = Number(item.act || 0);
+
+        if (ids.length === 1) {
+          const target = p1.budgetItems.find(b => String(b.id) === String(ids[0]));
+          if (target && Array.isArray(target.actuals)) {
+            target.actuals[mIdx] = totalAct;
+          }
+        } else {
+          // Merged 100% -> 50/50 (သို့မဟုတ် ids.length အလိုက်) အလိုအလျောက် ပြန်ခွဲပို့မည်
+          const baseShare = Math.floor(totalAct / ids.length);
+          const remainder = totalAct - baseShare * ids.length;
+          ids.forEach((srcId, i) => {
+            const target = p1.budgetItems.find(b => String(b.id) === String(srcId));
+            if (target && Array.isArray(target.actuals)) {
+              target.actuals[mIdx] = baseShare + (i === 0 ? remainder : 0);
+            }
+          });
         }
       });
+
       // Part 1 targets များကို မထိခိုက်ဘဲ actuals သာ သိမ်းဆည်းမည်
       StorageModule.saveData(p1);
     }
