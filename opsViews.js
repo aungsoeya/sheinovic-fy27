@@ -1,272 +1,427 @@
-/* =====================================================================
- * OPS VIEWS MODULE (js/opsViews.js)
- * Renders Part 2: Monthly Budget Master (9 Tabs, Per-Item FX, Warning)
- * ===================================================================== */
-const OpsViewsModule = {
-  render(root, state, ui, rerender, saveAndToast) {
-    if (!ui.opsState) {
-      ui.opsState = OpsStorageModule.load(state);
-    }
-    const ops = ui.opsState;
-    const calMonthIdx = OpsConfigModule.getCalendarMonthIdx();
-    const activeMonthIdx = typeof ui.opsMonth === 'number' ? ui.opsMonth : calMonthIdx;
-    const roleKey = ui.opsRole || 'admin';
-    const role = OpsConfigModule.ROLES[roleKey] || OpsConfigModule.ROLES.admin;
-    const allowedTabs = OpsConfigModule.TABS.filter(t => t.roles.includes(roleKey));
-    let activeTab = ui.opsSheet || allowedTabs[0].id;
-    if (!allowedTabs.find(t => t.id === activeTab)) {
-      activeTab = allowedTabs[0].id;
-      ui.opsSheet = activeTab;
-    }
+/**
+ * opsViews.js — Part 2: Monthly Ops & Budget Master (Exact Excel Hierarchy UI)
+ */
+const OpsViews = {
+  fmt(n) {
+    if (n === null || n === undefined || isNaN(n)) return '0';
+    return Math.round(Number(n)).toLocaleString('en-US');
+  },
 
-    const estFx = Number(state?.settings?.estimateFx) || OpsConfigModule.ESTIMATE_FX;
-    const defActFx = Number(ops.defaultActualFx?.[activeMonthIdx]) || estFx;
-    const isNonCurrent = activeMonthIdx !== calMonthIdx;
-    const hrBuFilter = ui.opsHrBu || 'ALL';
+  getCurrentCalendarMonthKey() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    return `${y}-${m}`;
+  },
 
-    const fmt = (n) => Math.round(n || 0).toLocaleString();
-    const getRowFx = (r) => (r.customFx && r.customFx[activeMonthIdx]) ? Number(r.customFx[activeMonthIdx]) : defActFx;
-    const toEqEst = (r) => r.ccy === 'THB' ? (Number(r.est[activeMonthIdx]) || 0) * estFx : (Number(r.est[activeMonthIdx]) || 0);
-    const toEqAct = (r) => r.ccy === 'THB' ? (Number(r.act[activeMonthIdx]) || 0) * getRowFx(r) : (Number(r.act[activeMonthIdx]) || 0);
+  isCurrentMonth(monthKey) {
+    return monthKey === this.getCurrentCalendarMonthKey();
+  },
 
-    // Filter rows for active tab & user permissions
-    const getTabLines = () => {
-      let list = ops.lines.map((r, i) => ({ ...r, _idx: i }));
-      if (activeTab === 'mm_master') list = list.filter(r => r.ccy === 'MMK');
-      else if (activeTab === 'th_master') list = list.filter(r => r.ccy === 'THB');
-      else if (activeTab === 'cs') list = list.filter(r => r.bu === 'CS');
-      else if (activeTab === 'bpo') list = list.filter(r => r.bu === 'BPO');
-      else if (activeTab === 'kibo') list = list.filter(r => r.bu === 'KIBO');
-      else if (activeTab === 'mm_sup') list = list.filter(r => r.bu === 'MM SUP');
-      else if (activeTab === 'th_sup') list = list.filter(r => r.bu === 'TH SUP');
-      else if (activeTab === 'hold_cj') list = list.filter(r => r.bu === 'HOLD' || r.bu === 'CJ');
-      if (!role.showRev) list = list.filter(r => r.cat !== 'Revenue');
-      return list;
-    };
+  renderMonthlyMaster(container, state) {
+    if (!container) return;
+    const roleKey = state.opsRole || 'super_admin';
+    const role = OPS_CONFIG.ROLES[roleKey] || OPS_CONFIG.ROLES.super_admin;
+    const monthKey = state.opsMonth || '2027-01';
+    const isCurrent = this.isCurrentMonth(monthKey);
+    const activeTabId = state.opsTab || (role.tabs === 'all' ? 'mm_master' : role.tabs[0]);
+    const activeTab = OPS_CONFIG.TABS.find(t => t.id === activeTabId) || OPS_CONFIG.TABS[0];
 
-    const tabObj = OpsConfigModule.TABS.find(t => t.id === activeTab);
-    const rows = activeTab === 'hr' ? [] : getTabLines();
-    const revEstEq = rows.filter(r => r.cat === 'Revenue').reduce((s, r) => s + toEqEst(r), 0);
-    const revActEq = rows.filter(r => r.cat === 'Revenue').reduce((s, r) => s + toEqAct(r), 0);
-    const expEstEq = rows.filter(r => r.cat === 'Expense').reduce((s, r) => s + toEqEst(r), 0);
-    const expActEq = rows.filter(r => r.cat === 'Expense').reduce((s, r) => s + toEqAct(r), 0);
+    const monthData = (window.OpsStorage && OpsStorage.getMonthData)
+      ? OpsStorage.getMonthData(monthKey)
+      : { defaultFx: OPS_CONFIG.DEFAULT_EST_FX, items: [] };
 
-    // Build HR Summary table (Individual Employee Salaries from Part 1 hrRows)
-    const buildHrHtml = () => {
-      const hrRows = (state.hrRows || []).filter(r => r.name !== 'Unallocated' && (hrBuFilter === 'ALL' || r.bu_id === hrBuFilter));
-      const map = {};
-      hrRows.forEach(r => {
-        const key = `${r.bu_id}|${r.name}|${r.ccy}`;
-        if (!map[key]) map[key] = { bu: r.bu_id, name: r.name, ccy: r.ccy, sal: 0, acc: 0, oth: 0 };
-        const v = Number(r.monthly?.[activeMonthIdx]) || 0;
-        if (/basic salary|director|freelance/i.test(r.comp)) map[key].sal += v;
-        else if (/accommodation/i.test(r.comp)) map[key].acc += v;
-        else map[key].oth += v;
-      });
-      const list = Object.values(map).filter(e => (e.sal + e.acc + e.oth) > 0);
-      return `
-        <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div class="font-bold text-[#0f172a]">👥 Individual HR Cost Summary — ${OpsConfigModule.MONTHS[activeMonthIdx]} 2027</div>
-          <div class="flex flex-wrap gap-1">
-            ${['ALL','BPO','CS','KIBO','SUP','CJ','HOLD'].map(b => `
-              <button class="ops-hr-bu px-2 py-0.5 rounded border text-[11px] font-bold ${hrBuFilter === b ? 'bg-[#1e3a8a] text-white border-[#1e3a8a]' : 'bg-white text-slate-600 border-slate-300'}" data-bu="${b}">${b}</button>
-            `).join('')}
-          </div>
-        </div>
-        <div class="overflow-x-auto max-h-[65vh]">
-          <table class="w-full text-xs border-collapse">
-            <thead class="bg-[#ddebf7] text-[#0f172a] font-bold">
-              <tr>
-                <th class="px-3 py-2 border border-slate-300 text-center">BU</th>
-                <th class="px-3 py-2 border border-slate-300 text-left">Employee Name</th>
-                <th class="px-2.5 py-2 border border-slate-300 text-center">CCY</th>
-                <th class="px-3 py-2 border border-slate-300 text-right">Salary / Dir</th>
-                <th class="px-3 py-2 border border-slate-300 text-right">Accommodation</th>
-                <th class="px-3 py-2 border border-slate-300 text-right">SSF / Other</th>
-                <th class="px-3 py-2 border border-slate-300 text-right bg-emerald-100">Total</th>
-                <th class="px-3 py-2 border border-slate-300 text-right bg-slate-200">MMK Eq. (@${defActFx})</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${list.map(e => {
-                const tot = e.sal + e.acc + e.oth;
-                return `<tr class="hover:bg-slate-50 bg-white">
-                  <td class="px-3 py-1.5 border border-slate-300 text-center font-bold">${e.bu}</td>
-                  <td class="px-3 py-1.5 border border-slate-300 font-semibold">${e.name}</td>
-                  <td class="px-2.5 py-1.5 border border-slate-300 text-center font-mono text-slate-500">${e.ccy}</td>
-                  <td class="px-3 py-1.5 border border-slate-300 text-right tabular-nums">${fmt(e.sal)}</td>
-                  <td class="px-3 py-1.5 border border-slate-300 text-right tabular-nums">${fmt(e.acc)}</td>
-                  <td class="px-3 py-1.5 border border-slate-300 text-right tabular-nums">${fmt(e.oth)}</td>
-                  <td class="px-3 py-1.5 border border-slate-300 text-right tabular-nums font-bold bg-emerald-50/50">${fmt(tot)}</td>
-                  <td class="px-3 py-1.5 border border-slate-300 text-right tabular-nums font-semibold bg-slate-50">${fmt(e.ccy === 'THB' ? tot * defActFx : tot)}</td>
-                </tr>`;
-              }).join('')}
-            </tbody>
-          </table>
-        </div>`;
-    };
+    const defaultFx = Number(monthData.defaultFx || OPS_CONFIG.DEFAULT_EST_FX);
+    const items = Array.isArray(monthData.items) ? monthData.items : [];
 
-    const buildBudgetTableHtml = () => {
-      const revs = rows.filter(r => r.cat === 'Revenue');
-      const exps = rows.filter(r => r.cat === 'Expense');
-      const makeRow = (r) => {
-        const estV = Number(r.est[activeMonthIdx]) || 0;
-        const actV = Number(r.act[activeMonthIdx]) || 0;
-        const diff = estV - actV;
-        const badge = r.isNew ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[10px] font-bold">NEW</span>` : '';
-        const fxCell = r.ccy === 'THB'
-          ? `<input type="number" class="ops-fx-inp w-16 text-center rounded border border-blue-300 bg-blue-50 text-blue-900 font-bold px-1 py-0.5" data-idx="${r._idx}" placeholder="${defActFx}" value="${r.customFx?.[activeMonthIdx] ?? ''}" />`
-          : `<span class="text-slate-400">—</span>`;
-        return `<tr class="hover:bg-slate-50 bg-white">
-          <td class="px-2.5 py-1.5 border border-slate-300 font-mono font-bold whitespace-nowrap">${r.code}</td>
-          <td class="px-3 py-1.5 border border-slate-300 whitespace-nowrap">${r.desc}${badge}</td>
-          <td class="px-2.5 py-1.5 border border-slate-300 text-center font-semibold text-slate-600">${r.bu}</td>
-          <td class="px-2 py-1.5 border border-slate-300 text-center font-mono text-slate-500">${r.ccy}</td>
-          <td class="px-2 py-1 border border-slate-300 text-right"><input type="number" class="ops-est-inp w-28 text-right rounded border border-dashed border-slate-400 bg-slate-50 px-1.5 py-0.5 font-semibold tabular-nums" data-idx="${r._idx}" value="${estV}" /></td>
-          <td class="px-2 py-1 border border-slate-300 text-right bg-amber-50/40"><input type="number" class="ops-act-inp w-28 text-right rounded border border-amber-400 bg-[#fffbeb] px-1.5 py-0.5 font-bold tabular-nums" data-idx="${r._idx}" value="${actV}" /></td>
-          <td class="px-3 py-1.5 border border-slate-300 text-right tabular-nums font-bold ${diff < 0 ? 'text-rose-600' : 'text-emerald-700'}">${fmt(diff)}</td>
-          <td class="px-2 py-1 border border-slate-300 text-center bg-blue-50/40">${fxCell}</td>
-          <td class="px-3 py-1.5 border border-slate-300 text-right tabular-nums font-semibold bg-slate-50">${fmt(toEqAct(r))}</td>
-        </tr>`;
-      };
+    // Filter items according to tab
+    const filtered = this.filterItemsForTab(items, activeTab);
+    const revItems = filtered.filter(i => i.kind === 'rev');
+    const expItems = filtered.filter(i => i.kind !== 'rev');
 
-      let body = '';
-      if (revs.length) {
-        body += `<tr class="bg-blue-50 font-bold text-slate-800"><td colspan="9" class="px-3 py-1.5 border border-slate-300">Estimated Revenue</td></tr>` + revs.map(makeRow).join('');
-        body += `<tr class="bg-[#e2efda] font-bold"><td colspan="8" class="px-3 py-2 border border-slate-300 text-right">Total Revenue (MMK Eq.)</td><td class="px-3 py-2 border border-slate-300 text-right tabular-nums">${fmt(revActEq)}</td></tr>`;
-      }
-      if (exps.length) {
-        body += `<tr class="bg-slate-100 font-bold text-slate-800"><td colspan="9" class="px-3 py-1.5 border border-slate-300">Estimated Expense</td></tr>` + exps.map(makeRow).join('');
-        body += `<tr class="bg-[#e2efda] font-bold"><td colspan="8" class="px-3 py-2 border border-slate-300 text-right">Total Expense (MMK Eq.)</td><td class="px-3 py-2 border border-slate-300 text-right tabular-nums">${fmt(expActEq)}</td></tr>`;
-      }
+    // Allowed tabs for current role
+    const visibleTabs = role.tabs === 'all'
+      ? OPS_CONFIG.TABS
+      : OPS_CONFIG.TABS.filter(t => role.tabs.includes(t.id));
 
-      return `
-        <div class="overflow-x-auto max-h-[62vh]">
-          <table class="w-full text-xs border-collapse">
-            <thead class="bg-[#ddebf7] text-[#0f172a] font-bold">
-              <tr>
-                <th class="px-2.5 py-2 border border-slate-300 text-left">Budget No.</th>
-                <th class="px-3 py-2 border border-slate-300 text-left">Description</th>
-                <th class="px-2.5 py-2 border border-slate-300 text-center">BU</th>
-                <th class="px-2 py-2 border border-slate-300 text-center">CCY</th>
-                <th class="px-3 py-2 border border-slate-300 text-right">Estimate (Part 2)</th>
-                <th class="px-3 py-2 border border-slate-300 text-right bg-amber-100">Actual (Orig CCY)</th>
-                <th class="px-3 py-2 border border-slate-300 text-right">Variance</th>
-                <th class="px-2.5 py-2 border border-slate-300 text-center bg-blue-100">Item FX</th>
-                <th class="px-3 py-2 border border-slate-300 text-right bg-slate-200">Actual MMK Eq.</th>
-              </tr>
-            </thead>
-            <tbody>${body || '<tr><td colspan="9" class="p-6 text-center text-slate-400">ဒေတာမရှိပါ</td></tr>'}</tbody>
-          </table>
-        </div>`;
-    };
+    const monthLabel = (OPS_CONFIG.MONTHS.find(m => m.key === monthKey) || { label: monthKey }).label;
 
-    root.innerHTML = `
-      <div class="space-y-4">
-        <!-- Part 2 Control Bar -->
-        <div class="bg-[#0f172a] text-white rounded-2xl p-4 border border-slate-700 shadow-sm space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-3">
+    container.innerHTML = `
+      <div class="ops-wrap" style="font-family:system-ui,-apple-system,sans-serif;color:#0f172a;">
+        <!-- Header Bar -->
+        <div style="background:#0f172a;color:#fff;border-radius:12px;padding:14px 18px;margin-bottom:12px;">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
             <div>
-              <h2 class="text-base font-bold flex items-center gap-2">📋 Part 2: Monthly Budget Master <span class="text-amber-300 text-xs font-normal">(FY2027 Structure &bull; 9 Tabs)</span></h2>
-              <p class="text-[11px] text-slate-300 mt-0.5">Estimate FX: <b>${estFx}</b> &bull; Default Actual FX: <b class="text-amber-300">${defActFx}</b> &bull; Part 1 (FY2027 Estimate) ကို မထိခိုက်ဘဲ Actual သာ Sync ဝင်ပါမည်။</p>
+              <div style="font-size:17px;font-weight:700;">SNV Monthly Budget Master — ${monthLabel}</div>
+              <div style="font-size:12px;color:#94a3b8;">FY2027 Structure • Est FX: ${OPS_CONFIG.DEFAULT_EST_FX} • Default Actual FX: ${defaultFx} • Part 1 Safe Sync</div>
             </div>
-            <div class="flex flex-wrap items-center gap-2 text-xs">
-              <select id="ops-month-sel" class="bg-slate-800 text-white border border-slate-600 rounded-lg px-2.5 py-1.5 font-bold cursor-pointer">
-                ${OpsConfigModule.MONTHS.map((m, i) => `<option value="${i}" ${i === activeMonthIdx ? 'selected' : ''}>${m} 2027</option>`).join('')}
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+              <select id="opsMonthSelect" style="padding:6px 10px;border-radius:6px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:12px;">
+                ${OPS_CONFIG.MONTHS.map(m => `<option value="${m.key}" ${m.key === monthKey ? 'selected' : ''}>${m.label}${this.isCurrentMonth(m.key) ? ' (Current)' : ''}</option>`).join('')}
               </select>
-              <select id="ops-role-sel" class="bg-slate-800 text-amber-300 border border-slate-600 rounded-lg px-2.5 py-1.5 font-bold cursor-pointer">
-                ${Object.entries(OpsConfigModule.ROLES).map(([k, r]) => `<option value="${k}" ${k === roleKey ? 'selected' : ''}>${r.label}</option>`).join('')}
+              <select id="opsRoleSelect" style="padding:6px 10px;border-radius:6px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:12px;">
+                ${Object.entries(OPS_CONFIG.ROLES).map(([k, r]) => `<option value="${k}" ${k === roleKey ? 'selected' : ''}>${r.label}</option>`).join('')}
               </select>
-              ${role.isAdmin ? `
-                <div class="flex items-center gap-1 bg-slate-800 border border-slate-600 rounded-lg px-2 py-1">
-                  <span class="text-slate-300">FX:</span>
-                  <input type="number" id="ops-def-fx" value="${defActFx}" class="w-14 bg-slate-900 text-amber-300 font-bold text-center rounded px-1 py-0.5" />
-                </div>` : ''}
-              <button id="ops-btn-sync" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold shadow-sm">💾 Save &amp; Sync Actuals</button>
+              ${role.canEditFX ? `
+                <label style="font-size:12px;color:#cbd5e1;display:flex;align-items:center;gap:4px;">
+                  FX:
+                  <input id="opsDefaultFxInput" type="number" value="${defaultFx}" style="width:64px;padding:5px 6px;border-radius:6px;border:1px solid #475569;background:#fff;color:#0f172a;font-weight:600;text-align:right;">
+                </label>
+              ` : ''}
+              <button id="opsAddItemBtn" style="padding:6px 12px;border-radius:6px;border:none;background:#0284c7;color:#fff;font-size:12px;font-weight:600;cursor:pointer;">+ Budget No.</button>
+              <button id="opsSaveSyncBtn" style="padding:6px 12px;border-radius:6px;border:none;background:#059669;color:#fff;font-size:12px;font-weight:600;cursor:pointer;">Save & Sync Actuals</button>
             </div>
           </div>
 
-          <!-- 9 Tabs Bar -->
-          <div class="flex items-center gap-1.5 overflow-x-auto pt-2 border-t border-slate-700/80">
-            ${allowedTabs.map(t => `
-              <button class="ops-tab-btn px-3 py-1 rounded-md text-[11px] font-semibold transition whitespace-nowrap ${
-                activeTab === t.id ? 'bg-[#c5a059] text-[#0f172a] font-bold shadow-sm' : 'text-slate-200 hover:bg-slate-700'
-              }" data-tab="${t.id}">${t.label}</button>
+          <!-- 9 Tabs -->
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;">
+            ${visibleTabs.map(t => `
+              <button class="ops-tab-btn" data-tab="${t.id}"
+                style="padding:6px 11px;border-radius:7px;border:1px solid ${t.id === activeTab.id ? '#f59e0b' : '#334155'};background:${t.id === activeTab.id ? '#fef3c7' : '#1e293b'};color:${t.id === activeTab.id ? '#92400e' : '#e2e8f0'};font-size:12px;font-weight:600;cursor:pointer;">
+                ${t.label}
+              </button>
             `).join('')}
           </div>
         </div>
 
         <!-- Non-Current Month Warning -->
-        ${isNonCurrent ? `
-          <div class="rounded-xl border border-rose-300 bg-rose-50 px-4 py-2.5 text-xs text-rose-800 font-semibold flex flex-wrap items-center justify-between gap-2">
-            <span>⚠️ သတိပြုရန်: လက်ရှိ ပြက္ခဒိန်လ (${OpsConfigModule.MONTHS[calMonthIdx]}) မဟုတ်သော <b>${OpsConfigModule.MONTHS[activeMonthIdx]} 2027</b> ၏ ဒေတာကို ကြည့်ရှု/ပြင်ဆင်နေပါသည်။</span>
-            <button id="ops-btn-cur-month" class="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold">လက်ရှိလသို့ ပြန်သွားမည်</button>
-          </div>` : ''}
+        ${!isCurrent ? `
+          <div style="background:#fef3c7;border:1px solid #f59e0b;color:#92400e;border-radius:8px;padding:9px 14px;margin-bottom:12px;font-size:12.5px;font-weight:600;">
+            ⚠️ သတိပြုရန်: လက်ရှိ ပြက္ခဒိန်လ မဟုတ်သော <u>${monthLabel}</u> ၏ ဒေတာကို ကြည့်ရှု/ပြင်ဆင်နေပါသည်။ Save ပြုလုပ်ပါက သေချာစွာ စစ်ဆေးပါ။
+          </div>
+        ` : ''}
 
-        <!-- KPI Strip -->
-        ${activeTab !== 'hr' ? `
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <div class="bg-white rounded-xl p-3.5 border border-slate-200 shadow-sm"><div class="text-[11px] font-bold text-slate-500">Active Tab / Lines</div><div class="text-sm font-extrabold text-[#0f172a] mt-1">${tabObj?.label || ''} &bull; ${rows.length}</div></div>
-            <div class="bg-white rounded-xl p-3.5 border border-slate-200 shadow-sm"><div class="text-[11px] font-bold text-slate-500">${role.showRev ? 'Revenue (Est / Act Eq.)' : 'Revenue Access'}</div><div class="text-sm font-extrabold ${role.showRev ? 'text-emerald-700' : 'text-rose-600'} mt-1 tabular-nums">${role.showRev ? `${fmt(revEstEq)} / ${fmt(revActEq)}` : '🔒 Hidden'}</div></div>
-            <div class="bg-white rounded-xl p-3.5 border border-slate-200 shadow-sm"><div class="text-[11px] font-bold text-slate-500">Expense (Est @${estFx} / Act @Item FX)</div><div class="text-sm font-extrabold text-amber-700 mt-1 tabular-nums">${fmt(expEstEq)} / ${fmt(expActEq)}</div></div>
-            <div class="bg-[#0f172a] text-white rounded-xl p-3.5 border border-[#c5a059]/60 shadow-sm"><div class="text-[11px] font-bold text-amber-300">Net Variance (MMK Eq.)</div><div class="text-sm font-extrabold tabular-nums mt-1">${fmt((revActEq - expActEq) - (revEstEq - expEstEq))}</div></div>
-          </div>` : ''}
-
-        <!-- Sheet Table Card -->
-        <div class="bg-white rounded-xl border border-slate-300 shadow-sm overflow-hidden">
-          ${activeTab === 'hr' ? buildHrHtml() : buildBudgetTableHtml()}
-        </div>
+        <!-- Main Table -->
+        ${activeTab.type === 'hr'
+          ? this.renderHrSummaryTable(items, defaultFx)
+          : this.renderHierarchyTable(revItems, expItems, activeTab, role, defaultFx, monthLabel)}
       </div>
     `;
 
-    // Bind events
-    const mSel = document.getElementById('ops-month-sel');
-    if (mSel) mSel.onchange = (e) => { ui.opsMonth = parseInt(e.target.value, 10) || 0; rerender(); };
+    this.bindEvents(container, state, monthKey, isCurrent, defaultFx);
+  },
 
-    const rSel = document.getElementById('ops-role-sel');
-    if (rSel) rSel.onchange = (e) => { ui.opsRole = e.target.value; rerender(); };
+  filterItemsForTab(items, tab) {
+    if (tab.id === 'mm_master') return items.filter(i => i.ccy === 'MMK');
+    if (tab.id === 'th_master') return items.filter(i => i.ccy === 'THB');
+    if (tab.id === 'hold_cj')   return items.filter(i => ['HOLD', 'CJ'].includes(i.bu));
+    if (tab.bu && tab.ccy)      return items.filter(i => i.bu === tab.bu && i.ccy === tab.ccy);
+    if (tab.bu)                 return items.filter(i => i.bu === tab.bu);
+    return items;
+  },
 
-    const fxInp = document.getElementById('ops-def-fx');
-    if (fxInp) fxInp.onchange = (e) => { ops.defaultActualFx[activeMonthIdx] = Number(e.target.value) || estFx; OpsStorageModule.save(ops); rerender(); };
+  renderHierarchyTable(revItems, expItems, tab, role, defaultFx, monthLabel) {
+    const showFxCol = role.canEditFX;
+    const colSpan = showFxCol ? 8 : 7;
 
-    const curBtn = document.getElementById('ops-btn-cur-month');
-    if (curBtn) curBtn.onclick = () => { ui.opsMonth = calMonthIdx; rerender(); };
+    let rowsHtml = '';
+    let totEstRev = 0, totActRev = 0;
 
-    root.querySelectorAll('.ops-tab-btn').forEach(btn => {
-      btn.onclick = () => { ui.opsSheet = btn.getAttribute('data-tab'); rerender(); };
+    // 1) Estimated Revenue
+    if (role.showRev && revItems.length > 0) {
+      rowsHtml += `<tr style="background:#f8fafc;"><td colspan="${colSpan}" style="padding:7px 10px;font-weight:700;text-decoration:underline;border:1px solid #cbd5e1;">Estimated Revenue</td></tr>`;
+      revItems.forEach(item => {
+        const est = Number(item.est || 0);
+        const act = Number(item.act || 0);
+        totEstRev += est;
+        totActRev += act;
+        rowsHtml += this.renderItemRow(item, defaultFx, showFxCol);
+      });
+      rowsHtml += `
+        <tr style="background:#e2efda;font-weight:700;">
+          <td style="border:1px solid #cbd5e1;padding:6px 8px;"></td>
+          <td style="border:1px solid #cbd5e1;padding:6px 8px;">Total Estimated Revenue</td>
+          <td style="border:1px solid #cbd5e1;padding:6px 8px;"></td>
+          <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">${this.fmt(totEstRev)}</td>
+          <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">${this.fmt(totActRev)}</td>
+          <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">${this.fmt(totEstRev - totActRev)}</td>
+          ${showFxCol ? `<td style="border:1px solid #cbd5e1;"></td>` : ''}
+          <td style="border:1px solid #cbd5e1;"></td>
+        </tr>
+      `;
+    }
+
+    // 2) Estimated Expense (COA Hierarchy)
+    rowsHtml += `<tr style="background:#f8fafc;"><td colspan="${colSpan}" style="padding:7px 10px;font-weight:700;text-decoration:underline;border:1px solid #cbd5e1;">Estimated Expense</td></tr>`;
+
+    let grandEstExp = 0, grandActExp = 0;
+    const usedIds = new Set();
+    let indirectHeaderShown = false;
+
+    OPS_CONFIG.COA_SECTIONS.forEach(section => {
+      const sectionItems = expItems.filter(i =>
+        section.groups.some(g => g.match(String(i.code || '')))
+      );
+      if (sectionItems.length === 0) return;
+
+      if (section.parent && !indirectHeaderShown) {
+        indirectHeaderShown = true;
+        rowsHtml += `<tr style="background:#f1f5f9;font-weight:700;">
+          <td style="border:1px solid #cbd5e1;padding:6px 8px;">E-2</td>
+          <td colspan="${colSpan - 1}" style="border:1px solid #cbd5e1;padding:6px 8px;">Indirect Cost</td>
+        </tr>`;
+      }
+
+      // Section Header (e.g. E-1 Direct Cost, E-2.1 HR Costs)
+      rowsHtml += `<tr style="background:#f1f5f9;font-weight:700;">
+        <td style="border:1px solid #cbd5e1;padding:6px 8px;">${section.id}</td>
+        <td colspan="${colSpan - 1}" style="border:1px solid #cbd5e1;padding:6px 8px;">${section.title}</td>
+      </tr>`;
+
+      let secEst = 0, secAct = 0;
+
+      section.groups.forEach(grp => {
+        const gItems = sectionItems.filter(i => !usedIds.has(i.id) && grp.match(String(i.code || '')));
+        if (gItems.length === 0) return;
+
+        // Sub-group Header (e.g. E-2.1.1 Salary - basic)
+        if (section.groups.length > 1) {
+          rowsHtml += `<tr style="background:#ffffff;font-weight:600;color:#334155;">
+            <td style="border:1px solid #cbd5e1;padding:5px 8px;">${grp.code}</td>
+            <td colspan="${colSpan - 1}" style="border:1px solid #cbd5e1;padding:5px 8px;">${grp.title}</td>
+          </tr>`;
+        }
+
+        let gEst = 0, gAct = 0;
+        gItems.forEach(item => {
+          usedIds.add(item.id);
+          gEst += Number(item.est || 0);
+          gAct += Number(item.act || 0);
+          rowsHtml += this.renderItemRow(item, defaultFx, showFxCol);
+        });
+
+        secEst += gEst;
+        secAct += gAct;
+
+        if (grp.subtotal) {
+          rowsHtml += `
+            <tr style="background:#e2efda;font-weight:700;">
+              <td style="border:1px solid #cbd5e1;"></td>
+              <td style="border:1px solid #cbd5e1;padding:5px 8px;">${grp.subtotal}</td>
+              <td style="border:1px solid #cbd5e1;"></td>
+              <td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:right;">${this.fmt(gEst)}</td>
+              <td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:right;">${this.fmt(gAct)}</td>
+              <td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:right;">${this.fmt(gEst - gAct)}</td>
+              ${showFxCol ? `<td style="border:1px solid #cbd5e1;"></td>` : ''}
+              <td style="border:1px solid #cbd5e1;"></td>
+            </tr>`;
+        }
+      });
+
+      grandEstExp += secEst;
+      grandActExp += secAct;
+
+      // Section Subtotal (Light Green)
+      rowsHtml += `
+        <tr style="background:#e2efda;font-weight:700;">
+          <td style="border:1px solid #cbd5e1;"></td>
+          <td style="border:1px solid #cbd5e1;padding:6px 8px;">${section.subtotalLabel}</td>
+          <td style="border:1px solid #cbd5e1;"></td>
+          <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">${this.fmt(secEst)}</td>
+          <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">${this.fmt(secAct)}</td>
+          <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">${this.fmt(secEst - secAct)}</td>
+          ${showFxCol ? `<td style="border:1px solid #cbd5e1;"></td>` : ''}
+          <td style="border:1px solid #cbd5e1;"></td>
+        </tr>`;
     });
 
-    root.querySelectorAll('.ops-hr-bu').forEach(btn => {
-      btn.onclick = () => { ui.opsHrBu = btn.getAttribute('data-bu'); rerender(); };
+    // Uncategorized / Custom added Budget No. items
+    const otherItems = expItems.filter(i => !usedIds.has(i.id));
+    if (otherItems.length > 0) {
+      let oEst = 0, oAct = 0;
+      rowsHtml += `<tr style="background:#f1f5f9;font-weight:700;">
+        <td style="border:1px solid #cbd5e1;padding:6px 8px;">OTHER</td>
+        <td colspan="${colSpan - 1}" style="border:1px solid #cbd5e1;padding:6px 8px;">Other / Custom Budget Items</td>
+      </tr>`;
+      otherItems.forEach(item => {
+        oEst += Number(item.est || 0);
+        oAct += Number(item.act || 0);
+        rowsHtml += this.renderItemRow(item, defaultFx, showFxCol);
+      });
+      grandEstExp += oEst;
+      grandActExp += oAct;
+    }
+
+    // Grand Total Estimated Costs (Light Blue #ddebf7)
+    rowsHtml += `
+      <tr style="background:#ddebf7;font-weight:800;font-size:13px;">
+        <td style="border:1px solid #94a3b8;padding:8px;"></td>
+        <td style="border:1px solid #94a3b8;padding:8px;">Total Estimated Costs</td>
+        <td style="border:1px solid #94a3b8;padding:8px;"></td>
+        <td style="border:1px solid #94a3b8;padding:8px;text-align:right;">${this.fmt(grandEstExp)}</td>
+        <td style="border:1px solid #94a3b8;padding:8px;text-align:right;">${this.fmt(grandActExp)}</td>
+        <td style="border:1px solid #94a3b8;padding:8px;text-align:right;">${this.fmt(grandEstExp - grandActExp)}</td>
+        ${showFxCol ? `<td style="border:1px solid #94a3b8;"></td>` : ''}
+        <td style="border:1px solid #94a3b8;"></td>
+      </tr>
+    `;
+
+    return `
+      <div style="background:#fff;border:1px solid #cbd5e1;border-radius:10px;overflow-x:auto;">
+        <div style="padding:10px 14px;border-bottom:1px solid #cbd5e1;display:flex;justify-content:space-between;align-items:center;">
+          <strong style="font-size:14px;">${tab.label} — ${monthLabel}</strong>
+          <div style="font-size:11px;display:flex;gap:10px;color:#475569;">
+            <span><i style="display:inline-block;width:10px;height:10px;background:#ddebf7;border:1px solid #94a3b8;"></i> Total</span>
+            <span><i style="display:inline-block;width:10px;height:10px;background:#e2efda;border:1px solid #94a3b8;"></i> Subtotal</span>
+            <span><i style="display:inline-block;width:10px;height:10px;background:#fffbeb;border:1px solid #f59e0b;"></i> Editable Actual</span>
+          </div>
+        </div>
+        <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+          <thead>
+            <tr style="background:#ddebf7;">
+              <th style="border:1px solid #cbd5e1;padding:7px 8px;width:90px;">No</th>
+              <th style="border:1px solid #cbd5e1;padding:7px 8px;text-align:left;">Description</th>
+              <th style="border:1px solid #cbd5e1;padding:7px 8px;width:85px;">BU / CCY</th>
+              <th style="border:1px solid #cbd5e1;padding:7px 8px;width:120px;text-align:right;">Budget</th>
+              <th style="border:1px solid #cbd5e1;padding:7px 8px;width:130px;text-align:right;">Actual</th>
+              <th style="border:1px solid #cbd5e1;padding:7px 8px;width:110px;text-align:right;">Variance</th>
+              ${showFxCol ? `<th style="border:1px solid #cbd5e1;padding:7px 8px;width:80px;text-align:right;">Item FX</th>` : ''}
+              <th style="border:1px solid #cbd5e1;padding:7px 8px;text-align:left;width:160px;">Note</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </div>
+    `;
+  },
+
+  renderItemRow(item, defaultFx, showFxCol) {
+    const est = Number(item.est || 0);
+    const act = Number(item.act || 0);
+    const variance = est - act;
+    const isThb = item.ccy === 'THB';
+    const fxVal = item.fxRate || '';
+
+    return `
+      <tr>
+        <td style="border:1px solid #cbd5e1;padding:5px 8px;color:#475569;font-size:11.5px;">${item.code || ''}</td>
+        <td style="border:1px solid #cbd5e1;padding:5px 10px;">${item.desc || ''}</td>
+        <td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:center;font-size:11.5px;">${item.bu || ''} <span style="color:#64748b;">(${item.ccy || 'MMK'})</span></td>
+        <td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:right;">${this.fmt(est)}</td>
+        <td style="border:1px solid #cbd5e1;padding:4px 6px;background:#fffbeb;">
+          <input class="ops-act-input" data-id="${item.id}" type="number" value="${act}"
+            style="width:100%;box-sizing:border-box;border:1px solid #f59e0b;border-radius:4px;padding:3px 6px;text-align:right;background:#fff;font-weight:600;">
+        </td>
+        <td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:right;color:${variance < 0 ? '#b45309' : '#0f766e'};font-weight:600;">${this.fmt(variance)}</td>
+        ${showFxCol ? `
+          <td style="border:1px solid #cbd5e1;padding:4px 6px;background:#f8fafc;">
+            ${isThb
+              ? `<input class="ops-fx-input" data-id="${item.id}" type="number" placeholder="${defaultFx}" value="${fxVal}" style="width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:4px;padding:3px 5px;text-align:right;font-size:11.5px;">`
+              : `<div style="text-align:center;color:#94a3b8;font-size:11px;">—</div>`}
+          </td>
+        ` : ''}
+        <td style="border:1px solid #cbd5e1;padding:5px 8px;color:#64748b;font-size:11.5px;">${item.note || ''}</td>
+      </tr>
+    `;
+  },
+
+  renderHrSummaryTable(items, defaultFx) {
+    const hrItems = items.filter(i => /^E-2\.1/.test(String(i.code || '')));
+    let totalMmkEq = 0;
+    const rows = hrItems.map(i => {
+      const fx = i.ccy === 'THB' ? Number(i.fxRate || defaultFx) : 1;
+      const amt = Number(i.act || i.est || 0);
+      const mmkEq = i.ccy === 'THB' ? amt * fx : amt;
+      totalMmkEq += mmkEq;
+      return `
+        <tr>
+          <td style="border:1px solid #cbd5e1;padding:6px 8px;">${i.code}</td>
+          <td style="border:1px solid #cbd5e1;padding:6px 8px;">${i.desc}</td>
+          <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:center;">${i.bu}</td>
+          <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">${this.fmt(amt)} ${i.ccy}</td>
+          <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">${i.ccy === 'THB' ? fx : '—'}</td>
+          <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;font-weight:600;">${this.fmt(mmkEq)} MMK</td>
+        </tr>
+      `;
+    }).join('');
+
+    return `
+      <div style="background:#fff;border:1px solid #cbd5e1;border-radius:10px;overflow-x:auto;">
+        <div style="padding:10px 14px;border-bottom:1px solid #cbd5e1;font-weight:700;">9. HR Cost Summary (Individual / Line-item Payroll — Admin Only)</div>
+        <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+          <thead>
+            <tr style="background:#ddebf7;">
+              <th style="border:1px solid #cbd5e1;padding:7px 8px;">Code</th>
+              <th style="border:1px solid #cbd5e1;padding:7px 8px;text-align:left;">Employee / Item</th>
+              <th style="border:1px solid #cbd5e1;padding:7px 8px;">BU</th>
+              <th style="border:1px solid #cbd5e1;padding:7px 8px;text-align:right;">Amount (Native)</th>
+              <th style="border:1px solid #cbd5e1;padding:7px 8px;text-align:right;">FX Rate</th>
+              <th style="border:1px solid #cbd5e1;padding:7px 8px;text-align:right;">MMK Equivalent</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows || `<tr><td colspan="6" style="padding:14px;text-align:center;color:#64748b;">HR line items မရှိသေးပါ။</td></tr>`}
+            <tr style="background:#e2efda;font-weight:800;">
+              <td colspan="5" style="border:1px solid #cbd5e1;padding:7px 8px;text-align:right;">Combined HR Cost (MMK Eq.)</td>
+              <td style="border:1px solid #cbd5e1;padding:7px 8px;text-align:right;">${this.fmt(totalMmkEq)} MMK</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    `;
+  },
+
+  bindEvents(container, state, monthKey, isCurrent, defaultFx) {
+    const self = this;
+
+    const mSel = container.querySelector('#opsMonthSelect');
+    if (mSel) mSel.addEventListener('change', () => {
+      state.opsMonth = mSel.value;
+      self.renderMonthlyMaster(container, state);
     });
 
-    root.querySelectorAll('.ops-est-inp').forEach(inp => {
-      inp.onchange = (e) => {
-        const idx = parseInt(e.target.getAttribute('data-idx'), 10);
-        if (ops.lines[idx]) { ops.lines[idx].est[activeMonthIdx] = Number(e.target.value) || 0; OpsStorageModule.save(ops); rerender(); }
-      };
+    const rSel = container.querySelector('#opsRoleSelect');
+    if (rSel) rSel.addEventListener('change', () => {
+      state.opsRole = rSel.value;
+      const role = OPS_CONFIG.ROLES[rSel.value];
+      state.opsTab = role.tabs === 'all' ? 'mm_master' : role.tabs[0];
+      self.renderMonthlyMaster(container, state);
     });
 
-    root.querySelectorAll('.ops-act-inp').forEach(inp => {
-      inp.onchange = (e) => {
-        const idx = parseInt(e.target.getAttribute('data-idx'), 10);
-        if (ops.lines[idx]) { ops.lines[idx].act[activeMonthIdx] = Number(e.target.value) || 0; OpsStorageModule.save(ops); rerender(); }
-      };
+    container.querySelectorAll('.ops-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.opsTab = btn.dataset.tab;
+        self.renderMonthlyMaster(container, state);
+      });
     });
 
-    root.querySelectorAll('.ops-fx-inp').forEach(inp => {
-      inp.onchange = (e) => {
-        const idx = parseInt(e.target.getAttribute('data-idx'), 10);
-        const val = e.target.value.trim();
-        if (ops.lines[idx]) { ops.lines[idx].customFx[activeMonthIdx] = val === '' ? null : (Number(val) || null); OpsStorageModule.save(ops); rerender(); }
-      };
+    const fxInput = container.querySelector('#opsDefaultFxInput');
+    if (fxInput) fxInput.addEventListener('change', () => {
+      if (window.OpsStorage && OpsStorage.setDefaultFx) {
+        OpsStorage.setDefaultFx(monthKey, Number(fxInput.value) || OPS_CONFIG.DEFAULT_EST_FX);
+      }
+      self.renderMonthlyMaster(container, state);
     });
 
-    const syncBtn = document.getElementById('ops-btn-sync');
-    if (syncBtn) syncBtn.onclick = () => {
-      OpsStorageModule.save(ops);
-      const count = OpsStorageModule.syncActualsToPart1(ops, state, activeMonthIdx);
-      saveAndToast(`${OpsConfigModule.MONTHS[activeMonthIdx]} 2027 Actuals (${count} လိုင်း) ကို Part 1 သို့ Sync သိမ်းဆည်းပြီးပါပြီ။ (Part 1 Estimate မပြောင်းပါ)`);
-    };
+    container.querySelectorAll('.ops-act-input').forEach(inp => {
+      inp.addEventListener('change', () => {
+        if (window.OpsStorage && OpsStorage.updateItem) {
+          OpsStorage.updateItem(monthKey, inp.dataset.id, { act: Number(inp.value) || 0 });
+        }
+        self.renderMonthlyMaster(container, state);
+      });
+    });
+
+    container.querySelectorAll('.ops-fx-input').forEach(inp => {
+      inp.addEventListener('change', () => {
+        if (window.OpsStorage && OpsStorage.updateItem) {
+          const val = inp.value.trim() === '' ? null : Number(inp.value);
+          OpsStorage.updateItem(monthKey, inp.dataset.id, { fxRate: val });
+        }
+        self.renderMonthlyMaster(container, state);
+      });
+    });
+
+    const saveBtn = container.querySelector('#opsSaveSyncBtn');
+    if (saveBtn) saveBtn.addEventListener('click', () => {
+      if (!isCurrent) {
+        const ok = confirm(`သတိပြုရန်: လက်ရှိလ မဟုတ်သော ${monthKey} ဒေတာကို Save & Sync လုပ်မှာ သေချာပါသလား?`);
+        if (!ok) return;
+      }
+      if (window.OpsStorage && OpsStorage.saveAndSyncActuals) {
+        OpsStorage.saveAndSyncActuals(monthKey);
+      }
+      alert(`${monthKey} Actual များကို သိမ်းဆည်းပြီး Part 1 သို့ Sync လုပ်ပြီးပါပြီ။`);
+    });
   }
 };
