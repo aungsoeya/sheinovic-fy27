@@ -1235,21 +1235,33 @@ const ViewsModule = {
     buList.forEach(buCode => {
       const buRows = state.hrRows.filter(r => r.bu_id === buCode && r.name !== 'Unallocated' && (ui.hrCCY === 'ALL' || r.ccy === ui.hrCCY));
       if (!buRows.length) return;
-      const emps = buildEmpMap(buRows);
+      const emps = buildEmpMap(buRows).sort((a, b) => a.name.localeCompare(b.name));
+      const uniqueCount = new Set(emps.map(e => e.name)).size;
+      const nameCounts = emps.reduce((acc, e) => { acc[e.name] = (acc[e.name] || 0) + 1; return acc; }, {});
 
       if (ui.hrBU === 'ALL') {
         body += `
           <tr class="bg-blue-50/90 font-bold text-slate-900 border-y border-blue-200">
             <td colspan="${colSpan}" class="px-3 py-1.5 text-xs uppercase tracking-wider sticky-col bg-blue-50/90">
-              BU: ${buCode} (${emps.length} employees)
+              BU: ${buCode} (${uniqueCount} employees)
             </td>
           </tr>`;
       }
 
+      const seenNames = {};
       emps.forEach(e => {
+        const isMultiCcy = nameCounts[e.name] > 1;
+        const isSecond = !!seenNames[e.name];
+        seenNames[e.name] = true;
+        const nameDisplay = isMultiCcy
+          ? (isSecond
+              ? `<span class="pl-4 text-slate-600 font-medium">↳ ${e.name}</span> <span class="ml-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-100 text-emerald-800">${e.ccy}</span>`
+              : `${e.name} <span class="ml-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-800">${e.ccy} → Switched</span>`)
+          : e.name;
+
         body += `
-          <tr class="border-b hover:bg-slate-50 text-xs">
-            <td class="px-3 py-2 sticky-col bg-white font-semibold whitespace-nowrap">${e.name}</td>
+          <tr class="border-b hover:bg-slate-50 text-xs ${isSecond ? 'bg-slate-50/40' : ''}">
+            <td class="px-3 py-2 sticky-col ${isSecond ? 'bg-slate-50/40' : 'bg-white'} font-semibold whitespace-nowrap">${nameDisplay}</td>
             <td class="px-2 py-2 text-center text-slate-500">${e.ccy}</td>
             ${mIdxs.map(m => `
               <td class="px-2 py-2 text-right tabular-nums border-l border-slate-100">${CalcModule.fmt(e.sal[m])}</td>
