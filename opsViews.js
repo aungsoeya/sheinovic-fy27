@@ -106,12 +106,14 @@ const OpsViews = {
   },
 
   filterItemsForTab(items, tab) {
-    if (tab.id === 'mm_master') return items.filter(i => i.ccy === 'MMK');
-    if (tab.id === 'th_master') return items.filter(i => i.ccy === 'THB');
-    if (tab.id === 'hold_cj')   return items.filter(i => ['HOLD', 'CJ'].includes(i.bu));
-    if (tab.bu && tab.ccy)      return items.filter(i => i.bu === tab.bu && i.ccy === tab.ccy);
-    if (tab.bu)                 return items.filter(i => i.bu === tab.bu);
-    return items;
+    // HR Cost Summary tab မှလွဲ၍ ကျန် tab များတွင် hrRows နှစ်ခါမပေါင်းအောင် ဖယ်ထားမည်
+    const nonHr = items.filter(i => i.source !== 'hr');
+    if (tab.id === 'mm_master') return nonHr.filter(i => i.ccy === 'MMK');
+    if (tab.id === 'th_master') return nonHr.filter(i => i.ccy === 'THB');
+    if (tab.id === 'hold_cj')   return nonHr.filter(i => ['HOLD', 'CJ'].includes(i.bu));
+    if (tab.bu && tab.ccy)      return nonHr.filter(i => i.bu === tab.bu && i.ccy === tab.ccy);
+    if (tab.bu)                 return nonHr.filter(i => i.bu === tab.bu);
+    return nonHr;
   },
 
   renderHierarchyTable(revItems, expItems, tab, role, defaultFx, monthLabel) {
@@ -289,7 +291,7 @@ const OpsViews = {
   },
 
   renderHrSummaryTable(items, defaultFx) {
-    const hrItems = items.filter(i => /^E-2\.1/.test(String(i.code || '')));
+    const hrItems = items.filter(i => i.source === 'hr');
     let totalMmkEq = 0;
     const rows = hrItems.map(i => {
       const fx = i.ccy === 'THB' ? Number(i.fxRate || defaultFx) : 1;
