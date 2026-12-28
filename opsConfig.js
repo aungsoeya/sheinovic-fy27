@@ -5,6 +5,7 @@
 const OPS_CONFIG = {
   DEFAULT_EST_FX: 160,
   FISCAL_YEAR: 2027,
+  STORAGE_KEY: 'snv_fy27_monthly_ops_v2',
   MONTHS: [
     { key: '2027-01', label: 'Jan 2027', short: 'Jan' },
     { key: '2027-02', label: 'Feb 2027', short: 'Feb' },
@@ -19,8 +20,6 @@ const OPS_CONFIG = {
     { key: '2027-11', label: 'Nov 2027', short: 'Nov' },
     { key: '2027-12', label: 'Dec 2027', short: 'Dec' }
   ],
-
-  // 9 Tabs (FY2027 Structure: MM Supporting နှင့် TH Supporting သီးသန့်ခွဲပြီး)
   TABS: [
     { id: 'mm_master', label: '1. MM Master (All)', ccy: 'MMK', type: 'master' },
     { id: 'th_master', label: '2. TH Master (All)', ccy: 'THB', type: 'master' },
@@ -32,10 +31,8 @@ const OPS_CONFIG = {
     { id: 'hold_cj',   label: '8. Holding & CJ', bus: ['HOLD', 'CJ'], type: 'bu' },
     { id: 'hr',        label: '9. HR Cost Summary', type: 'hr' }
   ],
-
-  // User Role & Permissions
   ROLES: {
-    super_admin: { label: '👑 Super Admin (All 9 Tabs)', tabs: 'all', showRev: true, canEditFX: true },
+    super_admin: { label: 'Super Admin (All 9 Tabs)', tabs: 'all', showRev: true, canEditFX: true },
     cs_user:     { label: 'CS User', tabs: ['cs'], showRev: true, canEditFX: false },
     cs_exp_only: { label: 'CS Expense Only', tabs: ['cs'], showRev: false, canEditFX: false },
     bpo_user:    { label: 'BPO User', tabs: ['bpo'], showRev: true, canEditFX: false },
@@ -44,8 +41,6 @@ const OPS_CONFIG = {
     th_sup_user: { label: 'TH Supporting User', tabs: ['th_sup'], showRev: false, canEditFX: false },
     hold_cj_user:{ label: 'Holding & CJ User', tabs: ['hold_cj'], showRev: false, canEditFX: false }
   },
-
-  // Chart of Accounts (COA) Hierarchy — Excel Master Format အတိုင်း
   COA_SECTIONS: [
     {
       id: 'E-1',
@@ -120,3 +115,5 @@ const OPS_CONFIG = {
     }
   ]
 };
+
+window.OPS_CONFIG = OPS_CONFIG;
