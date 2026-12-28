@@ -1,6 +1,7 @@
 /**
  * opsViews.js — Part 2: Monthly Ops & Budget Master (Exact Excel Hierarchy UI)
- * 9. HR Cost Summary: BU filter buttons (All / BPO / CS / etc.) + Native Currency only (No FX / No MMK eq.)
+ * - Actual column: Transaction Ledger Modal (+ Add / Delete) ဖြင့် Auto-Sum တွက်ချက်ပေးသည်။
+ * - 9. HR Cost Summary: BU filter buttons (All / BPO / CS / etc.) + Native Currency only (No FX / No MMK eq.)
  */
 const OpsViews = {
   fmt(n) {
@@ -55,13 +56,17 @@ const OpsViews = {
 
     const monthLabel = (months.find(m => m.key === monthKey) || { label: monthKey }).label;
 
+    const activeModalItem = state.opsModalItemId
+      ? items.find(i => String(i.id) === String(state.opsModalItemId))
+      : null;
+
     container.innerHTML = `
       <div class="ops-wrap" style="font-family:system-ui,-apple-system,sans-serif;color:#0f172a;">
         <div style="background:#0f172a;color:#fff;border-radius:12px;padding:14px 18px;margin-bottom:12px;">
           <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
             <div>
               <div style="font-size:17px;font-weight:700;">SNV Monthly Budget Master — ${monthLabel}</div>
-              <div style="font-size:12px;color:#94a3b8;">FY2027 Structure • Est FX: ${cfg.DEFAULT_EST_FX || 160} • Default Actual FX: ${defaultFx} • Part 1 Safe Sync</div>
+              <div style="font-size:12px;color:#94a3b8;">FY2027 Structure • Est FX: ${cfg.DEFAULT_EST_FX || 160} • Default Actual FX: ${defaultFx} • Auto-Sum Ledger</div>
             </div>
             <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
               <select id="opsMonthSelect" style="padding:6px 10px;border-radius:6px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:12px;">
@@ -100,6 +105,8 @@ const OpsViews = {
         ${activeTab.type === 'hr'
           ? this.renderHrSummaryTable(items, state)
           : this.renderHierarchyTable(revItems, expItems, activeTab, role, defaultFx, monthLabel)}
+
+        ${activeModalItem ? this.renderLedgerModal(activeModalItem, monthKey, monthLabel) : ''}
       </div>
     `;
 
@@ -107,7 +114,6 @@ const OpsViews = {
   },
 
   filterItemsForTab(items, tab) {
-    // HR Cost Summary tab မှလွဲ၍ ကျန် tab များတွင် hrRows နှစ်ခါမပေါင်းအောင် ဖယ်ထားမည်
     const nonHr = items.filter(i => i.source !== 'hr');
     if (tab.id === 'mm_master') return nonHr.filter(i => i.ccy === 'MMK');
     if (tab.id === 'th_master') return nonHr.filter(i => i.ccy === 'THB');
@@ -119,7 +125,7 @@ const OpsViews = {
 
   renderHierarchyTable(revItems, expItems, tab, role, defaultFx, monthLabel) {
     const showFxCol = Boolean(role.canEditFX);
-    const colSpan = showFxCol ? 8 : 7;
+    const colSpan = showFxCol ? 9 : 8;
     const sections = (window.OPS_CONFIG && window.OPS_CONFIG.COA_SECTIONS) || [];
 
     let rowsHtml = '';
@@ -139,6 +145,7 @@ const OpsViews = {
           <td style="border:1px solid #cbd5e1;"></td>
           <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">${this.fmt(totEstRev)}</td>
           <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">${this.fmt(totActRev)}</td>
+          <td style="border:1px solid #cbd5e1;"></td>
           <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">${this.fmt(totEstRev - totActRev)}</td>
           ${showFxCol ? `<td style="border:1px solid #cbd5e1;"></td>` : ''}
           <td style="border:1px solid #cbd5e1;"></td>
@@ -191,6 +198,7 @@ const OpsViews = {
               <td style="border:1px solid #cbd5e1;"></td>
               <td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:right;">${this.fmt(gEst)}</td>
               <td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:right;">${this.fmt(gAct)}</td>
+              <td style="border:1px solid #cbd5e1;"></td>
               <td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:right;">${this.fmt(gEst - gAct)}</td>
               ${showFxCol ? `<td style="border:1px solid #cbd5e1;"></td>` : ''}
               <td style="border:1px solid #cbd5e1;"></td>
@@ -208,6 +216,7 @@ const OpsViews = {
           <td style="border:1px solid #cbd5e1;"></td>
           <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">${this.fmt(secEst)}</td>
           <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">${this.fmt(secAct)}</td>
+          <td style="border:1px solid #cbd5e1;"></td>
           <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">${this.fmt(secEst - secAct)}</td>
           ${showFxCol ? `<td style="border:1px solid #cbd5e1;"></td>` : ''}
           <td style="border:1px solid #cbd5e1;"></td>
@@ -231,6 +240,7 @@ const OpsViews = {
         <td style="border:1px solid #94a3b8;"></td>
         <td style="border:1px solid #94a3b8;padding:8px;text-align:right;">${this.fmt(grandEstExp)}</td>
         <td style="border:1px solid #94a3b8;padding:8px;text-align:right;">${this.fmt(grandActExp)}</td>
+        <td style="border:1px solid #94a3b8;"></td>
         <td style="border:1px solid #94a3b8;padding:8px;text-align:right;">${this.fmt(grandEstExp - grandActExp)}</td>
         ${showFxCol ? `<td style="border:1px solid #94a3b8;"></td>` : ''}
         <td style="border:1px solid #94a3b8;"></td>
@@ -241,7 +251,7 @@ const OpsViews = {
       <div style="background:#fff;border:1px solid #cbd5e1;border-radius:10px;overflow-x:auto;">
         <div style="padding:10px 14px;border-bottom:1px solid #cbd5e1;display:flex;justify-content:space-between;align-items:center;">
           <strong style="font-size:14px;">${tab.label} — ${monthLabel}</strong>
-          <span style="font-size:11px;color:#475569;">Hierarchy COA + Per-Item Actual FX</span>
+          <span style="font-size:11.5px;color:#475569;">💡 <b>+ Add</b> ကိုနှိပ်၍ တစ်ကြောင်းချင်း ထည့်ပါ (အလိုအလျောက် ပေါင်းပေးပါမည်)</span>
         </div>
         <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
           <thead>
@@ -249,11 +259,12 @@ const OpsViews = {
               <th style="border:1px solid #cbd5e1;padding:7px 8px;width:90px;">No</th>
               <th style="border:1px solid #cbd5e1;padding:7px 8px;text-align:left;">Description</th>
               <th style="border:1px solid #cbd5e1;padding:7px 8px;width:95px;">BU / CCY</th>
-              <th style="border:1px solid #cbd5e1;padding:7px 8px;width:120px;text-align:right;">Budget</th>
-              <th style="border:1px solid #cbd5e1;padding:7px 8px;width:130px;text-align:right;">Actual</th>
-              <th style="border:1px solid #cbd5e1;padding:7px 8px;width:110px;text-align:right;">Variance</th>
-              ${showFxCol ? `<th style="border:1px solid #cbd5e1;padding:7px 8px;width:85px;text-align:right;">Item FX</th>` : ''}
-              <th style="border:1px solid #cbd5e1;padding:7px 8px;text-align:left;width:160px;">Note</th>
+              <th style="border:1px solid #cbd5e1;padding:7px 8px;width:115px;text-align:right;">Budget</th>
+              <th style="border:1px solid #cbd5e1;padding:7px 8px;width:120px;text-align:right;">Actual (Auto-Sum)</th>
+              <th style="border:1px solid #cbd5e1;padding:7px 8px;width:96px;text-align:center;">Action</th>
+              <th style="border:1px solid #cbd5e1;padding:7px 8px;width:105px;text-align:right;">Variance</th>
+              ${showFxCol ? `<th style="border:1px solid #cbd5e1;padding:7px 8px;width:82px;text-align:right;">Item FX</th>` : ''}
+              <th style="border:1px solid #cbd5e1;padding:7px 8px;text-align:left;width:150px;">Note</th>
             </tr>
           </thead>
           <tbody>${rowsHtml}</tbody>
@@ -268,6 +279,7 @@ const OpsViews = {
     const variance = est - act;
     const isThb = item.ccy === 'THB';
     const fxVal = item.fxRate ?? '';
+    const entryCount = Array.isArray(item.entries) ? item.entries.length : 0;
 
     return `
       <tr>
@@ -275,8 +287,12 @@ const OpsViews = {
         <td style="border:1px solid #cbd5e1;padding:5px 10px;">${item.desc || ''}</td>
         <td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:center;font-size:11.5px;">${item.bu || ''} <span style="color:#64748b;">(${item.ccy || 'MMK'})</span></td>
         <td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:right;">${this.fmt(est)}</td>
-        <td style="border:1px solid #cbd5e1;padding:4px 6px;background:#fffbeb;">
-          <input class="ops-act-input" data-id="${item.id}" type="number" value="${act}" style="width:100%;box-sizing:border-box;border:1px solid #f59e0b;border-radius:4px;padding:3px 6px;text-align:right;background:#fff;font-weight:600;">
+        <td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:right;font-weight:700;background:#fffbeb;color:#0f172a;">${this.fmt(act)}</td>
+        <td style="border:1px solid #cbd5e1;padding:4px 6px;text-align:center;">
+          <button type="button" class="ops-open-ledger-btn" data-id="${item.id}"
+            style="padding:4px 8px;border-radius:5px;border:1px solid ${entryCount > 0 ? '#0284c7' : '#cbd5e1'};background:${entryCount > 0 ? '#e0f2fe' : '#f8fafc'};color:${entryCount > 0 ? '#0369a1' : '#334155'};font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap;">
+            ${entryCount > 0 ? `+ Add / ${entryCount}` : '+ Add'}
+          </button>
         </td>
         <td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:right;color:${variance < 0 ? '#b45309' : '#0f766e'};font-weight:600;">${this.fmt(variance)}</td>
         ${showFxCol ? `
@@ -291,6 +307,79 @@ const OpsViews = {
     `;
   },
 
+  renderLedgerModal(item, monthKey, monthLabel) {
+    const entries = Array.isArray(item.entries) ? item.entries : [];
+    const defaultDate = `${monthKey}-${String(Math.min(28, new Date().getDate())).padStart(2, '0')}`;
+    const ccy = item.ccy || 'MMK';
+
+    const rowsHtml = entries.length
+      ? entries.map(e => `
+          <tr>
+            <td style="border:1px solid #cbd5e1;padding:6px 8px;white-space:nowrap;">${e.date || ''}</td>
+            <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;font-weight:600;">${this.fmt(e.amount)} ${ccy}</td>
+            <td style="border:1px solid #cbd5e1;padding:6px 8px;color:#334155;">${e.note || '—'}</td>
+            <td style="border:1px solid #cbd5e1;padding:4px 6px;text-align:center;">
+              <button type="button" class="ops-del-entry-btn" data-entry-id="${e.id}"
+                style="padding:3px 8px;border-radius:4px;border:1px solid #cbd5e1;background:#f8fafc;color:#475569;font-size:11.5px;font-weight:600;cursor:pointer;">
+                ဖျက်
+              </button>
+            </td>
+          </tr>
+        `).join('')
+      : `<tr><td colspan="4" style="border:1px solid #cbd5e1;padding:16px;text-align:center;color:#94a3b8;">မှတ်တမ်း မရှိသေးပါ။ အပေါ်မှ ထည့်သွင်းနိုင်ပါသည်။</td></tr>`;
+
+    return `
+      <div id="opsLedgerOverlay" style="position:fixed;inset:0;background:rgba(15,23,42,0.55);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px;">
+        <div style="background:#fff;border-radius:12px;width:100%;max-width:680px;max-height:90vh;overflow-y:auto;box-shadow:0 20px 25px -5px rgba(0,0,0,0.2);border:1px solid #cbd5e1;">
+          <div style="padding:14px 18px;border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;background:#f8fafc;border-radius:12px 12px 0 0;">
+            <div>
+              <div style="font-size:15px;font-weight:700;color:#0f172a;">${item.desc || ''}</div>
+              <div style="font-size:12px;color:#64748b;">${item.code || ''} • ${item.bu || ''} (${ccy}) • ${monthLabel}</div>
+            </div>
+            <button type="button" id="opsCloseLedgerBtn" style="padding:4px 10px;border-radius:6px;border:1px solid #cbd5e1;background:#fff;color:#334155;font-weight:700;cursor:pointer;">✕</button>
+          </div>
+
+          <div style="padding:16px 18px;">
+            <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:14px;background:#f1f5f9;padding:10px 14px;border-radius:8px;font-size:13px;">
+              <div>Budget: <strong>${this.fmt(item.est)} ${ccy}</strong></div>
+              <div style="color:#cbd5e1;">|</div>
+              <div>Total Actual (Auto-Sum): <strong style="color:#0369a1;">${this.fmt(item.act)} ${ccy}</strong></div>
+              <div style="color:#cbd5e1;">|</div>
+              <div>Variance: <strong>${this.fmt(Number(item.est || 0) - Number(item.act || 0))} ${ccy}</strong></div>
+            </div>
+
+            <div style="border:1px solid #bae6fd;background:#f0f9ff;padding:12px;border-radius:8px;margin-bottom:16px;">
+              <div style="font-size:12px;font-weight:700;color:#0369a1;margin-bottom:8px;">+ မှတ်တမ်းအသစ် ထည့်ရန် (New Entry)</div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+                <input id="opsEntryDate" type="date" value="${defaultDate}" style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:12.5px;">
+                <input id="opsEntryAmount" type="number" placeholder="Amount (${ccy})" style="flex:1;min-width:120px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:12.5px;">
+                <input id="opsEntryNote" type="text" placeholder="Note (e.g. Taxi, Invoice #...)" style="flex:2;min-width:160px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:12.5px;">
+                <button type="button" id="opsAddEntrySubmitBtn" style="padding:6px 14px;border:none;border-radius:6px;background:#0284c7;color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;">+ Add</button>
+              </div>
+            </div>
+
+            <div style="font-size:12.5px;font-weight:700;color:#334155;margin-bottom:6px;">Saved Entries (မှတ်တမ်းများ — ${entries.length} ခု)</div>
+            <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+              <thead>
+                <tr style="background:#ddebf7;">
+                  <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:left;width:110px;">Date</th>
+                  <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;width:140px;">Amount</th>
+                  <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:left;">Note</th>
+                  <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:center;width:70px;">Action</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+
+            <div style="margin-top:16px;text-align:right;">
+              <button type="button" id="opsDoneLedgerBtn" style="padding:7px 16px;border:none;border-radius:6px;background:#0f172a;color:#fff;font-size:12.5px;font-weight:600;cursor:pointer;">Done / Close</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  },
+
   renderHrSummaryTable(items, state = {}) {
     const hrItems = items.filter(i => i.source === 'hr');
     if (!hrItems.length) {
@@ -300,7 +389,6 @@ const OpsViews = {
         </div>`;
     }
 
-    // Available BUs for filter buttons
     const buSet = new Set();
     hrItems.forEach(i => buSet.add((i.bu || 'SUP').toUpperCase()));
     const buList = ['ALL', ...Array.from(buSet).sort()];
@@ -310,7 +398,6 @@ const OpsViews = {
       ? hrItems
       : hrItems.filter(i => (i.bu || 'SUP').toUpperCase() === activeBu);
 
-    // Group by BU + Currency (Native currency only — no FX / no MMK eq.)
     const groups = new Map();
     const currencyTotals = { MMK: 0, THB: 0 };
 
@@ -404,6 +491,7 @@ const OpsViews = {
     const mSel = container.querySelector('#opsMonthSelect');
     if (mSel) mSel.onchange = () => {
       state.opsMonth = mSel.value;
+      state.opsModalItemId = null;
       self.renderMonthlyMaster(container, state);
     };
 
@@ -412,12 +500,14 @@ const OpsViews = {
       state.opsRole = rSel.value;
       const role = (window.OPS_CONFIG?.ROLES || {})[rSel.value];
       state.opsTab = (!role || role.tabs === 'all') ? 'mm_master' : role.tabs[0];
+      state.opsModalItemId = null;
       self.renderMonthlyMaster(container, state);
     };
 
     container.querySelectorAll('.ops-tab-btn').forEach(btn => {
       btn.onclick = () => {
         state.opsTab = btn.dataset.tab;
+        state.opsModalItemId = null;
         self.renderMonthlyMaster(container, state);
       };
     });
@@ -435,17 +525,61 @@ const OpsViews = {
       self.renderMonthlyMaster(container, state);
     };
 
-    container.querySelectorAll('.ops-act-input').forEach(inp => {
-      inp.onchange = () => {
-        if (window.OpsStorage) OpsStorage.updateItem(monthKey, inp.dataset.id, { act: Number(inp.value) || 0 });
-        self.renderMonthlyMaster(container, state);
-      };
-    });
-
     container.querySelectorAll('.ops-fx-input').forEach(inp => {
       inp.onchange = () => {
         const val = inp.value.trim() === '' ? null : Number(inp.value);
         if (window.OpsStorage) OpsStorage.updateItem(monthKey, inp.dataset.id, { fxRate: val });
+        self.renderMonthlyMaster(container, state);
+      };
+    });
+
+    // Open Transaction Ledger Modal
+    container.querySelectorAll('.ops-open-ledger-btn').forEach(btn => {
+      btn.onclick = () => {
+        state.opsModalItemId = btn.dataset.id;
+        self.renderMonthlyMaster(container, state);
+      };
+    });
+
+    // Close Modal
+    const closeModal = () => {
+      state.opsModalItemId = null;
+      self.renderMonthlyMaster(container, state);
+    };
+    const closeBtn = container.querySelector('#opsCloseLedgerBtn');
+    const doneBtn = container.querySelector('#opsDoneLedgerBtn');
+    const overlay = container.querySelector('#opsLedgerOverlay');
+    if (closeBtn) closeBtn.onclick = closeModal;
+    if (doneBtn) doneBtn.onclick = closeModal;
+    if (overlay) overlay.onclick = (e) => { if (e.target === overlay) closeModal(); };
+
+    // Add Entry in Modal
+    const addEntryBtn = container.querySelector('#opsAddEntrySubmitBtn');
+    if (addEntryBtn && state.opsModalItemId) {
+      addEntryBtn.onclick = () => {
+        const date = container.querySelector('#opsEntryDate')?.value || `${monthKey}-01`;
+        const amount = Number(container.querySelector('#opsEntryAmount')?.value || 0);
+        const note = container.querySelector('#opsEntryNote')?.value || '';
+        if (!amount || isNaN(amount)) {
+          alert('ကျေးဇူးပြု၍ Amount ပမာဏ မှန်ကန်စွာ ထည့်သွင်းပါ။');
+          return;
+        }
+        if (window.OpsStorage) {
+          OpsStorage.addEntry(monthKey, state.opsModalItemId, { date, amount, note });
+        }
+        self.renderMonthlyMaster(container, state);
+      };
+    }
+
+    // Delete Entry in Modal
+    container.querySelectorAll('.ops-del-entry-btn').forEach(btn => {
+      btn.onclick = () => {
+        if (!state.opsModalItemId) return;
+        const ok = confirm('ဤမှတ်တမ်းကို ဖျက်ရန် သေချာပါသလား?');
+        if (!ok) return;
+        if (window.OpsStorage) {
+          OpsStorage.deleteEntry(monthKey, state.opsModalItemId, btn.dataset.entryId);
+        }
         self.renderMonthlyMaster(container, state);
       };
     });
