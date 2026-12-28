@@ -2,6 +2,7 @@
  * opsViews.js — Part 2: Monthly Ops & Budget Master (Exact Excel Hierarchy UI)
  * - Actual column: Transaction Ledger Modal (+ Add / Delete) ဖြင့် Auto-Sum တွက်ချက်ပေးသည်။
  * - 9. HR Cost Summary: BU filter buttons (All / BPO / CS / etc.) + Native Currency only (No FX / No MMK eq.)
+ * - Export Excel: Styled .xlsx (Borders, Column Widths, Header/Subtotal Fills) via ExcelExportHelper
  */
 const OpsViews = {
   fmt(n) {
@@ -81,6 +82,7 @@ const OpsViews = {
                   <input id="opsDefaultFxInput" type="number" value="${defaultFx}" style="width:68px;padding:5px 6px;border-radius:6px;border:1px solid #475569;background:#fff;color:#0f172a;font-weight:600;text-align:right;">
                 </label>
               ` : ''}
+              <button id="opsExportExcelBtn" type="button" style="padding:6px 12px;border-radius:6px;border:1px solid #475569;background:#334155;color:#fff;font-size:12px;font-weight:600;cursor:pointer;">Export Excel</button>
               <button id="opsAddItemBtn" type="button" style="padding:6px 12px;border-radius:6px;border:none;background:#0284c7;color:#fff;font-size:12px;font-weight:600;cursor:pointer;">+ Budget No.</button>
               <button id="opsSaveSyncBtn" type="button" style="padding:6px 12px;border-radius:6px;border:none;background:#059669;color:#fff;font-size:12px;font-weight:600;cursor:pointer;">Save & Sync Actuals</button>
             </div>
@@ -110,7 +112,7 @@ const OpsViews = {
       </div>
     `;
 
-    this.bindEvents(container, state, monthKey, isCurrent);
+    this.bindEvents(container, state, monthKey, isCurrent, activeTab, items, monthLabel);
   },
 
   filterItemsForTab(items, tab) {
@@ -485,7 +487,97 @@ const OpsViews = {
     `;
   },
 
-  bindEvents(container, state, monthKey, isCurrent) {
+  exportCurrentTabExcel(activeTab, items, state, monthKey, monthLabel) {
+    if (!window.ExcelExportHelper) {
+      alert('excelExport.js မပါသေးပါ။');
+      return;
+    }
+
+    if (activeTab.type === 'hr') {
+      const hrItems = items.filter(i => i.source === 'hr');
+      const activeBu = (state.hrBuFilter || 'ALL').toUpperCase();
+      const filtered = activeBu === 'ALL'
+        ? hrItems
+        : hrItems.filter(i => (i.bu || 'SUP').toUpperCase() === activeBu);
+
+      const columns = [
+        { header: 'Code', key: 'code', width: 12, align: 'left' },
+        { header: 'Employee / Item', key: 'desc', width: 38, align: 'left' },
+        { header: 'BU', key: 'bu', width: 10, align: 'center' },
+        { header: 'CCY', key: 'ccy', width: 8, align: 'center' },
+        { header: 'Amount (Native)', key: 'amt', width: 18, align: 'right', numFmt: '#,##0' }
+      ];
+
+      const rows = filtered.map(i => ({
+        code: i.code,
+        desc: i.desc,
+        bu: (i.bu || 'SUP').toUpperCase(),
+        ccy: i.ccy === 'THB' ? 'THB' : 'MMK',
+        amt: Number(i.act || i.est || 0)
+      }));
+
+      window.ExcelExportHelper.exportTableToXlsx({
+        filename: `SNV_HR_Summary_${monthKey}_${activeBu}.xlsx`,
+        sheetName: `HR_${monthKey}`,
+        title: `9. HR Cost Summary — ${monthLabel} (${activeBu})`,
+        columns,
+        rows
+      });
+      return;
+    }
+
+    const filtered = this.filterItemsForTab(items, activeTab);
+    const columns = [
+      { header: 'No', key: 'code', width: 12, align: 'left' },
+      { header: 'Description', key: 'desc', width: 40, align: 'left' },
+      { header: 'BU', key: 'bu', width: 10, align: 'center' },
+      { header: 'CCY', key: 'ccy', width: 8, align: 'center' },
+      { header: 'Budget', key: 'est', width: 16, align: 'right', numFmt: '#,##0' },
+      { header: 'Actual', key: 'act', width: 16, align: 'right', numFmt: '#,##0' },
+      { header: 'Variance', key: 'var', width: 16, align: 'right', numFmt: '#,##0' },
+      { header: 'Note', key: 'note', width: 28, align: 'left' }
+    ];
+
+    let totEst = 0, totAct = 0;
+    const rows = filtered.map(i => {
+      const est = Number(i.est || 0);
+      const act = Number(i.act || 0);
+      totEst += est;
+      totAct += act;
+      return {
+        code: i.code || '',
+        desc: i.desc || '',
+        bu: i.bu || '',
+        ccy: i.ccy || 'MMK',
+        est,
+        act,
+        var: est - act,
+        note: i.note || ''
+      };
+    });
+
+    rows.push({
+      _style: 'total',
+      code: '',
+      desc: 'Total',
+      bu: '',
+      ccy: '',
+      est: totEst,
+      act: totAct,
+      var: totEst - totAct,
+      note: ''
+    });
+
+    window.ExcelExportHelper.exportTableToXlsx({
+      filename: `SNV_${activeTab.id}_${monthKey}.xlsx`,
+      sheetName: activeTab.id,
+      title: `${activeTab.label} — ${monthLabel}`,
+      columns,
+      rows
+    });
+  },
+
+  bindEvents(container, state, monthKey, isCurrent, activeTab, items, monthLabel) {
     const self = this;
 
     const mSel = container.querySelector('#opsMonthSelect');
@@ -532,6 +624,11 @@ const OpsViews = {
         self.renderMonthlyMaster(container, state);
       };
     });
+
+    const expBtn = container.querySelector('#opsExportExcelBtn');
+    if (expBtn) expBtn.onclick = () => {
+      self.exportCurrentTabExcel(activeTab, items, state, monthKey, monthLabel);
+    };
 
     // Open Transaction Ledger Modal
     container.querySelectorAll('.ops-open-ledger-btn').forEach(btn => {
