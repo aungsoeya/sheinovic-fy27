@@ -1,8 +1,46 @@
 /* =====================================================================
- * 6. AUTH MODULE (js/auth.js)
- * Username & Password Login Gate (Same Role for All Users)
- * ===================================================================== */
+- 6. AUTH MODULE (js/auth.js)
+- Username & Password Login Gate with Role Support (Backward Compatible)
+- Supports both:
+    users[name] = "password"                      -> role defaults to 'super_admin' (admin) or 'staff'
+    users[name] = { pass: "password", role: "..." }
+- ===================================================================== */
 const AuthModule = {
+  ROLE_KEY: 'snv_fy27_user_role',
+
+  getUserRole() {
+    try {
+      return sessionStorage.getItem(this.ROLE_KEY) || '';
+    } catch (_) {
+      return '';
+    }
+  },
+
+  setUserRole(role) {
+    try {
+      if (role) sessionStorage.setItem(this.ROLE_KEY, role);
+      else sessionStorage.removeItem(this.ROLE_KEY);
+    } catch (_) {}
+  },
+
+  _resolveEntry(users, name) {
+    const entry = users ? users[name] : null;
+    if (!entry) return null;
+    if (typeof entry === 'string') {
+      return {
+        pass: entry,
+        role: name === 'admin' ? 'super_admin' : 'super_admin'
+      };
+    }
+    if (typeof entry === 'object') {
+      return {
+        pass: entry.pass || entry.password || '',
+        role: entry.role || (name === 'admin' ? 'super_admin' : 'super_admin')
+      };
+    }
+    return null;
+  },
+
   init(getUsers, onLoginSuccess) {
     const loginScreen = document.getElementById('login-screen');
     const appShell = document.getElementById('app-shell');
@@ -19,16 +57,25 @@ const AuthModule = {
       };
     }
 
-    const showApp = (user) => {
+    const showApp = (user, role) => {
       loginScreen.classList.add('hidden');
       appShell.classList.remove('hidden');
-      document.getElementById('active-user-badge').textContent = '👤 ' + user;
-      onLoginSuccess(user);
+      const resolvedRole = role || this.getUserRole() || 'super_admin';
+      this.setUserRole(resolvedRole);
+      const badge = document.getElementById('active-user-badge');
+      if (badge) {
+        badge.textContent = `👤 ${user}${resolvedRole ? ' (' + resolvedRole + ')' : ''}`;
+      }
+      if (typeof onLoginSuccess === 'function') {
+        onLoginSuccess(user, resolvedRole);
+      }
     };
 
     const currentUser = StorageModule.getUser();
     if (currentUser) {
-      showApp(currentUser);
+      const users = (typeof getUsers === 'function' ? getUsers() : null) || ConfigModule.USERS;
+      const entry = this._resolveEntry(users, currentUser);
+      showApp(currentUser, this.getUserRole() || (entry && entry.role) || 'super_admin');
     } else {
       loginScreen.classList.remove('hidden');
       appShell.classList.add('hidden');
@@ -38,14 +85,17 @@ const AuthModule = {
       const name = inpUser.value.trim().toLowerCase();
       const pass = inpPass.value;
       const users = (typeof getUsers === 'function' ? getUsers() : null) || ConfigModule.USERS;
-      if (!name || !pass || users[name] !== pass) {
+      const entry = this._resolveEntry(users, name);
+
+      if (!name || !pass || !entry || entry.pass !== pass) {
         err.textContent = 'Username သို့မဟုတ် Password မှားယွင်းနေပါသည်။';
         err.classList.remove('hidden');
         return;
       }
       err.classList.add('hidden');
       StorageModule.setUser(name);
-      showApp(name);
+      this.setUserRole(entry.role);
+      showApp(name, entry.role);
     };
 
     document.getElementById('btn-login').onclick = attemptLogin;
@@ -54,6 +104,7 @@ const AuthModule = {
 
     document.getElementById('btn-logout').onclick = () => {
       StorageModule.setUser('');
+      this.setUserRole('');
       inpUser.value = '';
       inpPass.value = '';
       appShell.classList.add('hidden');
@@ -61,3 +112,5 @@ const AuthModule = {
     };
   }
 };
+
+window.AuthModule = AuthModule;
