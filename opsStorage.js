@@ -1,14 +1,14 @@
 /**
- * opsStorage.js — Part 2 Cash Budget Storage (Synced with Part 1 StorageModule.loadData)
- * v6 (Fixed):
+ * opsStorage.js — Part 2 Cash Budget Storage (Synced with Part 1 + Firebase Cloud ops_v6)
+ * v6 (Cloud Sync Ready):
  * 1) Live Budget Estimate Refresh: getMonthData() ခေါ်တိုင်း Part 1 မှ est ကို အသစ်ဆွဲယူသည်။
- *    (Part 2 တွင် ထည့်ထားသော entries[] Transaction Ledger များ မပျောက်ပါ။)
  * 2) Safe 50/50 Merge: sourceIds ကို အများဆုံး ၂ ကြောင်း (CS+BPO) သာ ပေါင်းစပ်သည်။
  * 3) Precision FX: MMK eq. ÷ 160 ကို ဒသမ ၂ နေရာ (2 decimals) ဖြင့် တွက်ချက်၍ Rounding Drift လျှော့ချသည်။
- * 4) Save & Sync Actuals: THB items များကို × fxRate ပြန်မြှောက်ပြီး Part 1 actuals[mIdx] ကို Safe Update လုပ်သည်။
+ * 4) Cloud Sync: Entry Add/Delete, FX Change, Custom Item Add လုပ်တိုင်း Firebase ops_v6 သို့ Auto-Sync လုပ်သည်။
  */
 const OpsStorage = {
   _cache: null,
+  _cloudSaveTimer: null,
   KEY: 'snv_fy27_monthly_ops_v6',
 
   _monthIndex(monthKey) {
@@ -69,6 +69,14 @@ const OpsStorage = {
     return item.entries;
   },
 
+  applyRemoteData(remoteObj) {
+    if (!remoteObj || typeof remoteObj !== 'object' || !remoteObj.months) return;
+    this._cache = remoteObj;
+    try {
+      localStorage.setItem(this.KEY, JSON.stringify(this._cache));
+    } catch (_) {}
+  },
+
   _extractItemsForMonth(monthKey, defaultFx = 160) {
     const p1 = this._loadPart1();
     const mIdx = this._monthIndex(monthKey);
@@ -95,7 +103,6 @@ const OpsStorage = {
         let act = Array.isArray(row.actuals) ? Number(row.actuals[mIdx] || 0) : 0;
         let convertedFromMmkEq = false;
 
-        // Thailand Supporting (MMK eq.) ဖြစ်ပါက THB အဖြစ် ÷ 160 (2 decimals) ပြောင်းမည်
         if (this._isEquivalentItem(rawDesc)) {
           if (this._isThailandSupportingEq(rawDesc)) {
             est = this._round2(est / fx);
@@ -110,8 +117,6 @@ const OpsStorage = {
           }
         }
 
-        // 50% Supporting item (MMK ရော TH eq. ပါ) ကို SUP (100%) တစ်ကြောင်းတည်း ပေါင်းမည်
-        // Safety guard: တစ်ခုလျှင် sourceIds အများဆုံး ၂ ကြောင်း (CS+BPO) သာ ပေါင်းမည်
         if (isHalf && !isRev) {
           const cleanDesc = this._cleanDesc(rawDesc);
           const key = `${ccy}|${code}|${cleanDesc.toLowerCase()}`;
@@ -158,7 +163,6 @@ const OpsStorage = {
           return;
         }
 
-        // Regular item
         out.push({
           id: row.id || `bi-${idx}`,
           source: 'budget',
@@ -183,7 +187,7 @@ const OpsStorage = {
       });
     }
 
-    // 2) hrRows (57 items) — HR Cost Summary tab (Admin Only) အတွက် သီးသန့်
+    // 2) hrRows (57 items)
     if (Array.isArray(p1.hrRows)) {
       p1.hrRows.forEach((row, idx) => {
         if (!row) return;
@@ -222,10 +226,17 @@ const OpsStorage = {
     return this._cache;
   },
 
-  _saveAll() {
+  _saveAll(syncCloud = false) {
     try {
       localStorage.setItem(this.KEY, JSON.stringify(this._cache));
     } catch (_) {}
+
+    if (syncCloud && typeof StorageModule !== 'undefined' && typeof StorageModule.saveOpsData === 'function') {
+      clearTimeout(this._cloudSaveTimer);
+      this._cloudSaveTimer = setTimeout(() => {
+        StorageModule.saveOpsData(this._cache);
+      }, 250);
+    }
   },
 
   _refreshEstimatesFromPart1(monthKey, monthData) {
@@ -261,9 +272,8 @@ const OpsStorage = {
         defaultFx,
         items: this._extractItemsForMonth(monthKey, defaultFx)
       };
-      this._saveAll();
+      this._saveAll(false);
     } else {
-      // Part 1 မှ Budget Estimates (est) ကို အမြဲတမ်း အသစ်ပြန်ဆွဲယူပြီး entries[] ကို ထိန်းသိမ်းထားမည်
       this._refreshEstimatesFromPart1(monthKey, existing);
       existing.items.forEach(item => this._ensureEntries(item, monthKey));
     }
@@ -273,7 +283,7 @@ const OpsStorage = {
   setDefaultFx(monthKey, fx) {
     const m = this.getMonthData(monthKey);
     m.defaultFx = Number(fx) || 160;
-    this._saveAll();
+    this._saveAll(true);
   },
 
   updateItem(monthKey, itemId, patch) {
@@ -281,7 +291,7 @@ const OpsStorage = {
     const target = m.items.find(i => String(i.id) === String(itemId));
     if (target) {
       Object.assign(target, patch);
-      this._saveAll();
+      this._saveAll(true);
     }
   },
 
@@ -301,7 +311,7 @@ const OpsStorage = {
       note: String(entry.note || '').trim()
     });
     target.act = this._round2(target.entries.reduce((sum, e) => sum + Number(e.amount || 0), 0));
-    this._saveAll();
+    this._saveAll(true);
     return target;
   },
 
@@ -313,7 +323,7 @@ const OpsStorage = {
     this._ensureEntries(target, monthKey);
     target.entries = target.entries.filter(e => String(e.id) !== String(entryId));
     target.act = this._round2(target.entries.reduce((sum, e) => sum + Number(e.amount || 0), 0));
-    this._saveAll();
+    this._saveAll(true);
     return target;
   },
 
@@ -335,11 +345,11 @@ const OpsStorage = {
       fxRate: item.fxRate ? Number(item.fxRate) : null,
       note: item.note || ''
     });
-    this._saveAll();
+    this._saveAll(true);
   },
 
   saveAndSyncActuals(monthKey) {
-    this._saveAll();
+    this._saveAll(true);
     const m = this.getMonthData(monthKey);
     const mIdx = this._monthIndex(monthKey);
     const defaultFx = Number(m.defaultFx || 160);
@@ -371,7 +381,7 @@ const OpsStorage = {
         }
       });
 
-      StorageModule.saveData(p1);
+      StorageModule.saveData(p1, StorageModule.getUser(), `Synced Monthly Ops (${monthKey}) Actuals`);
     }
   }
 };
