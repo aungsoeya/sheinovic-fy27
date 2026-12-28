@@ -1,42 +1,88 @@
 /**
- * opsStorage.js — Part 2 Storage + Safe Actuals Sync to Part 1
- * Part 1 estimates ကို မပြောင်းဘဲ actuals ကိုသာ သီးသန့် sync လုပ်သည်။
+ * opsStorage.js — Part 2 Storage synced directly with Part 1 (StorageModule.loadData)
+ * budgetItems (108) နှင့် hrRows (57) ကို လအလိုက် တိုက်ရိုက်ဆွဲယူပြီး
+ * Save & Sync လုပ်လျှင် Part 1 ရဲ့ actuals[monthIndex] ကိုသာ Safe Update လုပ်သည်။
  */
 const OpsStorage = {
   _cache: null,
+  KEY: 'snv_fy27_monthly_ops_v3',
 
-  _defaultItems() {
-    const base = [
-      { id: 'rev-cs-1', code: 'R-1.5', kind: 'rev', desc: 'Screening Fee / Exam Fee', bu: 'CS', ccy: 'MMK', est: 0, act: 0, fxRate: null, note: '' },
-      { id: 'exp-e1-1', code: 'E-1.1', kind: 'exp', desc: 'Lawyer Fee', bu: 'CS', ccy: 'MMK', est: 270000, act: 0, fxRate: null, note: '' },
-      { id: 'exp-hr-1', code: 'E-2.1.1', kind: 'exp', desc: 'Salary - basic (BPO Team)', bu: 'BPO', ccy: 'MMK', est: 2500000, act: 0, fxRate: null, note: '' },
-      { id: 'exp-hr-2', code: 'E-2.1.1', kind: 'exp', desc: 'Salary - basic (CS Team)', bu: 'CS', ccy: 'MMK', est: 1700000, act: 0, fxRate: null, note: '' },
-      { id: 'exp-hr-3', code: 'E-2.1.1', kind: 'exp', desc: 'Salary - basic (Supporting)', bu: 'SUP', ccy: 'MMK', est: 3350000, act: 0, fxRate: null, note: '' },
-      { id: 'exp-sup-1', code: 'E-2.3.11', kind: 'exp', desc: 'Electric Bill (MM Supporting)', bu: 'SUP', ccy: 'MMK', est: 400000, act: 0, fxRate: null, note: '100% Cash' },
-      { id: 'exp-th-1', code: 'E-2.3.5', kind: 'exp', desc: 'Office Internet (TH Supporting)', bu: 'SUP', ccy: 'THB', est: 12000, act: 0, fxRate: null, note: 'Per-item FX supported' }
-    ];
+  _monthIndex(monthKey) {
+    // '2027-01' -> 0 ... '2027-12' -> 11
+    const parts = String(monthKey || '2027-01').split('-');
+    const m = parseInt(parts[1], 10);
+    if (isNaN(m) || m < 1 || m > 12) return 0;
+    return m - 1;
+  },
 
-    if (window.SEED_DATA && Array.isArray(window.SEED_DATA.items) && window.SEED_DATA.items.length > 0) {
-      return window.SEED_DATA.items.map((row, idx) => ({
-        id: row.id || `seed-${idx}`,
-        code: row.code || row.budgetNo || `E-2.3.${idx + 1}`,
-        kind: row.kind === 'rev' || row.type === 'rev' ? 'rev' : 'exp',
-        desc: row.desc || row.name || row.description || 'Budget Item',
-        bu: row.bu || 'SUP',
-        ccy: row.ccy === 'THB' ? 'THB' : 'MMK',
-        est: Number(row.est || row.budget || 0),
-        act: 0,
-        fxRate: null,
-        note: row.note || ''
-      }));
+  _loadPart1() {
+    if (typeof StorageModule !== 'undefined' && typeof StorageModule.loadData === 'function') {
+      return StorageModule.loadData();
     }
-    return base;
+    return null;
+  },
+
+  _extractItemsForMonth(monthKey) {
+    const p1 = this._loadPart1();
+    const mIdx = this._monthIndex(monthKey);
+    const out = [];
+
+    if (!p1) return out;
+
+    // 1) budgetItems (108 items)
+    if (Array.isArray(p1.budgetItems)) {
+      p1.budgetItems.forEach((row, idx) => {
+        if (!row) return;
+        const code = String(row.code || '');
+        const cat = String(row.category || '').toLowerCase();
+        const isRev = cat.includes('rev') || /^r-?/i.test(code);
+        const est = Array.isArray(row.targets) ? Number(row.targets[mIdx] || 0) : 0;
+        const act = Array.isArray(row.actuals) ? Number(row.actuals[mIdx] || 0) : 0;
+
+        out.push({
+          id: row.id || `bi-${idx}`,
+          source: 'budget',
+          code,
+          kind: isRev ? 'rev' : 'exp',
+          desc: row.desc || row.name || '',
+          bu: String(row.bu_id || row.bu || 'SUP').toUpperCase(),
+          ccy: row.ccy === 'THB' ? 'THB' : 'MMK',
+          est,
+          act,
+          fxRate: null,
+          note: row.note || ''
+        });
+      });
+    }
+
+    // 2) hrRows (57 items) — HR Cost Summary tab အတွက်
+    if (Array.isArray(p1.hrRows)) {
+      p1.hrRows.forEach((row, idx) => {
+        if (!row) return;
+        const monthlyAmt = Array.isArray(row.monthly) ? Number(row.monthly[mIdx] || 0) : 0;
+        out.push({
+          id: row.id || `hr-${idx}`,
+          source: 'hr',
+          code: String(row.code || 'E-2.1.1'),
+          kind: 'exp',
+          desc: row.name ? `${row.name}${row.comp ? ' — ' + row.comp : ''}` : (row.comp || 'HR Cost'),
+          bu: String(row.bu_id || row.bu || 'SUP').toUpperCase(),
+          ccy: row.ccy === 'THB' ? 'THB' : 'MMK',
+          est: monthlyAmt,
+          act: monthlyAmt,
+          fxRate: null,
+          note: row.comp || ''
+        });
+      });
+    }
+
+    return out;
   },
 
   _loadAll() {
     if (this._cache) return this._cache;
     try {
-      const raw = localStorage.getItem(OPS_CONFIG.STORAGE_KEY);
+      const raw = localStorage.getItem(this.KEY);
       this._cache = raw ? JSON.parse(raw) : { months: {} };
     } catch (_) {
       this._cache = { months: {} };
@@ -47,16 +93,19 @@ const OpsStorage = {
 
   _saveAll() {
     try {
-      localStorage.setItem(OPS_CONFIG.STORAGE_KEY, JSON.stringify(this._cache));
+      localStorage.setItem(this.KEY, JSON.stringify(this._cache));
     } catch (_) {}
   },
 
   getMonthData(monthKey) {
     const all = this._loadAll();
-    if (!all.months[monthKey]) {
+    const existing = all.months[monthKey];
+
+    // မရှိသေးလျှင် သို့မဟုတ် item အရေအတွက် နည်းနေလျှင် Part 1 မှ အပြည့်ပြန်ဆွဲမည်
+    if (!existing || !Array.isArray(existing.items) || existing.items.length < 15) {
       all.months[monthKey] = {
-        defaultFx: OPS_CONFIG.DEFAULT_EST_FX,
-        items: this._defaultItems()
+        defaultFx: (window.OPS_CONFIG && window.OPS_CONFIG.DEFAULT_EST_FX) || 160,
+        items: this._extractItemsForMonth(monthKey)
       };
       this._saveAll();
     }
@@ -65,7 +114,7 @@ const OpsStorage = {
 
   setDefaultFx(monthKey, fx) {
     const m = this.getMonthData(monthKey);
-    m.defaultFx = Number(fx) || OPS_CONFIG.DEFAULT_EST_FX;
+    m.defaultFx = Number(fx) || 160;
     this._saveAll();
   },
 
@@ -82,10 +131,11 @@ const OpsStorage = {
     const m = this.getMonthData(monthKey);
     m.items.push({
       id: item.id || `custom-${Date.now()}`,
+      source: 'custom',
       code: item.code || 'E-2.3.99',
       kind: item.kind === 'rev' ? 'rev' : 'exp',
       desc: item.desc || 'New Budget Item',
-      bu: item.bu || 'CS',
+      bu: String(item.bu || 'CS').toUpperCase(),
       ccy: item.ccy === 'THB' ? 'THB' : 'MMK',
       est: Number(item.est || 0),
       act: Number(item.act || 0),
@@ -98,13 +148,19 @@ const OpsStorage = {
   saveAndSyncActuals(monthKey) {
     this._saveAll();
     const m = this.getMonthData(monthKey);
-    // Part 1 state ရှိလျှင် actuals map ကိုသာ update လုပ်ပြီး estimates ကို မထိခိုက်ပါ
-    if (window.appState && window.appState.part1Actuals) {
-      window.appState.part1Actuals[monthKey] = m.items.reduce((acc, item) => {
-        const fx = item.ccy === 'THB' ? Number(item.fxRate || m.defaultFx || OPS_CONFIG.DEFAULT_EST_FX) : 1;
-        acc[item.code] = (acc[item.code] || 0) + Number(item.act || 0) * fx;
-        return acc;
-      }, {});
+    const mIdx = this._monthIndex(monthKey);
+    const p1 = this._loadPart1();
+
+    if (p1 && Array.isArray(p1.budgetItems) && typeof StorageModule.saveData === 'function') {
+      m.items.forEach(item => {
+        if (item.source !== 'budget') return;
+        const target = p1.budgetItems.find(b => String(b.id) === String(item.id));
+        if (target && Array.isArray(target.actuals)) {
+          target.actuals[mIdx] = Number(item.act || 0);
+        }
+      });
+      // Part 1 targets များကို မထိခိုက်ဘဲ actuals သာ သိမ်းဆည်းမည်
+      StorageModule.saveData(p1);
     }
   }
 };
