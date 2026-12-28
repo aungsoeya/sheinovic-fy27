@@ -1,7 +1,7 @@
 /* =====================================================================
- * 7. APP CONTROLLER MODULE (js/app.js)
- * Main Navigation, Lifecycle & Real-time Sync Controller
- * ===================================================================== */
+- 7. APP CONTROLLER MODULE (js/app.js)
+- Main Navigation, Lifecycle, Real-time Sync & Styled ExcelJS Export
+- ===================================================================== */
 const AppModule = {
   state: null,
   currentUser: '',
@@ -42,16 +42,152 @@ const AppModule = {
     this.updateFooter();
     this.showToast(msg);
   },
-  exportExcel() {
+  async exportExcel() {
     try {
       const table = document.querySelector('#app-root table');
-      if (!table) { this.showToast('Export လုပ်ရန် ဇယား (Table) မရှိသေးပါ။'); return; }
-      if (typeof XLSX === 'undefined') { this.showToast('Excel Library load မဖြစ်သေးပါ။'); return; }
+      if (!table) {
+        this.showToast('Export လုပ်ရန် ဇယား (Table) မရှိသေးပါ။');
+        return;
+      }
+
       const tabName = (this.ui.activeTab || 'report').replace(/[^a-zA-Z0-9_-]/g, '_');
+      const fileName = `SHEINOVIC_FY27_${tabName}_${new Date().toISOString().slice(0, 10)}.xlsx`;
+
+      // ExcelJS ရရှိပါက Borders, Header Fill, Column Widths, Number Formats ဖြင့် ထုတ်မည်
+      if (typeof ExcelJS !== 'undefined') {
+        const wb = new ExcelJS.Workbook();
+        const ws = wb.addWorksheet(tabName.slice(0, 31));
+
+        const thinBorder = {
+          top: { style: 'thin', color: { argb: 'FF94A3B8' } },
+          bottom: { style: 'thin', color: { argb: 'FF94A3B8' } },
+          left: { style: 'thin', color: { argb: 'FF94A3B8' } },
+          right: { style: 'thin', color: { argb: 'FF94A3B8' } }
+        };
+
+        const trs = Array.from(table.querySelectorAll('tr'));
+        const occupied = new Set();
+        const colWidths = [];
+        let headerRowCount = 0;
+
+        trs.forEach((tr, rIdx) => {
+          const isHead = tr.closest('thead') !== null;
+          if (isHead) headerRowCount = rIdx + 1;
+
+          const rowText = (tr.innerText || '').trim();
+          const isTotalRow = /total\s+estimated|combined\s+hr|grand\s+total|^total\b/i.test(rowText);
+          const isSubtotalRow = /subtotal|sub-total/i.test(rowText);
+
+          let cIdx = 0;
+          const cells = Array.from(tr.querySelectorAll('th, td'));
+          const excelRow = ws.getRow(rIdx + 1);
+
+          cells.forEach((el) => {
+            while (occupied.has(`${rIdx},${cIdx}`)) cIdx++;
+
+            const colspan = parseInt(el.getAttribute('colspan') || '1', 10);
+            const rowspan = parseInt(el.getAttribute('rowspan') || '1', 10);
+
+            for (let dr = 0; dr < rowspan; dr++) {
+              for (let dc = 0; dc < colspan; dc++) {
+                occupied.add(`${rIdx + dr},${cIdx + dc}`);
+              }
+            }
+
+            // Input value ရှိရင် input value ကို ယူမည်
+            const inputEl = el.querySelector('input, select');
+            let rawText = inputEl ? (inputEl.value ?? '') : (el.innerText || '');
+            rawText = String(rawText).replace(/\s+/g, ' ').trim();
+
+            // Numeric string စစ်ဆေးခြင်း
+            const cleanedNum = rawText.replace(/,/g, '');
+            const isNum = cleanedNum !== '' && /^-?\d+(\.\d+)?$/.test(cleanedNum) && !/^0\d+/.test(cleanedNum);
+            const cellVal = isNum ? Number(cleanedNum) : rawText;
+
+            const excelCell = excelRow.getCell(cIdx + 1);
+            excelCell.value = cellVal;
+            excelCell.border = thinBorder;
+
+            if (isNum) {
+              excelCell.numFmt = '#,##0';
+            }
+
+            const alignRight = isNum || el.style?.textAlign === 'right' || el.classList?.contains('text-right');
+            const alignCenter = el.style?.textAlign === 'center' || el.classList?.contains('text-center');
+
+            excelCell.alignment = {
+              vertical: 'middle',
+              horizontal: alignCenter ? 'center' : (alignRight ? 'right' : 'left'),
+              wrapText: true
+            };
+
+            if (isHead) {
+              excelCell.font = { name: 'Calibri', size: 10.5, bold: true, color: { argb: 'FFFFFFFF' } };
+              excelCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A8A' } };
+            } else if (isTotalRow) {
+              excelCell.font = { name: 'Calibri', size: 10.5, bold: true, color: { argb: 'FF0F172A' } };
+              excelCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDDEBF7' } };
+            } else if (isSubtotalRow) {
+              excelCell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FF0F172A' } };
+              excelCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2EFDA' } };
+            } else {
+              excelCell.font = { name: 'Calibri', size: 10, color: { argb: 'FF0F172A' } };
+            }
+
+            if (colspan > 1 || rowspan > 1) {
+              ws.mergeCells(rIdx + 1, cIdx + 1, rIdx + rowspan, cIdx + colspan);
+              for (let dr = 0; dr < rowspan; dr++) {
+                for (let dc = 0; dc < colspan; dc++) {
+                  ws.getRow(rIdx + 1 + dr).getCell(cIdx + 1 + dc).border = thinBorder;
+                }
+              }
+            } else {
+              const strLen = String(rawText).length;
+              colWidths[cIdx] = Math.min(Math.max(colWidths[cIdx] || 11, strLen + (cIdx === 0 ? 4 : 3)), 44);
+            }
+
+            cIdx += colspan;
+          });
+
+          excelRow.height = isHead ? 24 : (isTotalRow ? 22 : 19);
+        });
+
+        colWidths.forEach((w, idx) => {
+          ws.getColumn(idx + 1).width = w || 14;
+        });
+
+        if (headerRowCount > 0) {
+          ws.views = [{ state: 'frozen', ySplit: headerRowCount }];
+        }
+
+        const buffer = await wb.xlsx.writeBuffer();
+        const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        this.showToast('Excel ဖိုင် (Borders & Styling အပြည့်) ဒေါင်းလုဒ်ဆွဲပြီးပါပြီ။');
+        return;
+      }
+
+      // Fallback: SheetJS
+      if (typeof XLSX === 'undefined') {
+        this.showToast('Excel Library load မဖြစ်သေးပါ။');
+        return;
+      }
       const wb = XLSX.utils.table_to_book(table, { sheet: tabName.slice(0, 31), raw: false });
       const ws = wb.Sheets[wb.SheetNames[0]];
       const range = XLSX.utils.decode_range(ws['!ref']);
-      const thinBorder = { top: { style: 'thin', color: { rgb: 'CBD5E1' } }, bottom: { style: 'thin', color: { rgb: 'CBD5E1' } }, left: { style: 'thin', color: { rgb: 'CBD5E1' } }, right: { style: 'thin', color: { rgb: 'CBD5E1' } } };
+      const thinBorder = {
+        top: { style: 'thin', color: { rgb: 'CBD5E1' } },
+        bottom: { style: 'thin', color: { rgb: 'CBD5E1' } },
+        left: { style: 'thin', color: { rgb: 'CBD5E1' } },
+        right: { style: 'thin', color: { rgb: 'CBD5E1' } }
+      };
       const colWidths = [];
       for (let R = range.s.r; R <= range.e.r; R++) {
         for (let C = range.s.c; C <= range.e.c; C++) {
@@ -64,9 +200,11 @@ const AppModule = {
         }
       }
       ws['!cols'] = colWidths.map(w => ({ wch: w }));
-      XLSX.writeFile(wb, `SHEINOVIC_FY27_${tabName}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      XLSX.writeFile(wb, fileName);
       this.showToast('Excel ဖိုင် ဒေါင်းလုဒ်ဆွဲပြီးပါပြီ။');
-    } catch (err) { this.showToast('Export Error: ' + err.message); }
+    } catch (err) {
+      this.showToast('Export Error: ' + err.message);
+    }
   },
   updateFooter() {
     const meta = this.state.meta || {};
