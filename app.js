@@ -25,7 +25,10 @@ const AppModule = {
     hrCCY: 'ALL',
     hrMonths: [0, 1, 2],
     inputMonth: 0,
-    inputBU: 'CS'
+    inputBU: 'CS',
+    opsRole: 'admin',
+    opsSheet: 'mm_master',
+    opsMonth: 0
   },
   showToast(msg) {
     const el = document.getElementById('toast');
@@ -120,6 +123,7 @@ const AppModule = {
   renderNav() {
     const ovBtn = document.getElementById('group-overview');
     const dashBtn = document.getElementById('group-dash');
+    const opsBtn = document.getElementById('group-ops');
     const bnBtn = document.getElementById('btn-budget-notes');
     const inpBtn = document.getElementById('group-input');
     const isNotes = this.ui.group === 'dash' && this.ui.activeTab === 'dash-notes';
@@ -127,6 +131,7 @@ const AppModule = {
     const inactCls = 'px-3 py-2 text-xs font-semibold transition whitespace-nowrap border-b-2 border-transparent text-slate-300 hover:text-white hover:border-slate-500';
     if (ovBtn) ovBtn.className = this.ui.group === 'overview' ? actCls : inactCls;
     if (dashBtn) dashBtn.className = (this.ui.group === 'dash' && !isNotes) ? actCls : inactCls;
+    if (opsBtn) opsBtn.className = this.ui.group === 'ops' ? actCls : inactCls;
     if (bnBtn) bnBtn.className = isNotes ? actCls : inactCls;
     if (inpBtn) inpBtn.className = this.ui.group === 'input' ? actCls : inactCls;
 
@@ -135,7 +140,7 @@ const AppModule = {
     const subNav = document.getElementById('sub-nav');
     if (!subNav) return;
 
-    if (this.ui.group === 'overview' || isNotes) {
+    if (this.ui.group === 'overview' || this.ui.group === 'ops' || isNotes) {
       if (groupNav) groupNav.innerHTML = '';
       if (groupDivider) groupDivider.classList.add('hidden');
       subNav.innerHTML = '';
@@ -196,6 +201,7 @@ const AppModule = {
     };
     const t = this.ui.activeTab;
     if (this.ui.group === 'overview' || t === 'overview') ViewsModule.renderExecutiveOverview(root, this.state, this.ui, rerender);
+    else if (this.ui.group === 'ops' || t === 'ops-master') OpsViewsModule.render(root, this.state, this.ui, rerender, save);
     else if (t === 'dash-mya') ViewsModule.renderBudgetSheet(root, this.state, this.ui, 'mya', rerender);
     else if (t === 'dash-thai') ViewsModule.renderBudgetSheet(root, this.state, this.ui, 'thai', rerender);
     else if (t === 'dash-ccy-mmk') ViewsModule.renderCurrencyBudget(root, this.state, this.ui, 'MMK', rerender);
@@ -219,6 +225,8 @@ const AppModule = {
     const ovBtn = document.getElementById('group-overview');
     if (ovBtn) ovBtn.onclick = () => { this.ui.group = 'overview'; this.ui.activeTab = 'overview'; this.render(); };
     document.getElementById('group-dash').onclick = () => { this.ui.group = 'dash'; this.ui.dashGroup = this.ui.dashGroup || 'cash'; this.ui.activeTab = 'dash-ccy-mmk'; this.render(); };
+    const opsBtn = document.getElementById('group-ops');
+    if (opsBtn) opsBtn.onclick = () => { this.ui.group = 'ops'; this.ui.activeTab = 'ops-master'; this.render(); };
     const bnBtn = document.getElementById('btn-budget-notes');
     if (bnBtn) bnBtn.onclick = () => { this.ui.group = 'dash'; this.ui.activeTab = 'dash-notes'; this.render(); };
     document.getElementById('group-input').onclick = () => { this.ui.group = 'input'; this.ui.activeTab = 'input-actual'; this.render(); };
