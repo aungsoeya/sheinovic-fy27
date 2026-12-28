@@ -1,12 +1,13 @@
 /* =====================================================================
- * 3. STORAGE MODULE (js/storage.js)
- * Cloud Storage (Firebase Firestore) + Real-time Sync
- * ===================================================================== */
+- 3. STORAGE MODULE (js/storage.js)
+- Cloud Storage (Firebase Firestore) + Real-time Sync (Part 1 & Part 2)
+- ===================================================================== */
 const StorageModule = {
   db: null,
   auth: null,
   appId: typeof __app_id !== 'undefined' ? __app_id : 'sheinovic-fy27',
   docRef: null,
+  opsDocRef: null,
   userReady: false,
 
   setCloudStatus(text, cls) {
@@ -39,8 +40,12 @@ const StorageModule = {
       if (!this.auth.currentUser) return false;
       this.userReady = true;
 
+      // Part 1 Document
       this.docRef = doc(this.db, 'artifacts', this.appId, 'public', 'data', 'snv_fy27', 'main');
+      // Part 2 Document (Monthly Ops & Transaction Ledger v6)
+      this.opsDocRef = doc(this.db, 'artifacts', this.appId, 'public', 'data', 'snv_fy27', 'ops_v6');
 
+      // Listen: Part 1
       onSnapshot(
         this.docRef,
         (snap) => {
@@ -56,10 +61,30 @@ const StorageModule = {
           }
         },
         (err) => {
-          console.error('Cloud sync error:', err);
+          console.error('Cloud sync error (Part 1):', err);
           this.setCloudStatus('⚠️ Offline', 'text-rose-400');
         }
       );
+
+      // Listen: Part 2 (Ops Ledger v6)
+      onSnapshot(
+        this.opsDocRef,
+        (snap) => {
+          if (snap.exists()) {
+            const payload = snap.data();
+            if (payload && payload.jsonData && window.OpsStorage && typeof window.OpsStorage.applyRemoteData === 'function') {
+              try {
+                const parsedOps = JSON.parse(payload.jsonData);
+                window.OpsStorage.applyRemoteData(parsedOps);
+              } catch (e) {}
+            }
+          }
+        },
+        (err) => {
+          console.error('Cloud sync error (Part 2 ops_v6):', err);
+        }
+      );
+
       return true;
     } catch (e) {
       this.setCloudStatus('💾 Local Mode', 'text-amber-300');
@@ -97,6 +122,23 @@ const StorageModule = {
         });
         this.setCloudStatus('☁️ Cloud Synced', 'text-emerald-400');
       } catch (e) {
+        this.setCloudStatus('⚠️ Save Failed', 'text-rose-400');
+      }
+    }
+  },
+
+  async saveOpsData(opsObj) {
+    if (this.userReady && this.opsDocRef && window._CloudSDK) {
+      try {
+        this.setCloudStatus('⏳ Syncing Ops...', 'text-amber-300');
+        await window._CloudSDK.setDoc(this.opsDocRef, {
+          jsonData: JSON.stringify(opsObj),
+          updatedBy: this.getUser() || 'Unknown',
+          updatedAt: new Date().toLocaleString('en-GB')
+        });
+        this.setCloudStatus('☁️ Cloud Synced', 'text-emerald-400');
+      } catch (e) {
+        console.error('Ops cloud save error:', e);
         this.setCloudStatus('⚠️ Save Failed', 'text-rose-400');
       }
     }
