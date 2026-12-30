@@ -2,7 +2,7 @@
  * opsViews.js — Part 2: Monthly Ops & Budget Master (Exact Excel Hierarchy UI)
  * - Per-User Permissions: AuthModule.getUserPerms() အလိုက် Tab များ၊ MMK/THB၊
  *   Revenue၊ Salary (E-2.1.1 / E-2.1.2)၊ FX Edit နှင့် Excel Export ခွင့်တို့ကို ထိန်းချုပ်သည်။
- * - + Budget No. Modal: Revenue (R-xxx) / Expense (E-xxx) ရွေးထည့်နိုင်သည်။
+ * - + Budget No. Modal: Revenue (R-xxx) / Expense (E-xxx) ရွေးထည့်နိုင်ပြီး Duplicate Check ပါဝင်သည်။
  * - Actual column: Transaction Ledger Modal (+ Add / Delete) ဖြင့် Auto-Sum တွက်ချက်ပေးသည်။
  * - 9. HR Cost Summary: BU filter buttons (All / BPO / CS / etc.) + Native Currency only
  * - Export Excel: Styled .xlsx via ExcelExportHelper
@@ -763,6 +763,17 @@ const OpsViews = {
           alert('Budget No. နှင့် Description နှစ်ခုလုံး ဖြည့်ပေးပါ။');
           return;
         }
+
+        const isDup = items.some(i =>
+          String(i.code || '').trim().toUpperCase() === code.toUpperCase() &&
+          String(i.bu || '').toUpperCase() === bu &&
+          String(i.ccy || 'MMK').toUpperCase() === ccy
+        );
+        if (isDup) {
+          const ok = confirm(`သတိပြုရန်: ${bu} (${ccy}) တွင် Budget No. "${code}" ရှိပြီးသား ဖြစ်နေပါသည်။\nဆက်လက် ထပ်ထည့်မှာ သေချာပါသလား?`);
+          if (!ok) return;
+        }
+
         if (window.OpsStorage) {
           OpsStorage.addItem(monthKey, { kind, code, desc, bu, ccy, est, act: 0, note });
         }
