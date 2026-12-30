@@ -3,7 +3,8 @@
  * - Per-User Permissions: AuthModule.getUserPerms() အလိုက် Tab များ၊ MMK/THB၊
  *   Revenue၊ Salary (E-2.1.1 / E-2.1.2)၊ FX Edit နှင့် Excel Export ခွင့်တို့ကို ထိန်းချုပ်သည်။
  * - + Budget No. Modal: Revenue (R-xxx) / Expense (E-xxx) ရွေးထည့်နိုင်ပြီး Duplicate Check & createdBy ပါဝင်သည်။
- * - Delete Budget Line: super_admin သည် အကုန်ဖျက်ခွင့်ရှိပြီး သာမန် user သည် ကိုယ်တိုင်ထည့်ထားသော လိုင်းကိုသာ ဖျက်ခွင့်ရှိသည်။
+ * - Delete Budget Line: ညာဘက်အစွန်ဆုံး Delete ကော်လံတွင် ထားရှိပြီး super_admin သည် အကုန်ဖျက်ခွင့်ရှိကာ
+ *   သာမန် user သည် ကိုယ်တိုင်ထည့်ထားသော လိုင်းကိုသာ ဖျက်ခွင့်ရှိသည်။
  * - Actual column: Transaction Ledger Modal (+ Add / Delete) ဖြင့် Auto-Sum တွက်ချက်ပေးသည်။
  * - 9. HR Cost Summary: BU filter buttons (All / BPO / CS / etc.) + Native Currency only
  * - Export Excel: Styled .xlsx via ExcelExportHelper
@@ -212,7 +213,7 @@ const OpsViews = {
 
   renderHierarchyTable(revItems, expItems, tab, perms, defaultFx, monthLabel, isSuperAdmin = false, currentUser = '') {
     const showFxCol = Boolean(perms.canEditFX);
-    const colSpan = showFxCol ? 9 : 8;
+    const colSpan = showFxCol ? 10 : 9;
     const sections = (window.OPS_CONFIG && window.OPS_CONFIG.COA_SECTIONS) || [];
 
     const checkCanDelete = (item) => {
@@ -240,6 +241,7 @@ const OpsViews = {
           <td style="border:1px solid #cbd5e1;"></td>
           <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">${this.fmt(totEstRev - totActRev)}</td>
           ${showFxCol ? `<td style="border:1px solid #cbd5e1;"></td>` : ''}
+          <td style="border:1px solid #cbd5e1;"></td>
           <td style="border:1px solid #cbd5e1;"></td>
         </tr>
       `;
@@ -294,6 +296,7 @@ const OpsViews = {
               <td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:right;">${this.fmt(gEst - gAct)}</td>
               ${showFxCol ? `<td style="border:1px solid #cbd5e1;"></td>` : ''}
               <td style="border:1px solid #cbd5e1;"></td>
+              <td style="border:1px solid #cbd5e1;"></td>
             </tr>`;
         }
       });
@@ -311,6 +314,7 @@ const OpsViews = {
           <td style="border:1px solid #cbd5e1;"></td>
           <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">${this.fmt(secEst - secAct)}</td>
           ${showFxCol ? `<td style="border:1px solid #cbd5e1;"></td>` : ''}
+          <td style="border:1px solid #cbd5e1;"></td>
           <td style="border:1px solid #cbd5e1;"></td>
         </tr>`;
     });
@@ -336,6 +340,7 @@ const OpsViews = {
         <td style="border:1px solid #94a3b8;padding:8px;text-align:right;">${this.fmt(grandEstExp - grandActExp)}</td>
         ${showFxCol ? `<td style="border:1px solid #94a3b8;"></td>` : ''}
         <td style="border:1px solid #94a3b8;"></td>
+        <td style="border:1px solid #94a3b8;"></td>
       </tr>
     `;
 
@@ -353,10 +358,11 @@ const OpsViews = {
               <th style="border:1px solid #cbd5e1;padding:7px 8px;width:95px;">BU / CCY</th>
               <th style="border:1px solid #cbd5e1;padding:7px 8px;width:115px;text-align:right;">Budget</th>
               <th style="border:1px solid #cbd5e1;padding:7px 8px;width:120px;text-align:right;">Actual (Auto-Sum)</th>
-              <th style="border:1px solid #cbd5e1;padding:7px 8px;width:130px;text-align:center;">Action</th>
+              <th style="border:1px solid #cbd5e1;padding:7px 8px;width:96px;text-align:center;">Action</th>
               <th style="border:1px solid #cbd5e1;padding:7px 8px;width:105px;text-align:right;">Variance</th>
               ${showFxCol ? `<th style="border:1px solid #cbd5e1;padding:7px 8px;width:82px;text-align:right;">Item FX</th>` : ''}
               <th style="border:1px solid #cbd5e1;padding:7px 8px;text-align:left;width:150px;">Note</th>
+              <th style="border:1px solid #cbd5e1;padding:7px 8px;width:62px;text-align:center;">Delete</th>
             </tr>
           </thead>
           <tbody>${rowsHtml}</tbody>
@@ -385,12 +391,6 @@ const OpsViews = {
             style="padding:4px 8px;border-radius:5px;border:1px solid ${entryCount > 0 ? '#0284c7' : '#cbd5e1'};background:${entryCount > 0 ? '#e0f2fe' : '#f8fafc'};color:${entryCount > 0 ? '#0369a1' : '#334155'};font-size:11.5px;font-weight:600;cursor:pointer;">
             ${entryCount > 0 ? `+ Add / ${entryCount}` : '+ Add'}
           </button>
-          ${canDelete ? `
-            <button type="button" class="ops-del-item-btn" data-id="${item.id}" title="Delete Budget Line"
-              style="padding:4px 6px;margin-left:3px;border-radius:5px;border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;font-size:11px;font-weight:600;cursor:pointer;">
-              ဖျက်
-            </button>
-          ` : ''}
         </td>
         <td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:right;color:${variance < 0 ? '#b45309' : '#0f766e'};font-weight:600;">${this.fmt(variance)}</td>
         ${showFxCol ? `
@@ -401,6 +401,14 @@ const OpsViews = {
           </td>
         ` : ''}
         <td style="border:1px solid #cbd5e1;padding:5px 8px;color:#64748b;font-size:11.5px;">${item.note || ''}</td>
+        <td style="border:1px solid #cbd5e1;padding:4px 6px;text-align:center;">
+          ${canDelete ? `
+            <button type="button" class="ops-del-item-btn" data-id="${item.id}" title="Delete Budget Line"
+              style="padding:4px 7px;border-radius:5px;border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;font-size:11px;font-weight:600;cursor:pointer;">
+              ဖျက်
+            </button>
+          ` : `<span style="color:#cbd5e1;font-size:11px;">—</span>`}
+        </td>
       </tr>
     `;
   },
