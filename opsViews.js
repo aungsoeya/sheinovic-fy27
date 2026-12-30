@@ -6,6 +6,7 @@
  * - Delete Budget Line: ညာဘက်အစွန်ဆုံး Delete ကော်လံတွင် ထားရှိပြီး super_admin သည် အကုန်ဖျက်ခွင့်ရှိကာ
  *   သာမန် user သည် ကိုယ်တိုင်ထည့်ထားသော လိုင်းကိုသာ ဖျက်ခွင့်ရှိသည်။
  * - Actual column: Transaction Ledger Modal (+ Add / Delete) ဖြင့် Auto-Sum တွက်ချက်ပေးသည်။
+ * - Natural Code Sorting: Budget No. များကို ဂဏန်းအစဉ်အတိုင်း (E-2.3.5 -> E-2.3.11 -> E-2.3.12) စီပေးသည်။
  * - 9. HR Cost Summary: BU filter buttons (All / BPO / CS / etc.) + Native Currency only
  * - Export Excel: Styled .xlsx via ExcelExportHelper
  */
@@ -13,6 +14,29 @@ const OpsViews = {
   fmt(n) {
     if (n === null || n === undefined || isNaN(n)) return '0';
     return Math.round(Number(n)).toLocaleString('en-US');
+  },
+
+  compareBudgetCode(a, b) {
+    const codeA = String(a?.code || '').toUpperCase().trim();
+    const codeB = String(b?.code || '').toUpperCase().trim();
+
+    const partsA = codeA.split(/[-.]/).filter(Boolean);
+    const partsB = codeB.split(/[-.]/).filter(Boolean);
+
+    const len = Math.max(partsA.length, partsB.length);
+    for (let i = 0; i < len; i++) {
+      const pA = partsA[i] || '';
+      const pB = partsB[i] || '';
+      const nA = parseInt(pA, 10);
+      const nB = parseInt(pB, 10);
+
+      if (!isNaN(nA) && !isNaN(nB)) {
+        if (nA !== nB) return nA - nB;
+      } else if (pA !== pB) {
+        return pA.localeCompare(pB);
+      }
+    }
+    return String(a?.desc || '').localeCompare(String(b?.desc || ''));
   },
 
   getCurrentCalendarMonthKey() {
@@ -122,8 +146,8 @@ const OpsViews = {
     const items = Array.isArray(monthData.items) ? monthData.items : [];
 
     const filtered = this.filterItemsForTab(items, activeTab, effPerms);
-    const revItems = filtered.filter(i => i.kind === 'rev');
-    const expItems = filtered.filter(i => i.kind !== 'rev');
+    const revItems = filtered.filter(i => i.kind === 'rev').sort((a, b) => this.compareBudgetCode(a, b));
+    const expItems = filtered.filter(i => i.kind !== 'rev').sort((a, b) => this.compareBudgetCode(a, b));
 
     const monthLabel = (months.find(m => m.key === monthKey) || { label: monthKey }).label;
     const roleLabel = (roles[roleKey] || { label: roleKey }).label;
@@ -226,7 +250,7 @@ const OpsViews = {
 
     if (perms.showRev && revItems.length > 0) {
       rowsHtml += `<tr><td colspan="${colSpan}" style="padding:7px 10px;font-weight:700;text-decoration:underline;background:#f8fafc;border:1px solid #cbd5e1;">Estimated Revenue</td></tr>`;
-      revItems.forEach(item => {
+      revItems.sort((a, b) => this.compareBudgetCode(a, b)).forEach(item => {
         totEstRev += Number(item.est || 0);
         totActRev += Number(item.act || 0);
         rowsHtml += this.renderItemRow(item, defaultFx, showFxCol, checkCanDelete(item));
@@ -266,7 +290,9 @@ const OpsViews = {
 
       let secEst = 0, secAct = 0;
       section.groups.forEach(grp => {
-        const gItems = sectionItems.filter(i => !usedIds.has(i.id) && grp.match(String(i.code || '')));
+        const gItems = sectionItems
+          .filter(i => !usedIds.has(i.id) && grp.match(String(i.code || '')))
+          .sort((a, b) => this.compareBudgetCode(a, b));
         if (!gItems.length) return;
 
         if (section.groups.length > 1) {
@@ -319,7 +345,9 @@ const OpsViews = {
         </tr>`;
     });
 
-    const otherItems = expItems.filter(i => !usedIds.has(i.id));
+    const otherItems = expItems
+      .filter(i => !usedIds.has(i.id))
+      .sort((a, b) => this.compareBudgetCode(a, b));
     if (otherItems.length) {
       rowsHtml += `<tr style="background:#f1f5f9;font-weight:700;"><td style="border:1px solid #cbd5e1;padding:6px 8px;">OTHER</td><td colspan="${colSpan - 1}" style="border:1px solid #cbd5e1;padding:6px 8px;">Other / Custom Budget Items</td></tr>`;
       otherItems.forEach(item => {
@@ -584,6 +612,7 @@ const OpsViews = {
 
     let sectionsHtml = '';
     groups.forEach(({ bu, ccy, rows }) => {
+      rows.sort((a, b) => this.compareBudgetCode(a, b));
       let subNative = 0;
       const bodyRows = rows.map(i => {
         const amt = Number(i.act || i.est || 0);
@@ -642,7 +671,8 @@ const OpsViews = {
         hrItems = hrItems.filter(i => perms.ccys.includes(i.ccy === 'THB' ? 'THB' : 'MMK'));
       }
       const activeBu = (state.hrBuFilter || 'ALL').toUpperCase();
-      const filtered = activeBu === 'ALL' ? hrItems : hrItems.filter(i => (i.bu || 'SUP').toUpperCase() === activeBu);
+      const filtered = (activeBu === 'ALL' ? hrItems : hrItems.filter(i => (i.bu || 'SUP').toUpperCase() === activeBu))
+        .sort((a, b) => this.compareBudgetCode(a, b));
       window.ExcelExportHelper.exportTableToXlsx({
         filename: `SNV_HR_Summary_${monthKey}_${activeBu}.xlsx`,
         sheetName: `HR_${monthKey}`,
@@ -659,7 +689,8 @@ const OpsViews = {
       return;
     }
 
-    const filtered = this.filterItemsForTab(items, activeTab, perms);
+    const filtered = this.filterItemsForTab(items, activeTab, perms)
+      .sort((a, b) => this.compareBudgetCode(a, b));
     let totEst = 0, totAct = 0;
     const rows = filtered.map(i => {
       const est = Number(i.est || 0), act = Number(i.act || 0);
