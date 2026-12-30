@@ -1,7 +1,7 @@
 /* =====================================================================
- * 5. VIEWS MODULE (js/views.js)
- * All Dashboard & Input View Renderers
- * ===================================================================== */
+- 5. VIEWS MODULE (js/views.js)
+- All Dashboard & Input View Renderers (with Per-User Permission Checkboxes)
+- ===================================================================== */
 const ViewsModule = {
   _charts: [],
   destroyCharts() {
@@ -14,7 +14,7 @@ const ViewsModule = {
   renderExecutiveOverview(root, state, ui, rerender) {
     this.destroyCharts();
     const fx = Number(state.settings?.estimateFx) || 160;
-    const mode = ui.overviewMode || 'compare'; // 'plan' | 'actual' | 'compare'
+    const mode = ui.overviewMode || 'compare';
     const isThbConv = (it) => it.sheet === 'mya' && /thailand|thai|mmk eq\./i.test(it.desc);
 
     const calcSeries = (srcKey) => {
@@ -85,7 +85,6 @@ const ViewsModule = {
 
     root.innerHTML = `
       <div class="space-y-6">
-        <!-- Hero Banner with Plan / Actual / Compare Switcher -->
         <div class="bg-[#0f172a] text-white rounded-2xl p-5 border border-slate-700 shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-3">
           <div>
             <h2 class="text-lg font-bold flex items-center gap-2">🏠 FY2027 Executive Overview</h2>
@@ -101,7 +100,6 @@ const ViewsModule = {
           </div>
         </div>
 
-        <!-- 4 KPI Cards -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
             <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wide">${isCmp ? 'FY27 Revenue (Actual vs Plan)' : 'Total FY27 Revenue'}</div>
@@ -131,7 +129,6 @@ const ViewsModule = {
           </div>
         </div>
 
-        <!-- Main Charts Grid -->
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
           <div class="lg:col-span-2 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
             <h3 class="text-sm font-bold text-[#0f172a] mb-3">${isCmp ? '📊 Monthly Plan vs Actual Revenue (MMK Millions)' : '📊 Monthly Revenue vs Cost vs Profit (MMK Millions)'}</h3>
@@ -143,13 +140,11 @@ const ViewsModule = {
           </div>
         </div>
 
-        <!-- Cash Position Trend -->
         <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
           <h3 class="text-sm font-bold text-[#0f172a] mb-3">💹 Cash Position Trend (Closing Balance — MMK Millions)</h3>
           <div class="relative h-64 w-full"><canvas id="chart-cash-trend"></canvas></div>
         </div>
 
-        <!-- BU Health Mini Cards -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
           ${[
             { name: 'Charmya Study (CS)', rev: d.revByBU.CS, cost: d.costByBU.CS, color: 'bg-[#1e3a8a]' },
@@ -183,7 +178,6 @@ const ViewsModule = {
 
     if (typeof Chart === 'undefined') return;
 
-    // 1. Bar + Line Chart
     const c1Datasets = isCmp
       ? [
           { label: 'Plan Revenue', data: plan.revM.map(v => +(v / 1e6).toFixed(2)), backgroundColor: '#94a3b8', borderRadius: 4 },
@@ -203,7 +197,6 @@ const ViewsModule = {
       options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } } }
     });
 
-    // 2. Donut Chart: Revenue Share by BU
     const c2 = new Chart(document.getElementById('chart-bu-donut'), {
       type: 'doughnut',
       data: {
@@ -213,7 +206,6 @@ const ViewsModule = {
       options: { responsive: true, maintainAspectRatio: false, cutout: '62%', plugins: { legend: { position: 'bottom' } } }
     });
 
-    // 3. Area Line Chart: Cash Position Trend
     const c3Datasets = isCmp
       ? [
           { label: 'Plan Closing Cash (MMK M)', data: plan.closeMMK.map(v => +(v / 1e6).toFixed(2)), borderColor: '#1e3a8a', backgroundColor: 'rgba(30, 58, 138, 0.08)', fill: false, borderWidth: 2.5, tension: 0.3 },
@@ -257,7 +249,6 @@ const ViewsModule = {
       const otherOpexM = fullAllocM.map((v, i) => Math.max(0, v - totM[i]));
       const otherFy = mIdxs.reduce((s, m) => s + otherOpexM[m], 0);
 
-      // Itemized Office & Admin Opex lines (from budgetItems E-2.5.1 - E-2.5.4 if added, plus remainder)
       const opexPrefix = ccy === 'MMK' ? 'cs_sup_opex_' : 'cs_sup_th_opex_';
       const customOpexItems = state.budgetItems.filter(it => it.id.startsWith(opexPrefix));
       const opexSumM = Array(12).fill(0);
@@ -402,106 +393,6 @@ const ViewsModule = {
                   <li>မြန်မာ Supporting Cost (MMK) နှင့် ထိုင်း Supporting Cost (THB) ဟူ၍ (၂) ပိုင်းခွဲကာ အသေးစိတ် စာရင်းလိုင်းများ (HR နှင့် အခြားရုံးသုံးစရိတ်များ) ဖြင့် သီးသန့်ဖော်ပြထားပါသည်။</li>
                 </ul>
               </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-          <div class="bg-[#c5a059] text-[#0f172a] px-5 py-3.5"><h3 class="font-bold text-sm">၂။ FY2027 Budget Notes</h3></div>
-          <div class="p-5 space-y-4 text-xs text-slate-700 leading-relaxed">
-            <div><h4 class="font-bold text-[#0f172a] mb-1">၁။ Charmya Study (CS) — Marketing Cost</h4><p>Marketing အတွက် January မှ December အထိ တစ်လ 3,000,000 MMK နှုန်းဖြင့် တစ်နှစ် 36,000,000 MMK လျာထားပါတယ်။ BU Budget မှာ E-2.2.4 — Monthly Marketing Allocation အဖြစ် သတ်မှတ်ထားပြီး Cash Flow Summary မှာ Operating Cost အောက် ထည့်တွက်ထားပါတယ်။</p></div>
-            <div class="pt-3 border-t border-slate-100"><h4 class="font-bold text-[#0f172a] mb-1">၂။ Charmya Study (CS) — Referral Fee (E-1.2)</h4><p>Interview အောင်တဲ့ Referral ကျောင်းသားတစ်ဦးလျှင် <b>၁၀၀,၀၀၀ ကျပ် (၁ သိန်း)</b> ကို Interview အောင်တဲ့လမှာ ပေးဖို့ သတ်မှတ်ခဲ့ပါတယ်။ Budget တွက်ရာမှာ Interview အောင်သူတွေရဲ့ <b>၅၀%</b> ကို Referral Channel က လာသူ လို့ ခန့်မှန်းထားပါတယ်။ ဥပမာ Interview အောင်သူ ၅၀ ဦးရှိရင် Referral ကျောင်းသား ၂၅ ဦး × ၁ သိန်း = ၂၅ သိန်း ထည့်တွက်ပါတယ်။</p></div>
-            <div class="pt-3 border-t border-slate-100 space-y-2">
-              <h4 class="font-bold text-[#0f172a]">၃။ HR Reserve Fund</h4>
-              <p>March မှ December အထိ လစာတိုးခြင်းနှင့် ဝန်ထမ်းအသစ်ခန့်အပ်ခြင်း အတွက် အခြေခံ HR Cost ပေါ် 25% လျာထားပါတယ်။ January နဲ့ February မှာ ဒီ 25% reserve ကို မထည့်ထားပါ။</p>
-              <div class="overflow-x-auto border rounded-xl max-w-md"><table class="w-full text-left border-collapse"><thead class="bg-slate-100 text-slate-800 font-bold"><tr><th class="px-3 py-2">BU</th><th class="px-3 py-2 text-right">တစ်လ MMK</th><th class="px-3 py-2 text-right">တစ်လ THB</th></tr></thead><tbody><tr class="border-t"><td class="px-3 py-1.5">Charmya Study</td><td class="px-3 py-1.5 text-right tabular-nums">612,500</td><td class="px-3 py-1.5 text-right tabular-nums">10,150</td></tr><tr class="border-t"><td class="px-3 py-1.5">BPO</td><td class="px-3 py-1.5 text-right tabular-nums">562,500</td><td class="px-3 py-1.5 text-right tabular-nums">19,700</td></tr><tr class="border-t bg-slate-50 font-semibold"><td class="px-3 py-1.5">စုစုပေါင်း တစ်လ</td><td class="px-3 py-1.5 text-right tabular-nums">1,175,000</td><td class="px-3 py-1.5 text-right tabular-nums">29,850</td></tr><tr class="border-t bg-emerald-50 font-bold text-emerald-950"><td class="px-3 py-2">March–December စုစုပေါင်း</td><td class="px-3 py-2 text-right tabular-nums">11,750,000</td><td class="px-3 py-2 text-right tabular-nums">298,500</td></tr></tbody></table></div>
-            </div>
-            <div class="pt-3 border-t border-slate-100"><h4 class="font-bold text-[#0f172a] mb-1">၄။ KIBO — June 2027 အထိ</h4><p>KIBO ရဲ့ ဝင်ငွေနဲ့ လည်ပတ်စရိတ်ကို January မှ June 2027 အထိ လျာထားပါတယ်။ Freelance Teacher အတွက် တစ်လ 4,000 THB ပါဝင်ပါတယ်။ June မှာ KIBO အလုပ်ရပ်စဲမှု နစ်နာကြေး (Staff Severance Pay) အဖြစ် Weeradech Saenta — 90,000 THB နဲ့ Suttida Homdee — 60,000 THB၊ စုစုပေါင်း 150,000 THB ထည့်ထားပါတယ်။</p></div>
-            <div class="pt-3 border-t border-slate-100"><h4 class="font-bold text-[#0f172a] mb-1">၅။ Supporting Cost — BU P&amp;L အတွက် 50% / 50% (Cash Budget တွင် 100%)</h4><p>BU P&amp;L (MM.BU.FY27) တွက်ချက်ရာတွင်သာ Myanmar နဲ့ Thailand Supporting Cost ကို BPO 50%၊ Charmya Study 50% ခွဲဝေထည့်ထားပါတယ်။ <b>Cash Budget (FY.27.SNV.Mya / Thai)</b> နှင့် <b>Cash Flow (CF.27)</b> မှာတော့ ခွဲဝေခြင်းမပြုဘဲ Myanmar Supporting 100% ကို MMK ကော်လံထဲ၊ Thailand Supporting 100% ကို THB ကော်လံထဲ တိုက်ရိုက် ငွေထွက်အဖြစ် ထည့်ထားပါတယ်။</p></div>
-          </div>
-        </div>
-
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-          <div class="bg-[#1e3a8a] text-white px-5 py-3.5"><h3 class="font-bold text-sm">၃။ BPO FY2027 Revenue Plan</h3></div>
-          <div class="p-5 space-y-3 text-xs text-slate-700 leading-relaxed">
-            <p>BPO ရဲ့ FY2027 ဝင်ငွေရည်မှန်းချက်က တစ်လ <b>ကျပ် 62.75 သန်း</b>၊ တစ်နှစ် <b>ကျပ် 753.00 သန်း</b> ဖြစ်ပါတယ်။ လက်ရှိ Budget အရ Call Center &amp; CR Service က ဝင်ငွေရဲ့ 92.0% ရှိပြီး Legal Service က ကျန်တဲ့ 8.0% ကို ဖြည့်ပေးပါတယ်။</p>
-            <div class="overflow-x-auto border rounded-xl">
-              <table class="w-full text-left border-collapse">
-                <thead class="bg-slate-100 text-slate-800 font-bold">
-                  <tr><th class="px-3 py-2">Budget No.</th><th class="px-3 py-2">ဝန်ဆောင်မှု</th><th class="px-3 py-2 text-right">လစဉ် လျာထားငွေ</th><th class="px-3 py-2">တွက်ချက်ပုံ</th><th class="px-3 py-2 text-right">FY2027 ဝင်ငွေ (ကျပ်သန်း)</th></tr>
-                </thead>
-                <tbody>
-                  <tr class="border-t"><td class="px-3 py-1.5 font-mono">R-1.1</td><td class="px-3 py-1.5">Call Center &amp; CR Service</td><td class="px-3 py-1.5 text-right tabular-nums">57.75</td><td class="px-3 py-1.5">57.75 × 12 လ</td><td class="px-3 py-1.5 text-right tabular-nums">693.00</td></tr>
-                  <tr class="border-t"><td class="px-3 py-1.5 font-mono">R-1.3</td><td class="px-3 py-1.5">Legal Service</td><td class="px-3 py-1.5 text-right tabular-nums">5.00</td><td class="px-3 py-1.5">5.00 × 12 လ</td><td class="px-3 py-1.5 text-right tabular-nums">60.00</td></tr>
-                  <tr class="border-t bg-emerald-50 font-bold text-emerald-950"><td colspan="2" class="px-3 py-2">စုစုပေါင်း</td><td class="px-3 py-2 text-right tabular-nums">62.75</td><td class="px-3 py-2">62.75 × 12 လ</td><td class="px-3 py-2 text-right tabular-nums">753.00</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <p class="text-slate-600">လက်ရှိ BPO Budget မှာ Digital Media ဝင်ငွေကို ဖယ်ထားပြီး M38 Production အတွက်လည်း BPO အောက်မှာ ဝင်ငွေ လျာထားချက် မရှိပါဘူး။ January မှ December အထိ တစ်လစီ ကျပ် 62.75 သန်း တူညီစွာ လျာထားပါတယ်။</p>
-          </div>
-        </div>
-
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-          <div class="bg-teal-800 text-white px-5 py-3.5"><h3 class="font-bold text-sm">၄။ KIBO FY2027 Revenue Plan</h3></div>
-          <div class="p-5 space-y-3 text-xs text-slate-700 leading-relaxed">
-            <p>KIBO ရဲ့ FY2027 ဝင်ငွေရည်မှန်းချက်က <b>130,000 THB (ကျပ် 20.8 သန်း)</b> ဖြစ်ပါတယ်။ January–June 2027 အတွင်း Japan Visa Application Service (R-5.2) ကို လျှောက်ထားသူ <b>13 ဦး × 10,000 THB</b> ဆောင်ရွက်ပေးဖို့ လျာထားပါတယ်။</p>
-            <div class="overflow-x-auto border rounded-xl max-w-xl">
-              <table class="w-full text-left border-collapse">
-                <thead class="bg-slate-100 text-slate-800 font-bold">
-                  <tr><th class="px-3 py-2">လ</th><th class="px-3 py-2 text-right">လျှောက်ထားသူ</th><th class="px-3 py-2 text-right">ဝင်ငွေ (THB)</th><th class="px-3 py-2 text-right">MMK Eq. (ကျပ်သန်း)</th></tr>
-                </thead>
-                <tbody>
-                  <tr class="border-t"><td class="px-3 py-1.5">January–May (တစ်လ)</td><td class="px-3 py-1.5 text-right tabular-nums">2 × 5 = 10</td><td class="px-3 py-1.5 text-right tabular-nums">20,000 × 5 = 100,000</td><td class="px-3 py-1.5 text-right tabular-nums">3.2 × 5 = 16.0</td></tr>
-                  <tr class="border-t"><td class="px-3 py-1.5">June</td><td class="px-3 py-1.5 text-right tabular-nums">3</td><td class="px-3 py-1.5 text-right tabular-nums">30,000</td><td class="px-3 py-1.5 text-right tabular-nums">4.8</td></tr>
-                  <tr class="border-t"><td class="px-3 py-1.5">July–December</td><td class="px-3 py-1.5 text-right tabular-nums">0</td><td class="px-3 py-1.5 text-right tabular-nums">0</td><td class="px-3 py-1.5 text-right tabular-nums">0.0</td></tr>
-                  <tr class="border-t bg-emerald-50 font-bold text-emerald-950"><td class="px-3 py-2">FY2027 စုစုပေါင်း</td><td class="px-3 py-2 text-right tabular-nums">13</td><td class="px-3 py-2 text-right tabular-nums">130,000</td><td class="px-3 py-2 text-right tabular-nums">20.8</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-          <div class="bg-[#0f172a] text-white px-5 py-3.5"><h3 class="font-bold text-sm">၅။ Charmya Study (CS) FY2027 Revenue Plan</h3></div>
-          <div class="p-5 space-y-3 text-xs text-slate-700 leading-relaxed">
-            <p>Charmya Study ရဲ့ FY2027 Plan မှာ ကျောင်းသားအသစ် <b>447 ဦး</b> ခေါ်ယူဖို့ နဲ့ ဝန်ဆောင်ခ <b>ကျပ် 1,796.5 သန်း</b> ကောက်ခံဖို့ လျာထားပါတယ်။ (စာချုပ်တစ်စောင်လျှင် ၅ သန်း = Initial 1.0M + 2nd 3.0M [60:40] + Final 1.0M [60:40])</p>
-            <div class="overflow-x-auto border rounded-xl">
-              <table class="w-full text-left border-collapse">
-                <thead class="bg-slate-100 text-slate-800 font-bold">
-                  <tr><th class="px-3 py-2">Intake</th><th class="px-3 py-2 text-right">ရှိပြီးသား</th><th class="px-3 py-2 text-right">Dec 2026 အသစ်</th><th class="px-3 py-2 text-right">2027 အသစ်</th><th class="px-3 py-2 text-right">စုစုပေါင်း</th><th class="px-3 py-2 text-right">FY2027 ကောက်ခံငွေ (ကျပ်သန်း)</th></tr>
-                </thead>
-                <tbody>
-                  <tr class="border-t"><td class="px-3 py-1.5">Apr 2027</td><td class="px-3 py-1.5 text-right tabular-nums">29</td><td class="px-3 py-1.5 text-right tabular-nums">0</td><td class="px-3 py-1.5 text-right tabular-nums">0</td><td class="px-3 py-1.5 text-right tabular-nums">29</td><td class="px-3 py-1.5 text-right tabular-nums">28.5</td></tr>
-                  <tr class="border-t"><td class="px-3 py-1.5">Jul 2027</td><td class="px-3 py-1.5 text-right tabular-nums">9</td><td class="px-3 py-1.5 text-right tabular-nums">10</td><td class="px-3 py-1.5 text-right tabular-nums">32</td><td class="px-3 py-1.5 text-right tabular-nums">51</td><td class="px-3 py-1.5 text-right tabular-nums">235.0</td></tr>
-                  <tr class="border-t"><td class="px-3 py-1.5">Oct 2027</td><td class="px-3 py-1.5 text-right tabular-nums">2</td><td class="px-3 py-1.5 text-right tabular-nums">0</td><td class="px-3 py-1.5 text-right tabular-nums">150</td><td class="px-3 py-1.5 text-right tabular-nums">152</td><td class="px-3 py-1.5 text-right tabular-nums">758.0</td></tr>
-                  <tr class="border-t"><td class="px-3 py-1.5">Jan 2028</td><td class="px-3 py-1.5 text-right tabular-nums">0</td><td class="px-3 py-1.5 text-right tabular-nums">0</td><td class="px-3 py-1.5 text-right tabular-nums">15</td><td class="px-3 py-1.5 text-right tabular-nums">15</td><td class="px-3 py-1.5 text-right tabular-nums">75.0</td></tr>
-                  <tr class="border-t"><td class="px-3 py-1.5">Apr 2028</td><td class="px-3 py-1.5 text-right tabular-nums">0</td><td class="px-3 py-1.5 text-right tabular-nums">0</td><td class="px-3 py-1.5 text-right tabular-nums">150</td><td class="px-3 py-1.5 text-right tabular-nums">150</td><td class="px-3 py-1.5 text-right tabular-nums">600.0</td></tr>
-                  <tr class="border-t"><td class="px-3 py-1.5">Jul 2028</td><td class="px-3 py-1.5 text-right tabular-nums">0</td><td class="px-3 py-1.5 text-right tabular-nums">0</td><td class="px-3 py-1.5 text-right tabular-nums">100</td><td class="px-3 py-1.5 text-right tabular-nums">100</td><td class="px-3 py-1.5 text-right tabular-nums">100.0</td></tr>
-                  <tr class="border-t bg-emerald-50 font-bold text-emerald-950"><td class="px-3 py-2">စုစုပေါင်း</td><td class="px-3 py-2 text-right tabular-nums">40</td><td class="px-3 py-2 text-right tabular-nums">10</td><td class="px-3 py-2 text-right tabular-nums">447</td><td class="px-3 py-2 text-right tabular-nums">497</td><td class="px-3 py-2 text-right tabular-nums">1,796.5</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <p class="text-slate-600">စုစုပေါင်း ကောက်ခံရန် 2,356.5 သန်း (အသစ် 457 × 5 = 2,285 သန်း + လက်ကျန် 71.5 သန်း) ကို Dec 2026 မှာ 10.0 သန်း၊ FY2027 မှာ 1,796.5 သန်း၊ 2028 မှာ 550.0 သန်း ခွဲလျာထားပါတယ်။</p>
-          </div>
-        </div>
-
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-          <div class="bg-slate-800 text-white px-5 py-3.5"><h3 class="font-bold text-sm">၆။ FY2027 Budget — HR Cost ပြောင်းလဲမှု (Dec 2026 Base)</h3></div>
-          <div class="p-5 space-y-3 text-xs text-slate-700 leading-relaxed">
-            <p>December 2026 ကို အခြေခံလအဖြစ် ယူထားပါတယ်။ Ma Khin May Hsu အတွက် Charmya Study Director Payment 1,500,000 MMK ကို December 2026 မှစပြီး ထည့်ထားပါတယ်။</p>
-            <div class="overflow-x-auto border rounded-xl max-w-lg">
-              <table class="w-full text-left border-collapse">
-                <thead class="bg-slate-100 text-slate-800 font-bold">
-                  <tr><th class="px-3 py-2">စုစုပေါင်း HR Cost</th><th class="px-3 py-2 text-right">MMK</th><th class="px-3 py-2 text-right">THB</th></tr>
-                </thead>
-                <tbody>
-                  <tr class="border-t"><td class="px-3 py-1.5">December 2026</td><td class="px-3 py-1.5 text-right tabular-nums">9,960,000</td><td class="px-3 py-1.5 text-right tabular-nums">373,557</td></tr>
-                  <tr class="border-t"><td class="px-3 py-1.5">January 2027</td><td class="px-3 py-1.5 text-right tabular-nums">9,650,000</td><td class="px-3 py-1.5 text-right tabular-nums">273,657</td></tr>
-                  <tr class="border-t"><td class="px-3 py-1.5">February 2027</td><td class="px-3 py-1.5 text-right tabular-nums">9,850,000</td><td class="px-3 py-1.5 text-right tabular-nums">245,957</td></tr>
-                  <tr class="border-t bg-slate-50 font-semibold"><td class="px-3 py-1.5">February − January</td><td class="px-3 py-1.5 text-right tabular-nums">+200,000</td><td class="px-3 py-1.5 text-right tabular-nums">−27,700</td></tr>
-                  <tr class="border-t bg-amber-50 font-bold text-amber-950"><td class="px-3 py-2">February − December</td><td class="px-3 py-2 text-right tabular-nums">−110,000</td><td class="px-3 py-2 text-right tabular-nums">−127,600</td></tr>
-                </tbody>
-              </table>
             </div>
           </div>
         </div>
@@ -776,9 +667,7 @@ const ViewsModule = {
 
   renderBudgetSheet(root, state, ui, sheet, rerender) {
     const isMya = sheet === 'mya';
-    const ccy = isMya ? 'MMK' : 'THB';
     const fx = Number(state.settings.estimateFx) || 160;
-    // FY.27.SNV.Thai: KIBO ONLY (remove Other BU CF-Only HOLD/CJ)
     const allItems = state.budgetItems.filter(it => {
       if (it.sheet !== sheet) return false;
       if (it.category === 'Holding' || it.category === 'Chanmya Job') return false;
@@ -906,7 +795,6 @@ const ViewsModule = {
     const mIdxs = ui.myaMonths && ui.myaMonths.length ? ui.myaMonths : [0,1,2,3,4,5,6,7,8,9,10,11];
     const isThbConv = (it) => it.sheet === 'mya' && /thailand|thai|mmk eq\./i.test(it.desc);
 
-    // Filter items by actual native currency (without FX mixing)
     const rows = state.budgetItems.filter(it => {
       if (isMMK) return it.ccy === 'MMK' && !isThbConv(it);
       return it.ccy === 'THB' || isThbConv(it);
@@ -937,7 +825,6 @@ const ViewsModule = {
       let catFy = 0;
       const catT = mIdxs.map(() => 0), catA = mIdxs.map(() => 0);
 
-      // Supporting Cost ကို CS 50% + BPO 50% ခွဲမပြဘဲ code အလိုက် 100% တစ်ကြောင်းတည်း ပေါင်းပြရန်
       const displayItems = [];
       if (cat === 'Shared Supporting (50:50)') {
         const map = {};
@@ -945,14 +832,7 @@ const ViewsModule = {
           const cleanDesc = it.desc.replace(/\s*\(50%(?:,\s*MMK eq\.)?\)/i, ' (100%)').trim();
           const key = `${it.code}|${cleanDesc}`;
           if (!map[key]) {
-            map[key] = {
-              code: it.code,
-              bu_id: 'SUP',
-              desc: cleanDesc,
-              targets: Array(12).fill(0),
-              actuals: Array(12).fill(0),
-              _isCombined: true
-            };
+            map[key] = { code: it.code, bu_id: 'SUP', desc: cleanDesc, targets: Array(12).fill(0), actuals: Array(12).fill(0), _isCombined: true };
           }
           for (let m = 0; m < 12; m++) {
             map[key].targets[m] += getVal(it, m, false);
@@ -965,9 +845,7 @@ const ViewsModule = {
       }
 
       displayItems.forEach(it => {
-        const getItemVal = (m, isAct) => it._isCombined
-          ? (isAct ? it.actuals[m] : it.targets[m])
-          : getVal(it, m, isAct);
+        const getItemVal = (m, isAct) => it._isCombined ? (isAct ? it.actuals[m] : it.targets[m]) : getVal(it, m, isAct);
         const fyVal = [0,1,2,3,4,5,6,7,8,9,10,11].reduce((s, m) => s + getItemVal(m, false), 0);
         catFy += fyVal;
         bodyRows += `<tr class="border-b hover:bg-slate-50 text-xs">
@@ -1009,7 +887,7 @@ const ViewsModule = {
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
         <div class="bg-[#0f172a] text-white px-5 py-4">
           <h2 class="text-lg font-bold">${isMMK ? 'FY.27.SNV.Mya — All MMK Cash Budget' : 'FY.27.SNV.Thai — All THB Cash Budget'}</h2>
-          <p class="text-xs text-slate-300 mt-0.5">${isMMK ? 'မူရင်း ကျပ်ငွေ (MMK) ဖြင့် အမှန်တကယ် ဝင်/ထွက်မည့် ငွေသားစာရင်းအားလုံး (Myanmar Supporting 100%, CS & BPO MMK, Holding MMK)' : 'မူရင်း ဘတ်ငွေ (THB) ဖြင့် အမှန်တကယ် ဝင်/ထွက်မည့် ငွေသားစာရင်းအားလုံး (KIBO, Thai Supporting 100%, Thai Salaries/Visa, Holding/CJ THB)'}</p>
+          <p class="text-xs text-slate-300 mt-0.5">${isMMK ? 'မူရင်း ကျပ်ငွေ (MMK) ဖြင့် အမှန်တကယ် ဝင်/ထွက်မည့် ငွေသားစာရင်းအားလုံး' : 'မူရင်း ဘတ်ငွေ (THB) ဖြင့် အမှန်တကယ် ဝင်/ထွက်မည့် ငွေသားစာရင်းအားလုံး'}</p>
         </div>
         <div class="px-5 py-3 bg-slate-50 border-b border-slate-200">${CalcModule.buildPeriodBar('ccyb', mIdxs)}</div>
         <div class="overflow-x-auto">
@@ -1029,7 +907,6 @@ const ViewsModule = {
   },
 
   renderCF(root, state, ui, rerender, detailed = false) {
-    // Actual Cash Flow in Dual Currency (MMK & THB) with Hybrid Mode: Estimate | Actual | Compare
     const mIdxs = ui.cfMonths && ui.cfMonths.length ? ui.cfMonths : [0,1,2,3,4,5,6,7,8,9,10,11];
     const mode = ui.cfMode || 'estimate';
     const fx = Number(state.settings.estimateFx) || 160;
@@ -1065,16 +942,12 @@ const ViewsModule = {
         const items = state.budgetItems.filter(it => it.category === cat);
         if (!items.length) return;
         let catMMK = z12(), catTHB = z12();
-        if (detailed) {
-          outItems.push({ isCatHeader: true, label: cat === 'Shared Supporting (50:50)' ? 'Supporting Cost (Myanmar→MMK, Thailand→THB)' : cat });
-        }
+        if (detailed) outItems.push({ isCatHeader: true, label: cat === 'Shared Supporting (50:50)' ? 'Supporting Cost (Myanmar→MMK, Thailand→THB)' : cat });
         items.forEach(it => {
           const c = toCash(it);
           catMMK = addArr(catMMK, c.mmk);
           catTHB = addArr(catTHB, c.thb);
-          if (detailed) {
-            outItems.push({ key: it.id, label: `<span class="bg-slate-200 px-1.5 py-0.5 rounded font-mono mr-1.5 text-[11px]">${it.code}</span>${it.bu_id} — ${it.desc}`, mmk: c.mmk, thb: c.thb });
-          }
+          if (detailed) outItems.push({ key: it.id, label: `<span class="bg-slate-200 px-1.5 py-0.5 rounded font-mono mr-1.5 text-[11px]">${it.code}</span>${it.bu_id} — ${it.desc}`, mmk: c.mmk, thb: c.thb });
         });
         for (let i = 0; i < 12; i++) { cashOutMMK[i] += catMMK[i]; cashOutTHB[i] += catTHB[i]; }
         const label = cat === 'Shared Supporting (50:50)' ? 'Supporting Cost (Myanmar→MMK, Thailand→THB)' : cat;
@@ -1097,7 +970,6 @@ const ViewsModule = {
     const est = calcCashArrays('estimate');
     const act = calcCashArrays('actual');
     const isCmp = mode === 'compare';
-
     const sumM = (arr) => mIdxs.reduce((s, m) => s + arr[m], 0);
     const makeRow = (label, tMMK, tTHB, aMMK, aTHB, cls = 'border-b hover:bg-slate-50', stickyBg = 'bg-white', isParen = false) => {
       const f = isParen ? CalcModule.fmtParen : CalcModule.fmt;
@@ -1128,12 +1000,8 @@ const ViewsModule = {
     const colSpan = 1 + (mIdxs.length + 1) * (isCmp ? 4 : 2);
     const inRows = est.revItems.map((it, i) => makeRow(it.label, it.mmk, it.thb, act.revItems[i].mmk, act.revItems[i].thb)).join('');
     const outRows = est.outItems.map((it, i) => {
-      if (it.isCatHeader) {
-        return `<tr class="bg-slate-100/90 font-bold text-slate-700 text-[11px] uppercase tracking-wider border-y border-slate-200"><td colspan="${colSpan}" class="px-4 py-1.5 sticky-col bg-slate-100/90">${it.label}</td></tr>`;
-      }
-      if (it.isSubTotal) {
-        return makeRow(it.label, it.mmk, it.thb, act.outItems[i].mmk, act.outItems[i].thb, 'bg-slate-100 font-bold border-y border-slate-300 text-slate-900', 'bg-slate-100');
-      }
+      if (it.isCatHeader) return `<tr class="bg-slate-100/90 font-bold text-slate-700 text-[11px] uppercase tracking-wider border-y border-slate-200"><td colspan="${colSpan}" class="px-4 py-1.5 sticky-col bg-slate-100/90">${it.label}</td></tr>`;
+      if (it.isSubTotal) return makeRow(it.label, it.mmk, it.thb, act.outItems[i].mmk, act.outItems[i].thb, 'bg-slate-100 font-bold border-y border-slate-300 text-slate-900', 'bg-slate-100');
       return makeRow(it.label, it.mmk, it.thb, act.outItems[i].mmk, act.outItems[i].thb);
     }).join('');
 
@@ -1166,7 +1034,7 @@ const ViewsModule = {
         <div class="bg-[#0f172a] text-white px-5 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
           <div>
             <h2 class="text-lg font-bold">${detailed ? 'CF.27 (Detailed) — Budget Line Cash Flow (MMK &amp; THB)' : 'CF.27.Mya&amp;Thai — Actual Cash Flow (MMK &amp; THB)'}</h2>
-            <p class="text-xs text-slate-300">Mode: ${mode === 'estimate' ? 'Estimate (Target)' : (mode === 'actual' ? 'Actual Cash' : 'Compare (Target vs Actual)')} | ${detailed ? 'Budget Line တစ်ခုချင်းစီ အသေးစိတ်' : 'Category အလိုက် အကျဉ်းချုပ်'}</p>
+            <p class="text-xs text-slate-300">Mode: ${mode === 'estimate' ? 'Estimate (Target)' : (mode === 'actual' ? 'Actual Cash' : 'Compare (Target vs Actual)')}</p>
           </div>
           <div class="flex items-center gap-1 bg-slate-800 p-1 rounded-xl shrink-0">
             <button class="cf-mode px-3 py-1 rounded-lg text-xs font-semibold transition ${mode === 'estimate' ? 'bg-[#c5a059] text-[#0f172a]' : 'text-slate-200 hover:bg-slate-700'}" data-m="estimate">Estimate</button>
@@ -1208,24 +1076,12 @@ const ViewsModule = {
       const empMap = {};
       rows.forEach(r => {
         const key = r.name + '|' + r.ccy;
-        if (!empMap[key]) {
-          empMap[key] = {
-            name: r.name,
-            ccy: r.ccy,
-            sal: Array(12).fill(0),
-            acc: Array(12).fill(0),
-            oth: Array(12).fill(0)
-          };
-        }
+        if (!empMap[key]) empMap[key] = { name: r.name, ccy: r.ccy, sal: Array(12).fill(0), acc: Array(12).fill(0), oth: Array(12).fill(0) };
         for (let i = 0; i < 12; i++) {
           const val = Number(r.monthly[i]) || 0;
-          if (r.comp === 'Basic salary' || r.comp === 'Director Payment' || r.comp === 'Freelance teacher') {
-            empMap[key].sal[i] += val;
-          } else if (r.comp === 'Accommodation' || r.comp === 'Employee accommodation') {
-            empMap[key].acc[i] += val;
-          } else {
-            empMap[key].oth[i] += val;
-          }
+          if (r.comp === 'Basic salary' || r.comp === 'Director Payment' || r.comp === 'Freelance teacher') empMap[key].sal[i] += val;
+          else if (r.comp === 'Accommodation' || r.comp === 'Employee accommodation') empMap[key].acc[i] += val;
+          else empMap[key].oth[i] += val;
         }
       });
       return Object.values(empMap);
@@ -1240,12 +1096,7 @@ const ViewsModule = {
       const nameCounts = emps.reduce((acc, e) => { acc[e.name] = (acc[e.name] || 0) + 1; return acc; }, {});
 
       if (ui.hrBU === 'ALL') {
-        body += `
-          <tr class="bg-blue-50/90 font-bold text-slate-900 border-y border-blue-200">
-            <td colspan="${colSpan}" class="px-3 py-1.5 text-xs uppercase tracking-wider sticky-col bg-blue-50/90">
-              BU: ${buCode} (${uniqueCount} employees)
-            </td>
-          </tr>`;
+        body += `<tr class="bg-blue-50/90 font-bold text-slate-900 border-y border-blue-200"><td colspan="${colSpan}" class="px-3 py-1.5 text-xs uppercase tracking-wider sticky-col bg-blue-50/90">BU: ${buCode} (${uniqueCount} employees)</td></tr>`;
       }
 
       const seenNames = {};
@@ -1259,17 +1110,16 @@ const ViewsModule = {
               : `${e.name} <span class="ml-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-800">${e.ccy} → Switched</span>`)
           : e.name;
 
-        body += `
-          <tr class="border-b hover:bg-slate-50 text-xs ${isSecond ? 'bg-slate-50/40' : ''}">
-            <td class="px-3 py-2 sticky-col ${isSecond ? 'bg-slate-50/40' : 'bg-white'} font-semibold whitespace-nowrap">${nameDisplay}</td>
-            <td class="px-2 py-2 text-center text-slate-500">${e.ccy}</td>
-            ${mIdxs.map(m => `
-              <td class="px-2 py-2 text-right tabular-nums border-l border-slate-100">${CalcModule.fmt(e.sal[m])}</td>
-              <td class="px-2 py-2 text-right tabular-nums">${CalcModule.fmt(e.acc[m])}</td>
-              <td class="px-2 py-2 text-right tabular-nums">${CalcModule.fmt(e.oth[m])}</td>
-              <td class="px-2 py-2 text-right tabular-nums font-bold bg-blue-50/60">${CalcModule.fmt(e.sal[m] + e.acc[m] + e.oth[m])}</td>
-            `).join('')}
-          </tr>`;
+        body += `<tr class="border-b hover:bg-slate-50 text-xs ${isSecond ? 'bg-slate-50/40' : ''}">
+          <td class="px-3 py-2 sticky-col ${isSecond ? 'bg-slate-50/40' : 'bg-white'} font-semibold whitespace-nowrap">${nameDisplay}</td>
+          <td class="px-2 py-2 text-center text-slate-500">${e.ccy}</td>
+          ${mIdxs.map(m => `
+            <td class="px-2 py-2 text-right tabular-nums border-l border-slate-100">${CalcModule.fmt(e.sal[m])}</td>
+            <td class="px-2 py-2 text-right tabular-nums">${CalcModule.fmt(e.acc[m])}</td>
+            <td class="px-2 py-2 text-right tabular-nums">${CalcModule.fmt(e.oth[m])}</td>
+            <td class="px-2 py-2 text-right tabular-nums font-bold bg-blue-50/60">${CalcModule.fmt(e.sal[m] + e.acc[m] + e.oth[m])}</td>
+          `).join('')}
+        </tr>`;
       });
     });
 
@@ -1280,12 +1130,7 @@ const ViewsModule = {
         ${mIdxs.map(m => `<th colspan="4" class="px-2 py-1.5 text-center border-l border-blue-700 bg-[#1e3a8a] text-white text-xs">${ConfigModule.MONTHS[m]}</th>`).join('')}
       </tr>
       <tr class="bg-[#172554] text-white text-[10px]">
-        ${mIdxs.map(() => `
-          <th class="px-2 py-1 text-right border-l border-blue-800">Salary</th>
-          <th class="px-2 py-1 text-right">Accom</th>
-          <th class="px-2 py-1 text-right">Other</th>
-          <th class="px-2 py-1 text-right bg-[#0f172a]">Total</th>
-        `).join('')}
+        ${mIdxs.map(() => `<th class="px-2 py-1 text-right border-l border-blue-800">Salary</th><th class="px-2 py-1 text-right">Accom</th><th class="px-2 py-1 text-right">Other</th><th class="px-2 py-1 text-right bg-[#0f172a]">Total</th>`).join('')}
       </tr>`;
 
     root.innerHTML = `
@@ -1297,44 +1142,18 @@ const ViewsModule = {
           </div>
           <div class="flex flex-wrap gap-1.5">
             ${['ALL', 'BPO', 'CS', 'KIBO', 'SUP', 'CJ', 'HOLD'].map(b => `
-              <button class="hr-bu px-2.5 py-1 rounded-lg text-xs border font-semibold transition ${
-                ui.hrBU === b
-                  ? 'bg-[#c5a059] text-[#0f172a] border-[#c5a059]'
-                  : 'bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700'
-              }" data-b="${b}">${b}</button>
+              <button class="hr-bu px-2.5 py-1 rounded-lg text-xs border font-semibold transition ${ui.hrBU === b ? 'bg-[#c5a059] text-[#0f172a] border-[#c5a059]' : 'bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700'}" data-b="${b}">${b}</button>
             `).join('')}
           </div>
         </div>
-        <div class="px-5 py-3 bg-slate-50 border-b border-slate-200">
-          ${CalcModule.buildPeriodBar('hr', mIdxs)}
-        </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse">
-            <thead class="bg-[#1e3a8a] text-white">${theadHtml}</thead>
-            <tbody>${body}</tbody>
-          </table>
-        </div>
+        <div class="px-5 py-3 bg-slate-50 border-b border-slate-200">${CalcModule.buildPeriodBar('hr', mIdxs)}</div>
+        <div class="overflow-x-auto"><table class="w-full text-left border-collapse"><thead class="bg-[#1e3a8a] text-white">${theadHtml}</thead><tbody>${body}</tbody></table></div>
       </div>`;
 
-    root.querySelectorAll('.hr-bu').forEach(btn => {
-      btn.onclick = () => {
-        ui.hrBU = btn.getAttribute('data-b');
-        rerender();
-      };
-    });
+    root.querySelectorAll('.hr-bu').forEach(btn => { btn.onclick = () => { ui.hrBU = btn.getAttribute('data-b'); rerender(); }; });
     const allBtn = root.querySelector('.hr-all');
-    if (allBtn) {
-      allBtn.onclick = () => {
-        ui.hrMonths = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
-        rerender();
-      };
-    }
-    root.querySelectorAll('.hr-per').forEach(btn => {
-      btn.onclick = () => {
-        ui.hrMonths = CalcModule.toggleMonth(ui.hrMonths, parseInt(btn.getAttribute('data-p'), 10));
-        rerender();
-      };
-    });
+    if (allBtn) allBtn.onclick = () => { ui.hrMonths = [0,1,2,3,4,5,6,7,8,9,10,11]; rerender(); };
+    root.querySelectorAll('.hr-per').forEach(btn => { btn.onclick = () => { ui.hrMonths = CalcModule.toggleMonth(ui.hrMonths, parseInt(btn.getAttribute('data-p'), 10)); rerender(); }; });
   },
 
   renderInputActual(root, state, ui, rerender, saveAndToast) {
@@ -1352,6 +1171,62 @@ const ViewsModule = {
   renderSettings(root, state, saveAndToast, resetApp) {
     const s = state.settings || { estimateFx: 160, actualFx: Array(12).fill(160), openingCashMMK: 0, openingCashTHB: 0 };
     if (!Array.isArray(s.actualFx) || s.actualFx.length !== 12) s.actualFx = Array(12).fill(s.estimateFx || 160);
+
+    const tabList = (window.OPS_CONFIG && window.OPS_CONFIG.TABS) || [
+      { id: 'mm_master', label: '1. MM Master' },
+      { id: 'th_master', label: '2. TH Master' },
+      { id: 'cs', label: '3. CS' },
+      { id: 'bpo', label: '4. BPO' },
+      { id: 'kibo', label: '5. KIBO' },
+      { id: 'mm_sup', label: '6. MM Sup' },
+      { id: 'th_sup', label: '7. TH Sup' },
+      { id: 'hold_cj', label: '8. Hold/CJ' },
+      { id: 'hr', label: '9. HR Summary' }
+    ];
+
+    const roleDefs = (window.OPS_CONFIG && window.OPS_CONFIG.ROLES) || {
+      super_admin: { label: 'Super Admin (All 9 Tabs)' },
+      cs_user: { label: 'CS User' },
+      cs_exp_only: { label: 'CS Expense Only' },
+      bpo_user: { label: 'BPO User' },
+      kibo_user: { label: 'KIBO User' },
+      mm_sup_user: { label: 'MM Supporting User' },
+      th_sup_user: { label: 'TH Supporting User' },
+      hold_cj_user: { label: 'Holding & CJ User' }
+    };
+
+    const getDefaultPerms = (roleKey) => {
+      if (window.AuthModule && typeof AuthModule.getDefaultPermsForRole === 'function') {
+        return AuthModule.getDefaultPermsForRole(roleKey);
+      }
+      const r = roleDefs[roleKey] || {};
+      return {
+        tabs: r.tabs === 'all' ? 'all' : (Array.isArray(r.tabs) ? [...r.tabs] : ['cs']),
+        showRev: Boolean(r.showRev),
+        showSalary: !r.hideSalary,
+        canEditFX: Boolean(r.canEditFX),
+        canExport: true
+      };
+    };
+
+    const roleOptionsHtml = (selected) => Object.entries(roleDefs)
+      .map(([k, r]) => `<option value="${k}" ${k === selected ? 'selected' : ''}>${r.label}</option>`)
+      .join('');
+
+    const usersObj = state.users || ConfigModule.USERS;
+    const parseUser = (u, entry) => {
+      if (entry && typeof entry === 'object') {
+        const role = u === 'admin' ? 'super_admin' : (entry.role || 'super_admin');
+        const perms = u === 'admin'
+          ? { tabs: 'all', showRev: true, showSalary: true, canEditFX: true, canExport: true }
+          : (entry.perms && typeof entry.perms === 'object' ? entry.perms : getDefaultPerms(role));
+        return { pass: entry.pass || entry.password || '', role, perms };
+      }
+      const role = 'super_admin';
+      return { pass: String(entry || ''), role, perms: getDefaultPerms(role) };
+    };
+
+    const shortTabLabel = (lbl) => String(lbl || '').replace(/^\d+\.\s*/, '').replace(/\s*\(.*?\)/g, '').trim();
 
     root.innerHTML = `
       <div class="space-y-6">
@@ -1398,12 +1273,13 @@ const ViewsModule = {
           </div>
         </div>
 
-        <!-- User Management (Create / Delete Users) -->
+        <!-- User Management (Create / Role / Per-User Permission Checkboxes / Delete) -->
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4">
           <div>
-            <h2 class="text-lg font-bold text-[#0f172a]">👥 User Management (အသုံးပြုသူ စီမံခန့်ခွဲမှု)</h2>
-            <p class="text-xs text-slate-500 mt-0.5">စနစ်သို့ ဝင်ရောက်အသုံးပြုနိုင်သော Username / Password အသစ်များကို ဖန်တီးနိုင်၊ ဖျက်နိုင်ပါသည်။</p>
+            <h2 class="text-lg font-bold text-[#0f172a]">👥 User Management &amp; Permissions (အသုံးပြုသူနှင့် လုပ်ပိုင်ခွင့်များ)</h2>
+            <p class="text-xs text-slate-500 mt-0.5">User တစ်ဦးချင်းစီအတွက် မြင်ခွင့်ရှိသော Tab များနှင့် <b>Revenue / Salary (E-2.1.1/2) / FX / Export</b> ခွင့်များကို Checkbox ဖြင့် အဖွင့်အပိတ် ပြုလုပ်နိုင်ပါသည်။</p>
           </div>
+
           <div class="flex flex-wrap items-end gap-3 p-4 rounded-xl bg-slate-50 border border-slate-200">
             <div>
               <label class="block text-[11px] font-bold text-slate-700 mb-1">Username အသစ်</label>
@@ -1413,29 +1289,82 @@ const ViewsModule = {
               <label class="block text-[11px] font-bold text-slate-700 mb-1">Password</label>
               <input type="text" id="new-user-pass" placeholder="စကားဝှက်" class="input-amber px-3 py-1.5 rounded-lg text-xs w-40" />
             </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Role (မူလအစု)</label>
+              <select id="new-user-role" class="input-amber px-3 py-1.5 rounded-lg text-xs font-semibold">
+                ${roleOptionsHtml('cs_user')}
+              </select>
+            </div>
             <button id="btn-add-user" class="px-4 py-1.5 rounded-lg bg-[#0f172a] text-white text-xs font-bold hover:bg-slate-800 transition">
               + အသုံးပြုသူ ထည့်မည်
             </button>
           </div>
+
           <div class="overflow-x-auto border border-slate-200 rounded-xl">
             <table class="w-full text-xs text-left border-collapse">
               <thead class="bg-slate-100 text-slate-700 font-bold">
                 <tr>
-                  <th class="px-4 py-2">Username</th>
-                  <th class="px-4 py-2">Password</th>
-                  <th class="px-4 py-2 text-right">Action</th>
+                  <th class="px-4 py-2.5 w-32">Username</th>
+                  <th class="px-4 py-2.5 w-28">Password</th>
+                  <th class="px-4 py-2.5 w-48">Base Role</th>
+                  <th class="px-4 py-2.5">Permissions (Checkbox အဖွင့်/အပိတ်)</th>
+                  <th class="px-4 py-2.5 text-right w-20">Action</th>
                 </tr>
               </thead>
               <tbody>
-                ${Object.entries(state.users || ConfigModule.USERS).map(([u, p]) => `
-                  <tr class="border-t border-slate-100 hover:bg-slate-50">
-                    <td class="px-4 py-2 font-semibold text-slate-800">👤 ${u}</td>
-                    <td class="px-4 py-2 font-mono text-slate-600">${p}</td>
-                    <td class="px-4 py-2 text-right">
-                      ${u === 'admin' ? '<span class="text-[11px] text-slate-400">Protected</span>' : `<button class="btn-del-user text-rose-600 hover:underline font-semibold text-[11px]" data-u="${u}">ဖျက်မည်</button>`}
-                    </td>
-                  </tr>
-                `).join('')}
+                ${Object.entries(usersObj).map(([u, entry]) => {
+                  const info = parseUser(u, entry);
+                  const isAdm = u === 'admin';
+                  const p = info.perms || getDefaultPerms(info.role);
+                  const allowedTabs = p.tabs === 'all' ? tabList.map(t => t.id) : (Array.isArray(p.tabs) ? p.tabs : []);
+                  return `
+                    <tr class="border-t border-slate-200 hover:bg-slate-50/70 align-top">
+                      <td class="px-4 py-3 font-bold text-slate-800 whitespace-nowrap">👤 ${u}</td>
+                      <td class="px-4 py-3 font-mono text-slate-600">${info.pass}</td>
+                      <td class="px-4 py-3">
+                        ${isAdm
+                          ? `<span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 font-semibold text-[11px]">Super Admin</span>`
+                          : `<select class="sel-user-role input-amber px-2 py-1 rounded text-xs font-semibold w-full" data-u="${u}">${roleOptionsHtml(info.role)}</select>`}
+                      </td>
+                      <td class="px-4 py-3">
+                        ${isAdm
+                          ? `<span class="text-[11px] font-semibold text-emerald-700">✅ All Tabs &amp; All Permissions Enabled</span>`
+                          : `
+                            <div class="space-y-2">
+                              <div class="flex flex-wrap gap-2">
+                                ${tabList.map(t => `
+                                  <label class="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-slate-200 bg-white cursor-pointer hover:bg-slate-50 text-[11px]">
+                                    <input type="checkbox" class="perm-tab-cb accent-[#1e3a8a]" data-u="${u}" data-tab="${t.id}" ${allowedTabs.includes(t.id) ? 'checked' : ''} />
+                                    <span>${shortTabLabel(t.label)}</span>
+                                  </label>
+                                `).join('')}
+                              </div>
+                              <div class="flex flex-wrap gap-2.5 pt-1 border-t border-slate-100">
+                                <label class="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-emerald-200 bg-emerald-50/60 cursor-pointer text-[11px] font-semibold text-emerald-900">
+                                  <input type="checkbox" class="perm-flag-cb accent-emerald-600" data-u="${u}" data-flag="showRev" ${p.showRev ? 'checked' : ''} />
+                                  <span>Revenue ပြမည်</span>
+                                </label>
+                                <label class="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-amber-200 bg-amber-50/60 cursor-pointer text-[11px] font-semibold text-amber-900">
+                                  <input type="checkbox" class="perm-flag-cb accent-amber-600" data-u="${u}" data-flag="showSalary" ${p.showSalary ? 'checked' : ''} />
+                                  <span>Salary (E-2.1.1/2) ပြမည်</span>
+                                </label>
+                                <label class="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-blue-200 bg-blue-50/60 cursor-pointer text-[11px] font-semibold text-blue-900">
+                                  <input type="checkbox" class="perm-flag-cb accent-blue-600" data-u="${u}" data-flag="canEditFX" ${p.canEditFX ? 'checked' : ''} />
+                                  <span>FX ပြင်ခွင့်</span>
+                                </label>
+                                <label class="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-slate-200 bg-slate-100 cursor-pointer text-[11px] font-semibold text-slate-800">
+                                  <input type="checkbox" class="perm-flag-cb accent-slate-700" data-u="${u}" data-flag="canExport" ${p.canExport !== false ? 'checked' : ''} />
+                                  <span>Excel Export</span>
+                                </label>
+                              </div>
+                            </div>
+                          `}
+                      </td>
+                      <td class="px-4 py-3 text-right">
+                        ${isAdm ? '<span class="text-[11px] text-slate-400">Protected</span>' : `<button class="btn-del-user text-rose-600 hover:underline font-semibold text-[11px]" data-u="${u}">ဖျက်မည်</button>`}
+                      </td>
+                    </tr>`;
+                }).join('')}
               </tbody>
             </table>
           </div>
@@ -1447,36 +1376,26 @@ const ViewsModule = {
             <h2 class="text-lg font-bold text-[#0f172a]">Backup &amp; Restore</h2>
             <p class="text-xs text-slate-500 mt-0.5">စနစ်တစ်ခုလုံးရှိ Budget, Actuals နှင့် HR Roster ဒေတာများကို JSON ဖိုင်အဖြစ် Backup သိမ်းဆည်း/ပြန်လည်ထည့်သွင်းနိုင်ပါသည်။</p>
           </div>
-
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div class="p-4 rounded-xl border border-emerald-200 bg-emerald-50/50 space-y-2">
               <h3 class="text-sm font-bold text-emerald-900">💾 Export Backup (.json)</h3>
               <p class="text-xs text-emerald-800/80">လက်ရှိ Cloud ပေါ်ရှိ ဒေတာအားလုံးကို စက်ထဲသို့ ဖိုင်တစ်ခုအဖြစ် ဒေါင်းလုဒ်ဆွဲသိမ်းပါမည်။</p>
-              <button id="btn-export-json" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-500 transition shadow-sm">
-                Export Backup (.json)
-              </button>
+              <button id="btn-export-json" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-500 transition shadow-sm">Export Backup (.json)</button>
             </div>
-
             <div class="p-4 rounded-xl border border-blue-200 bg-blue-50/50 space-y-2">
               <h3 class="text-sm font-bold text-blue-900">📂 Import Backup (.json)</h3>
               <p class="text-xs text-blue-800/80">ယခင်သိမ်းထားသော .json Backup ဖိုင်ကို ရွေးချယ်၍ Cloud ပေါ်သို့ ပြန်လည်တင်ပါမည်။</p>
               <input type="file" id="inp-import-json" accept=".json,application/json" class="hidden" />
-              <button id="btn-import-json" class="px-4 py-2 rounded-xl bg-[#1e3a8a] text-white text-xs font-bold hover:bg-blue-800 transition shadow-sm">
-                Import Backup (.json)
-              </button>
+              <button id="btn-import-json" class="px-4 py-2 rounded-xl bg-[#1e3a8a] text-white text-xs font-bold hover:bg-blue-800 transition shadow-sm">Import Backup (.json)</button>
             </div>
           </div>
-
           <div class="pt-4 border-t border-slate-200">
             <h3 class="text-sm font-bold text-rose-700 mb-2">⚠️ Reset Data</h3>
-            <button id="btn-reset" class="px-4 py-2 rounded-xl border border-rose-300 text-rose-700 text-xs font-bold hover:bg-rose-50 transition">
-              မူရင်း Seed Data ပြန်ထားမည် (Reset)
-            </button>
+            <button id="btn-reset" class="px-4 py-2 rounded-xl border border-rose-300 text-rose-700 text-xs font-bold hover:bg-rose-50 transition">မူရင်း Seed Data ပြန်ထားမည် (Reset)</button>
           </div>
         </div>
       </div>`;
 
-    // Save FX & Opening Balance
     document.getElementById('btn-save-settings').onclick = () => {
       state.settings.estimateFx = Number(document.getElementById('set-est-fx').value) || 160;
       state.settings.openingCashMMK = Number(document.getElementById('set-open-mmk').value) || 0;
@@ -1490,21 +1409,70 @@ const ViewsModule = {
       saveAndToast('FX နှင့် Opening Balance များ သိမ်းဆည်းပြီးပါပြီ။');
     };
 
-    // Add User
     document.getElementById('btn-add-user').onclick = () => {
       const u = (document.getElementById('new-user-name').value || '').trim().toLowerCase();
       const p = (document.getElementById('new-user-pass').value || '').trim();
-      if (!u || !p) {
-        saveAndToast('Username နှင့် Password နှစ်ခုလုံး ထည့်ပေးပါ။');
-        return;
-      }
+      const r = document.getElementById('new-user-role').value || 'cs_user';
+      if (!u || !p) { saveAndToast('Username နှင့် Password နှစ်ခုလုံး ထည့်ပေးပါ။'); return; }
       if (!state.users) state.users = { ...ConfigModule.USERS };
-      state.users[u] = p;
-      saveAndToast(`User '${u}' ကို အောင်မြင်စွာ ထည့်သွင်းပြီးပါပြီ။`);
+      state.users[u] = { pass: p, role: r, perms: getDefaultPerms(r) };
+      saveAndToast(`User '${u}' ကို ထည့်သွင်းပြီးပါပြီ။`);
       ViewsModule.renderSettings(root, state, saveAndToast, resetApp);
     };
 
-    // Delete User
+    // Change Base Role (resets checkboxes to role defaults)
+    root.querySelectorAll('.sel-user-role').forEach(sel => {
+      sel.onchange = () => {
+        const u = sel.getAttribute('data-u');
+        const newRole = sel.value;
+        if (!u || u === 'admin') return;
+        if (!state.users) state.users = { ...ConfigModule.USERS };
+        const info = parseUser(u, state.users[u]);
+        state.users[u] = { pass: info.pass, role: newRole, perms: getDefaultPerms(newRole) };
+        saveAndToast(`User '${u}' ၏ Role ကို '${roleDefs[newRole]?.label || newRole}' သို့ ပြောင်းလဲပြီးပါပြီ။`);
+        ViewsModule.renderSettings(root, state, saveAndToast, resetApp);
+      };
+    });
+
+    // Toggle individual Tab Permission Checkbox
+    root.querySelectorAll('.perm-tab-cb').forEach(cb => {
+      cb.onchange = () => {
+        const u = cb.getAttribute('data-u');
+        const tabId = cb.getAttribute('data-tab');
+        if (!u || u === 'admin') return;
+        if (!state.users) state.users = { ...ConfigModule.USERS };
+        const info = parseUser(u, state.users[u]);
+        const curTabs = info.perms.tabs === 'all' ? tabList.map(t => t.id) : [...(info.perms.tabs || [])];
+        const nextTabs = cb.checked
+          ? Array.from(new Set([...curTabs, tabId]))
+          : curTabs.filter(id => id !== tabId);
+        state.users[u] = {
+          pass: info.pass,
+          role: info.role,
+          perms: { ...info.perms, tabs: nextTabs }
+        };
+        saveAndToast(`User '${u}' ၏ Tab permission ပြင်ဆင်ပြီးပါပြီ။`);
+      };
+    });
+
+    // Toggle individual Flag Permission Checkbox
+    root.querySelectorAll('.perm-flag-cb').forEach(cb => {
+      cb.onchange = () => {
+        const u = cb.getAttribute('data-u');
+        const flag = cb.getAttribute('data-flag');
+        if (!u || u === 'admin') return;
+        if (!state.users) state.users = { ...ConfigModule.USERS };
+        const info = parseUser(u, state.users[u]);
+        const curTabs = info.perms.tabs === 'all' ? tabList.map(t => t.id) : [...(info.perms.tabs || [])];
+        state.users[u] = {
+          pass: info.pass,
+          role: info.role,
+          perms: { ...info.perms, tabs: curTabs, [flag]: cb.checked }
+        };
+        saveAndToast(`User '${u}' ၏ '${flag}' permission ပြင်ဆင်ပြီးပါပြီ။`);
+      };
+    });
+
     root.querySelectorAll('.btn-del-user').forEach(btn => {
       btn.onclick = () => {
         const u = btn.getAttribute('data-u');
@@ -1516,7 +1484,6 @@ const ViewsModule = {
       };
     });
 
-    // Export JSON Backup
     document.getElementById('btn-export-json').onclick = () => {
       try {
         const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
@@ -1534,7 +1501,6 @@ const ViewsModule = {
       }
     };
 
-    // Import JSON Backup
     const inpFile = document.getElementById('inp-import-json');
     document.getElementById('btn-import-json').onclick = () => inpFile.click();
     inpFile.onchange = (e) => {
@@ -1544,10 +1510,7 @@ const ViewsModule = {
       reader.onload = (ev) => {
         try {
           const parsed = JSON.parse(ev.target.result);
-          if (!parsed.budgetItems || !parsed.hrRows) {
-            saveAndToast('မှားယွင်းသော Backup ဖိုင်ဖြစ်နေပါသည်။');
-            return;
-          }
+          if (!parsed.budgetItems || !parsed.hrRows) { saveAndToast('မှားယွင်းသော Backup ဖိုင်ဖြစ်နေပါသည်။'); return; }
           state.budgetItems = parsed.budgetItems;
           state.hrRows = parsed.hrRows;
           if (parsed.settings) state.settings = parsed.settings;
