@@ -1,734 +1,120 @@
 /**
- * opsViews.js — Part 2: Monthly Ops & Budget Master (Exact Excel Hierarchy UI)
- * - Role Lock: AuthModule.getUserRole() အလိုက် Role Dropdown ကို အလိုအလျောက် ထိန်းချုပ်သည်
- *   (super_admin မဟုတ်လျှင် Role Dropdown ကို Lock ချပြီး သက်ဆိုင်ရာ Tab ကိုသာ ပြသည်)
- * - Actual column: Transaction Ledger Modal (+ Add / Delete) ဖြင့် Auto-Sum တွက်ချက်ပေးသည်။
- * - 9. HR Cost Summary: BU filter buttons (All / BPO / CS / etc.) + Native Currency only
- * - Export Excel: Styled .xlsx (Borders, Column Widths, Header/Subtotal Fills) via ExcelExportHelper
+ * opsConfig.js — Part 2: Monthly Ops & Budget Master Configuration
+ * Part 1 (FY2027 Annual) ကို လုံးဝ မထိခိုက်ပါ။
  */
-const OpsViews = {
-  fmt(n) {
-    if (n === null || n === undefined || isNaN(n)) return '0';
-    return Math.round(Number(n)).toLocaleString('en-US');
+const OPS_CONFIG = {
+  DEFAULT_EST_FX: 160,
+  FISCAL_YEAR: 2027,
+  STORAGE_KEY: 'snv_fy27_monthly_ops_v6',
+  MONTHS: [
+    { key: '2027-01', label: 'Jan 2027', short: 'Jan' },
+    { key: '2027-02', label: 'Feb 2027', short: 'Feb' },
+    { key: '2027-03', label: 'Mar 2027', short: 'Mar' },
+    { key: '2027-04', label: 'Apr 2027', short: 'Apr' },
+    { key: '2027-05', label: 'May 2027', short: 'May' },
+    { key: '2027-06', label: 'Jun 2027', short: 'Jun' },
+    { key: '2027-07', label: 'Jul 2027', short: 'Jul' },
+    { key: '2027-08', label: 'Aug 2027', short: 'Aug' },
+    { key: '2027-09', label: 'Sep 2027', short: 'Sep' },
+    { key: '2027-10', label: 'Oct 2027', short: 'Oct' },
+    { key: '2027-11', label: 'Nov 2027', short: 'Nov' },
+    { key: '2027-12', label: 'Dec 2027', short: 'Dec' }
+  ],
+  TABS: [
+    { id: 'mm_master', label: '1. MM Master (All)', ccy: 'MMK', type: 'master' },
+    { id: 'th_master', label: '2. TH Master (All)', ccy: 'THB', type: 'master' },
+    { id: 'cs',        label: '3. CS (Charmya Study)', bu: 'CS', type: 'bu' },
+    { id: 'bpo',       label: '4. BPO', bu: 'BPO', type: 'bu' },
+    { id: 'kibo',      label: '5. KIBO (Jan–Jun)', bu: 'KIBO', type: 'bu' },
+    { id: 'mm_sup',    label: '6. MM Supporting', bu: 'SUP', ccy: 'MMK', type: 'bu' },
+    { id: 'th_sup',    label: '7. TH Supporting', bu: 'SUP', ccy: 'THB', type: 'bu' },
+    { id: 'hold_cj',   label: '8. Holding & CJ', bus: ['HOLD', 'CJ'], type: 'bu' },
+    { id: 'hr',        label: '9. HR Cost Summary', type: 'hr' }
+  ],
+  ROLES: {
+    super_admin: { label: 'Super Admin (All 9 Tabs)', tabs: 'all', showRev: true, canEditFX: true, hideSalary: false },
+    cs_user:     { label: 'CS User', tabs: ['cs'], showRev: true, canEditFX: false, hideSalary: true },
+    cs_exp_only: { label: 'CS Expense Only', tabs: ['cs'], showRev: false, canEditFX: false, hideSalary: true },
+    bpo_user:    { label: 'BPO User', tabs: ['bpo'], showRev: true, canEditFX: false, hideSalary: true },
+    kibo_user:   { label: 'KIBO User', tabs: ['kibo'], showRev: true, canEditFX: false, hideSalary: true },
+    mm_sup_user: { label: 'MM Supporting User', tabs: ['mm_sup'], showRev: false, canEditFX: false, hideSalary: true },
+    th_sup_user: { label: 'TH Supporting User', tabs: ['th_sup'], showRev: false, canEditFX: false, hideSalary: true },
+    hold_cj_user:{ label: 'Holding & CJ User', tabs: ['hold_cj'], showRev: false, canEditFX: false, hideSalary: true }
   },
-
-  getCurrentCalendarMonthKey() {
-    const now = new Date();
-    const y = now.getFullYear();
-    const m = String(now.getMonth() + 1).padStart(2, '0');
-    return `${y}-${m}`;
-  },
-
-  isCurrentMonth(monthKey) {
-    return monthKey === this.getCurrentCalendarMonthKey();
-  },
-
-  getLoggedInRole() {
-    if (typeof AuthModule !== 'undefined' && typeof AuthModule.getUserRole === 'function') {
-      const r = AuthModule.getUserRole();
-      if (r) return r;
+  COA_SECTIONS: [
+    {
+      id: 'E-1',
+      title: 'Direct Cost (COGS)',
+      subtotalLabel: 'Total Direct Cost',
+      groups: [
+        { code: 'E-1', title: 'Direct Cost Items', match: (c) => /^E-1(\.|$)/.test(c) }
+      ]
+    },
+    {
+      id: 'E-2.1',
+      title: 'HR Costs',
+      parent: 'E-2 Indirect Cost',
+      subtotalLabel: 'Total HR Costs',
+      groups: [
+        { code: 'E-2.1.1', title: 'Salary - basic', match: (c) => /^E-2\.1\.1/.test(c), subtotal: 'Salary - basic Total' },
+        { code: 'E-2.1.2', title: 'Salary - overtime / Director', match: (c) => /^E-2\.1\.2/.test(c), subtotal: 'Salary - overtime Total' },
+        { code: 'E-2.1.3', title: 'Accommodation', match: (c) => /^E-2\.1\.3/.test(c) },
+        { code: 'E-2.1.4', title: 'SSB / SSF', match: (c) => /^E-2\.1\.4/.test(c) },
+        { code: 'E-2.1.5', title: 'Recruitment Costs', match: (c) => /^E-2\.1\.5/.test(c) },
+        { code: 'E-2.1.6', title: 'Representative Costs', match: (c) => /^E-2\.1\.6/.test(c) },
+        { code: 'E-2.1.7', title: 'Freelancer Costs', match: (c) => /^E-2\.1\.7/.test(c) },
+        { code: 'E-2.1.9', title: 'Expert Support / Other HR', match: (c) => /^E-2\.1(\.(?!1|2|3|4|5|6|7)|$)/.test(c) }
+      ]
+    },
+    {
+      id: 'E-2.2',
+      title: 'Sales & Marketing Costs',
+      parent: 'E-2 Indirect Cost',
+      subtotalLabel: 'Total Sales & Marketing Costs',
+      groups: [
+        { code: 'E-2.2.1', title: 'Media Buying', match: (c) => /^E-2\.2\.1/.test(c) },
+        { code: 'E-2.2.2', title: 'Event & Seminar', match: (c) => /^E-2\.2\.2/.test(c) },
+        { code: 'E-2.2.3', title: 'Marketing Materials', match: (c) => /^E-2\.2\.3/.test(c) },
+        { code: 'E-2.2.4', title: 'Other Sales & Marketing Expenses', match: (c) => /^E-2\.2(\.(?!1|2|3)|$)/.test(c) }
+      ]
+    },
+    {
+      id: 'E-2.3',
+      title: 'Operation Expense',
+      parent: 'E-2 Indirect Cost',
+      subtotalLabel: 'Total Operation Expense',
+      groups: [
+        { code: 'E-2.3',    title: 'General / Operating Expenses', match: (c) => /^E-2\.3$/.test(c) },
+        { code: 'E-2.3.1',  title: 'Equipment Purchase', match: (c) => /^E-2\.3\.1$/.test(c) },
+        { code: 'E-2.3.2',  title: 'Transportation', match: (c) => /^E-2\.3\.2$/.test(c) },
+        { code: 'E-2.3.3',  title: 'Business Travel', match: (c) => /^E-2\.3\.3$/.test(c) },
+        { code: 'E-2.3.4',  title: 'Fuel', match: (c) => /^E-2\.3\.4/.test(c) },
+        { code: 'E-2.3.5',  title: 'Internet', match: (c) => /^E-2\.3\.5/.test(c) },
+        { code: 'E-2.3.6',  title: 'Telephone', match: (c) => /^E-2\.3\.6/.test(c) },
+        { code: 'E-2.3.7',  title: 'Stationery', match: (c) => /^E-2\.3\.7/.test(c) },
+        { code: 'E-2.3.8',  title: 'Computer Accessories', match: (c) => /^E-2\.3\.8/.test(c) },
+        { code: 'E-2.3.9',  title: 'Repair & Maintenance', match: (c) => /^E-2\.3\.9/.test(c) },
+        { code: 'E-2.3.10', title: 'IT Cost', match: (c) => /^E-2\.3\.10/.test(c) },
+        { code: 'E-2.3.11', title: 'Utilities Expenses', match: (c) => /^E-2\.3\.11/.test(c) },
+        { code: 'E-2.3.12', title: 'Building Rental', match: (c) => /^E-2\.3\.12/.test(c) },
+        { code: 'E-2.3.13', title: 'Motor Vehicle Expense', match: (c) => /^E-2\.3\.13/.test(c) },
+        { code: 'E-2.3.14', title: 'Entertainment - Guest', match: (c) => /^E-2\.3\.14/.test(c) },
+        { code: 'E-2.3.15', title: 'Entertainment - Staff', match: (c) => /^E-2\.3\.15/.test(c) },
+        { code: 'E-2.3.16', title: 'Office Supply / Production / Other Ops', match: (c) => /^E-2\.3\.(1[6-9]|[2-9]\d)/.test(c) },
+        { code: 'E-2.4',    title: 'Unexpected Cost', match: (c) => /^E-2\.4/.test(c) },
+        { code: 'E-2.5',    title: 'Other BU Expenses', match: (c) => /^E-2\.5/.test(c) }
+      ]
+    },
+    {
+      id: 'E-2.6',
+      title: 'Fixed Assets',
+      parent: 'E-2 Indirect Cost',
+      subtotalLabel: 'Total Fixed Assets Costs',
+      groups: [
+        { code: 'E-2.6', title: 'Fixed Assets', match: (c) => /^(E-)?2\.6/.test(c) }
+      ]
     }
-    return 'super_admin';
-  },
-
-  renderMonthlyMaster(container, state = {}) {
-    if (!container) return;
-    const cfg = window.OPS_CONFIG || {};
-    const roles = cfg.ROLES || { super_admin: { label: 'Super Admin', tabs: 'all', showRev: true, canEditFX: true } };
-    const tabs = cfg.TABS || [];
-    const months = cfg.MONTHS || [];
-
-    const loginRoleKey = this.getLoggedInRole();
-    const isSuperAdmin = loginRoleKey === 'super_admin';
-
-    // Super Admin မဟုတ်ပါက Login Role အတိုင်း အသေ Lock ချမည်
-    const roleKey = isSuperAdmin ? (state.opsRole && roles[state.opsRole] ? state.opsRole : 'super_admin') : loginRoleKey;
-    state.opsRole = roleKey;
-    const role = roles[roleKey] || roles.super_admin;
-
-    const calKey = this.getCurrentCalendarMonthKey();
-    const defaultMonth = months.some(m => m.key === calKey) ? calKey : (months[0]?.key || '2027-01');
-    const monthKey = state.opsMonth || defaultMonth;
-    state.opsMonth = monthKey;
-
-    const isCurrent = this.isCurrentMonth(monthKey);
-
-    const visibleTabs = role.tabs === 'all'
-      ? tabs
-      : tabs.filter(t => role.tabs.includes(t.id));
-
-    let activeTabId = state.opsTab;
-    if (!visibleTabs.some(t => t.id === activeTabId)) {
-      activeTabId = visibleTabs[0]?.id || 'mm_master';
-      state.opsTab = activeTabId;
-    }
-    const activeTab = visibleTabs.find(t => t.id === activeTabId) || tabs[0] || { id: 'mm_master', label: 'MM Master', type: 'master' };
-
-    const monthData = window.OpsStorage
-      ? OpsStorage.getMonthData(monthKey)
-      : { defaultFx: cfg.DEFAULT_EST_FX || 160, items: [] };
-
-    const defaultFx = Number(monthData.defaultFx || cfg.DEFAULT_EST_FX || 160);
-    const items = Array.isArray(monthData.items) ? monthData.items : [];
-
-    const filtered = this.filterItemsForTab(items, activeTab);
-    const revItems = filtered.filter(i => i.kind === 'rev');
-    const expItems = filtered.filter(i => i.kind !== 'rev');
-
-    const monthLabel = (months.find(m => m.key === monthKey) || { label: monthKey }).label;
-
-    const activeModalItem = state.opsModalItemId
-      ? items.find(i => String(i.id) === String(state.opsModalItemId))
-      : null;
-
-    container.innerHTML = `
-      <div class="ops-wrap" style="font-family:system-ui,-apple-system,sans-serif;color:#0f172a;">
-        <div style="background:#0f172a;color:#fff;border-radius:12px;padding:14px 18px;margin-bottom:12px;">
-          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
-            <div>
-              <div style="font-size:17px;font-weight:700;">SNV Monthly Budget Master — ${monthLabel}</div>
-              <div style="font-size:12px;color:#94a3b8;">FY2027 Structure • Est FX: ${cfg.DEFAULT_EST_FX || 160} • Default Actual FX: ${defaultFx} • Role: ${role.label}</div>
-            </div>
-            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
-              <select id="opsMonthSelect" style="padding:6px 10px;border-radius:6px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:12px;">
-                ${months.map(m => `<option value="${m.key}" ${m.key === monthKey ? 'selected' : ''}>${m.label}${this.isCurrentMonth(m.key) ? ' (Current)' : ''}</option>`).join('')}
-              </select>
-              ${isSuperAdmin ? `
-                <select id="opsRoleSelect" title="Switch view role (Admin Only)" style="padding:6px 10px;border-radius:6px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:12px;">
-                  ${Object.entries(roles).map(([k, r]) => `<option value="${k}" ${k === roleKey ? 'selected' : ''}>${r.label}</option>`).join('')}
-                </select>
-              ` : `
-                <span style="padding:6px 10px;border-radius:6px;border:1px solid #475569;background:#1e293b;color:#fbbf24;font-size:12px;font-weight:600;">🔒 ${role.label}</span>
-              `}
-              ${role.canEditFX ? `
-                <label style="font-size:12px;color:#cbd5e1;display:flex;align-items:center;gap:4px;">
-                  FX:
-                  <input id="opsDefaultFxInput" type="number" value="${defaultFx}" style="width:68px;padding:5px 6px;border-radius:6px;border:1px solid #475569;background:#fff;color:#0f172a;font-weight:600;text-align:right;">
-                </label>
-              ` : ''}
-              <button id="opsExportExcelBtn" type="button" style="padding:6px 12px;border-radius:6px;border:1px solid #475569;background:#334155;color:#fff;font-size:12px;font-weight:600;cursor:pointer;">Export Excel</button>
-              <button id="opsAddItemBtn" type="button" style="padding:6px 12px;border-radius:6px;border:none;background:#0284c7;color:#fff;font-size:12px;font-weight:600;cursor:pointer;">+ Budget No.</button>
-              <button id="opsSaveSyncBtn" type="button" style="padding:6px 12px;border-radius:6px;border:none;background:#059669;color:#fff;font-size:12px;font-weight:600;cursor:pointer;">Save & Sync Actuals</button>
-            </div>
-          </div>
-
-          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;">
-            ${visibleTabs.map(t => `
-              <button type="button" class="ops-tab-btn" data-tab="${t.id}"
-                style="padding:6px 11px;border-radius:7px;border:1px solid ${t.id === activeTab.id ? '#f59e0b' : '#334155'};background:${t.id === activeTab.id ? '#fef3c7' : '#1e293b'};color:${t.id === activeTab.id ? '#92400e' : '#e2e8f0'};font-size:12px;font-weight:600;cursor:pointer;">
-                ${t.label}
-              </button>
-            `).join('')}
-          </div>
-        </div>
-
-        ${!isCurrent ? `
-          <div style="background:#fef3c7;border:1px solid #f59e0b;color:#92400e;border-radius:8px;padding:9px 14px;margin-bottom:12px;font-size:12.5px;font-weight:600;">
-            သတိပြုရန်: လက်ရှိ ပြက္ခဒိန်လ မဟုတ်သော <u>${monthLabel}</u> ၏ ဒေတာကို ကြည့်ရှု/ပြင်ဆင်နေပါသည်။ Save ပြုလုပ်ပါက သေချာစွာ စစ်ဆေးပါ။
-          </div>
-        ` : ''}
-
-        ${activeTab.type === 'hr'
-          ? this.renderHrSummaryTable(items, state)
-          : this.renderHierarchyTable(revItems, expItems, activeTab, role, defaultFx, monthLabel)}
-
-        ${activeModalItem ? this.renderLedgerModal(activeModalItem, monthKey, monthLabel) : ''}
-      </div>
-    `;
-
-    this.bindEvents(container, state, monthKey, isCurrent, activeTab, items, monthLabel, isSuperAdmin);
-  },
-
-  filterItemsForTab(items, tab) {
-    const nonHr = items.filter(i => i.source !== 'hr');
-    if (tab.id === 'mm_master') return nonHr.filter(i => i.ccy === 'MMK');
-    if (tab.id === 'th_master') return nonHr.filter(i => i.ccy === 'THB');
-    if (tab.id === 'hold_cj')   return nonHr.filter(i => ['HOLD', 'CJ'].includes(i.bu));
-    if (tab.bu && tab.ccy)      return nonHr.filter(i => i.bu === tab.bu && i.ccy === tab.ccy);
-    if (tab.bu)                 return nonHr.filter(i => i.bu === tab.bu);
-    return nonHr;
-  },
-
-  renderHierarchyTable(revItems, expItems, tab, role, defaultFx, monthLabel) {
-    const showFxCol = Boolean(role.canEditFX);
-    const colSpan = showFxCol ? 9 : 8;
-    const sections = (window.OPS_CONFIG && window.OPS_CONFIG.COA_SECTIONS) || [];
-
-    let rowsHtml = '';
-    let totEstRev = 0, totActRev = 0;
-
-    if (role.showRev && revItems.length > 0) {
-      rowsHtml += `<tr><td colspan="${colSpan}" style="padding:7px 10px;font-weight:700;text-decoration:underline;background:#f8fafc;border:1px solid #cbd5e1;">Estimated Revenue</td></tr>`;
-      revItems.forEach(item => {
-        totEstRev += Number(item.est || 0);
-        totActRev += Number(item.act || 0);
-        rowsHtml += this.renderItemRow(item, defaultFx, showFxCol);
-      });
-      rowsHtml += `
-        <tr style="background:#e2efda;font-weight:700;">
-          <td style="border:1px solid #cbd5e1;padding:6px 8px;"></td>
-          <td style="border:1px solid #cbd5e1;padding:6px 8px;">Total Estimated Revenue</td>
-          <td style="border:1px solid #cbd5e1;"></td>
-          <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">${this.fmt(totEstRev)}</td>
-          <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">${this.fmt(totActRev)}</td>
-          <td style="border:1px solid #cbd5e1;"></td>
-          <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">${this.fmt(totEstRev - totActRev)}</td>
-          ${showFxCol ? `<td style="border:1px solid #cbd5e1;"></td>` : ''}
-          <td style="border:1px solid #cbd5e1;"></td>
-        </tr>
-      `;
-    }
-
-    rowsHtml += `<tr><td colspan="${colSpan}" style="padding:7px 10px;font-weight:700;text-decoration:underline;background:#f8fafc;border:1px solid #cbd5e1;">Estimated Expense</td></tr>`;
-
-    let grandEstExp = 0, grandActExp = 0;
-    const usedIds = new Set();
-    let indirectHeaderShown = false;
-
-    sections.forEach(section => {
-      const sectionItems = expItems.filter(i => section.groups.some(g => g.match(String(i.code || ''))));
-      if (!sectionItems.length) return;
-
-      if (section.parent && !indirectHeaderShown) {
-        indirectHeaderShown = true;
-        rowsHtml += `<tr style="background:#f1f5f9;font-weight:700;"><td style="border:1px solid #cbd5e1;padding:6px 8px;">E-2</td><td colspan="${colSpan - 1}" style="border:1px solid #cbd5e1;padding:6px 8px;">Indirect Cost</td></tr>`;
-      }
-
-      rowsHtml += `<tr style="background:#f1f5f9;font-weight:700;"><td style="border:1px solid #cbd5e1;padding:6px 8px;">${section.id}</td><td colspan="${colSpan - 1}" style="border:1px solid #cbd5e1;padding:6px 8px;">${section.title}</td></tr>`;
-
-      let secEst = 0, secAct = 0;
-      section.groups.forEach(grp => {
-        const gItems = sectionItems.filter(i => !usedIds.has(i.id) && grp.match(String(i.code || '')));
-        if (!gItems.length) return;
-
-        if (section.groups.length > 1) {
-          rowsHtml += `<tr style="background:#fff;font-weight:600;color:#334155;"><td style="border:1px solid #cbd5e1;padding:5px 8px;">${grp.code}</td><td colspan="${colSpan - 1}" style="border:1px solid #cbd5e1;padding:5px 8px;">${grp.title}</td></tr>`;
-        }
-
-        let gEst = 0, gAct = 0;
-        gItems.forEach(item => {
-          usedIds.add(item.id);
-          gEst += Number(item.est || 0);
-          gAct += Number(item.act || 0);
-          rowsHtml += this.renderItemRow(item, defaultFx, showFxCol);
-        });
-
-        secEst += gEst;
-        secAct += gAct;
-
-        if (grp.subtotal) {
-          rowsHtml += `
-            <tr style="background:#e2efda;font-weight:700;">
-              <td style="border:1px solid #cbd5e1;"></td>
-              <td style="border:1px solid #cbd5e1;padding:5px 8px;">${grp.subtotal}</td>
-              <td style="border:1px solid #cbd5e1;"></td>
-              <td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:right;">${this.fmt(gEst)}</td>
-              <td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:right;">${this.fmt(gAct)}</td>
-              <td style="border:1px solid #cbd5e1;"></td>
-              <td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:right;">${this.fmt(gEst - gAct)}</td>
-              ${showFxCol ? `<td style="border:1px solid #cbd5e1;"></td>` : ''}
-              <td style="border:1px solid #cbd5e1;"></td>
-            </tr>`;
-        }
-      });
-
-      grandEstExp += secEst;
-      grandActExp += secAct;
-
-      rowsHtml += `
-        <tr style="background:#e2efda;font-weight:700;">
-          <td style="border:1px solid #cbd5e1;"></td>
-          <td style="border:1px solid #cbd5e1;padding:6px 8px;">${section.subtotalLabel}</td>
-          <td style="border:1px solid #cbd5e1;"></td>
-          <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">${this.fmt(secEst)}</td>
-          <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">${this.fmt(secAct)}</td>
-          <td style="border:1px solid #cbd5e1;"></td>
-          <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">${this.fmt(secEst - secAct)}</td>
-          ${showFxCol ? `<td style="border:1px solid #cbd5e1;"></td>` : ''}
-          <td style="border:1px solid #cbd5e1;"></td>
-        </tr>`;
-    });
-
-    const otherItems = expItems.filter(i => !usedIds.has(i.id));
-    if (otherItems.length) {
-      rowsHtml += `<tr style="background:#f1f5f9;font-weight:700;"><td style="border:1px solid #cbd5e1;padding:6px 8px;">OTHER</td><td colspan="${colSpan - 1}" style="border:1px solid #cbd5e1;padding:6px 8px;">Other / Custom Budget Items</td></tr>`;
-      otherItems.forEach(item => {
-        grandEstExp += Number(item.est || 0);
-        grandActExp += Number(item.act || 0);
-        rowsHtml += this.renderItemRow(item, defaultFx, showFxCol);
-      });
-    }
-
-    rowsHtml += `
-      <tr style="background:#ddebf7;font-weight:800;font-size:13px;">
-        <td style="border:1px solid #94a3b8;padding:8px;"></td>
-        <td style="border:1px solid #94a3b8;padding:8px;">Total Estimated Costs</td>
-        <td style="border:1px solid #94a3b8;"></td>
-        <td style="border:1px solid #94a3b8;padding:8px;text-align:right;">${this.fmt(grandEstExp)}</td>
-        <td style="border:1px solid #94a3b8;padding:8px;text-align:right;">${this.fmt(grandActExp)}</td>
-        <td style="border:1px solid #94a3b8;"></td>
-        <td style="border:1px solid #94a3b8;padding:8px;text-align:right;">${this.fmt(grandEstExp - grandActExp)}</td>
-        ${showFxCol ? `<td style="border:1px solid #94a3b8;"></td>` : ''}
-        <td style="border:1px solid #94a3b8;"></td>
-      </tr>
-    `;
-
-    return `
-      <div style="background:#fff;border:1px solid #cbd5e1;border-radius:10px;overflow-x:auto;">
-        <div style="padding:10px 14px;border-bottom:1px solid #cbd5e1;display:flex;justify-content:space-between;align-items:center;">
-          <strong style="font-size:14px;">${tab.label} — ${monthLabel}</strong>
-          <span style="font-size:11.5px;color:#475569;">💡 <b>+ Add</b> ကိုနှိပ်၍ တစ်ကြောင်းချင်း ထည့်ပါ (အလိုအလျောက် ပေါင်းပေးပါမည်)</span>
-        </div>
-        <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
-          <thead>
-            <tr style="background:#ddebf7;">
-              <th style="border:1px solid #cbd5e1;padding:7px 8px;width:90px;">No</th>
-              <th style="border:1px solid #cbd5e1;padding:7px 8px;text-align:left;">Description</th>
-              <th style="border:1px solid #cbd5e1;padding:7px 8px;width:95px;">BU / CCY</th>
-              <th style="border:1px solid #cbd5e1;padding:7px 8px;width:115px;text-align:right;">Budget</th>
-              <th style="border:1px solid #cbd5e1;padding:7px 8px;width:120px;text-align:right;">Actual (Auto-Sum)</th>
-              <th style="border:1px solid #cbd5e1;padding:7px 8px;width:96px;text-align:center;">Action</th>
-              <th style="border:1px solid #cbd5e1;padding:7px 8px;width:105px;text-align:right;">Variance</th>
-              ${showFxCol ? `<th style="border:1px solid #cbd5e1;padding:7px 8px;width:82px;text-align:right;">Item FX</th>` : ''}
-              <th style="border:1px solid #cbd5e1;padding:7px 8px;text-align:left;width:150px;">Note</th>
-            </tr>
-          </thead>
-          <tbody>${rowsHtml}</tbody>
-        </table>
-      </div>
-    `;
-  },
-
-  renderItemRow(item, defaultFx, showFxCol) {
-    const est = Number(item.est || 0);
-    const act = Number(item.act || 0);
-    const variance = est - act;
-    const isThb = item.ccy === 'THB';
-    const fxVal = item.fxRate ?? '';
-    const entryCount = Array.isArray(item.entries) ? item.entries.length : 0;
-
-    return `
-      <tr>
-        <td style="border:1px solid #cbd5e1;padding:5px 8px;color:#475569;font-size:11.5px;">${item.code || ''}</td>
-        <td style="border:1px solid #cbd5e1;padding:5px 10px;">${item.desc || ''}</td>
-        <td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:center;font-size:11.5px;">${item.bu || ''} <span style="color:#64748b;">(${item.ccy || 'MMK'})</span></td>
-        <td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:right;">${this.fmt(est)}</td>
-        <td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:right;font-weight:700;background:#fffbeb;color:#0f172a;">${this.fmt(act)}</td>
-        <td style="border:1px solid #cbd5e1;padding:4px 6px;text-align:center;">
-          <button type="button" class="ops-open-ledger-btn" data-id="${item.id}"
-            style="padding:4px 8px;border-radius:5px;border:1px solid ${entryCount > 0 ? '#0284c7' : '#cbd5e1'};background:${entryCount > 0 ? '#e0f2fe' : '#f8fafc'};color:${entryCount > 0 ? '#0369a1' : '#334155'};font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap;">
-            ${entryCount > 0 ? `+ Add / ${entryCount}` : '+ Add'}
-          </button>
-        </td>
-        <td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:right;color:${variance < 0 ? '#b45309' : '#0f766e'};font-weight:600;">${this.fmt(variance)}</td>
-        ${showFxCol ? `
-          <td style="border:1px solid #cbd5e1;padding:4px 6px;background:#f8fafc;">
-            ${isThb
-              ? `<input class="ops-fx-input" data-id="${item.id}" type="number" placeholder="${defaultFx}" value="${fxVal}" style="width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:4px;padding:3px 5px;text-align:right;font-size:11.5px;">`
-              : `<div style="text-align:center;color:#94a3b8;font-size:11px;">—</div>`}
-          </td>
-        ` : ''}
-        <td style="border:1px solid #cbd5e1;padding:5px 8px;color:#64748b;font-size:11.5px;">${item.note || ''}</td>
-      </tr>
-    `;
-  },
-
-  renderLedgerModal(item, monthKey, monthLabel) {
-    const entries = Array.isArray(item.entries) ? item.entries : [];
-    const defaultDate = `${monthKey}-${String(Math.min(28, new Date().getDate())).padStart(2, '0')}`;
-    const ccy = item.ccy || 'MMK';
-
-    const rowsHtml = entries.length
-      ? entries.map(e => `
-          <tr>
-            <td style="border:1px solid #cbd5e1;padding:6px 8px;white-space:nowrap;">${e.date || ''}</td>
-            <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;font-weight:600;">${this.fmt(e.amount)} ${ccy}</td>
-            <td style="border:1px solid #cbd5e1;padding:6px 8px;color:#334155;">${e.note || '—'}</td>
-            <td style="border:1px solid #cbd5e1;padding:4px 6px;text-align:center;">
-              <button type="button" class="ops-del-entry-btn" data-entry-id="${e.id}"
-                style="padding:3px 8px;border-radius:4px;border:1px solid #cbd5e1;background:#f8fafc;color:#475569;font-size:11.5px;font-weight:600;cursor:pointer;">
-                ဖျက်
-              </button>
-            </td>
-          </tr>
-        `).join('')
-      : `<tr><td colspan="4" style="border:1px solid #cbd5e1;padding:16px;text-align:center;color:#94a3b8;">မှတ်တမ်း မရှိသေးပါ။ အပေါ်မှ ထည့်သွင်းနိုင်ပါသည်။</td></tr>`;
-
-    return `
-      <div id="opsLedgerOverlay" style="position:fixed;inset:0;background:rgba(15,23,42,0.55);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px;">
-        <div style="background:#fff;border-radius:12px;width:100%;max-width:680px;max-height:90vh;overflow-y:auto;box-shadow:0 20px 25px -5px rgba(0,0,0,0.2);border:1px solid #cbd5e1;">
-          <div style="padding:14px 18px;border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;background:#f8fafc;border-radius:12px 12px 0 0;">
-            <div>
-              <div style="font-size:15px;font-weight:700;color:#0f172a;">${item.desc || ''}</div>
-              <div style="font-size:12px;color:#64748b;">${item.code || ''} • ${item.bu || ''} (${ccy}) • ${monthLabel}</div>
-            </div>
-            <button type="button" id="opsCloseLedgerBtn" style="padding:4px 10px;border-radius:6px;border:1px solid #cbd5e1;background:#fff;color:#334155;font-weight:700;cursor:pointer;">✕</button>
-          </div>
-
-          <div style="padding:16px 18px;">
-            <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:14px;background:#f1f5f9;padding:10px 14px;border-radius:8px;font-size:13px;">
-              <div>Budget: <strong>${this.fmt(item.est)} ${ccy}</strong></div>
-              <div style="color:#cbd5e1;">|</div>
-              <div>Total Actual (Auto-Sum): <strong style="color:#0369a1;">${this.fmt(item.act)} ${ccy}</strong></div>
-              <div style="color:#cbd5e1;">|</div>
-              <div>Variance: <strong>${this.fmt(Number(item.est || 0) - Number(item.act || 0))} ${ccy}</strong></div>
-            </div>
-
-            <div style="border:1px solid #bae6fd;background:#f0f9ff;padding:12px;border-radius:8px;margin-bottom:16px;">
-              <div style="font-size:12px;font-weight:700;color:#0369a1;margin-bottom:8px;">+ မှတ်တမ်းအသစ် ထည့်ရန် (New Entry)</div>
-              <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-                <input id="opsEntryDate" type="date" value="${defaultDate}" style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:12.5px;">
-                <input id="opsEntryAmount" type="number" placeholder="Amount (${ccy})" style="flex:1;min-width:120px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:12.5px;">
-                <input id="opsEntryNote" type="text" placeholder="Note (e.g. Taxi, Invoice #...)" style="flex:2;min-width:160px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:12.5px;">
-                <button type="button" id="opsAddEntrySubmitBtn" style="padding:6px 14px;border:none;border-radius:6px;background:#0284c7;color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;">+ Add</button>
-              </div>
-            </div>
-
-            <div style="font-size:12.5px;font-weight:700;color:#334155;margin-bottom:6px;">Saved Entries (မှတ်တမ်းများ — ${entries.length} ခု)</div>
-            <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
-              <thead>
-                <tr style="background:#ddebf7;">
-                  <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:left;width:110px;">Date</th>
-                  <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;width:140px;">Amount</th>
-                  <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:left;">Note</th>
-                  <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:center;width:70px;">Action</th>
-                </tr>
-              </thead>
-              <tbody>${rowsHtml}</tbody>
-            </table>
-
-            <div style="margin-top:16px;text-align:right;">
-              <button type="button" id="opsDoneLedgerBtn" style="padding:7px 16px;border:none;border-radius:6px;background:#0f172a;color:#fff;font-size:12.5px;font-weight:600;cursor:pointer;">Done / Close</button>
-            </div>
-          </div>
-        </div>
-      </div>
-    `;
-  },
-
-  renderHrSummaryTable(items, state = {}) {
-    const hrItems = items.filter(i => i.source === 'hr');
-    if (!hrItems.length) {
-      return `
-        <div style="background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:18px;text-align:center;color:#64748b;">
-          HR line items မရှိသေးပါ။
-        </div>`;
-    }
-
-    const buSet = new Set();
-    hrItems.forEach(i => buSet.add((i.bu || 'SUP').toUpperCase()));
-    const buList = ['ALL', ...Array.from(buSet).sort()];
-    const activeBu = (state.hrBuFilter || 'ALL').toUpperCase();
-
-    const filtered = activeBu === 'ALL'
-      ? hrItems
-      : hrItems.filter(i => (i.bu || 'SUP').toUpperCase() === activeBu);
-
-    const groups = new Map();
-    const currencyTotals = { MMK: 0, THB: 0 };
-
-    filtered.forEach(i => {
-      const bu = (i.bu || 'SUP').toUpperCase();
-      const ccy = i.ccy === 'THB' ? 'THB' : 'MMK';
-      const key = `${bu}|${ccy}`;
-      if (!groups.has(key)) groups.set(key, { bu, ccy, rows: [] });
-      groups.get(key).rows.push(i);
-    });
-
-    let sectionsHtml = '';
-
-    groups.forEach(({ bu, ccy, rows }) => {
-      let subNative = 0;
-
-      const bodyRows = rows.map(i => {
-        const amt = Number(i.act || i.est || 0);
-        subNative += amt;
-        currencyTotals[ccy] = (currencyTotals[ccy] || 0) + amt;
-
-        return `
-          <tr>
-            <td style="border:1px solid #cbd5e1;padding:6px 8px;color:#475569;">${i.code}</td>
-            <td style="border:1px solid #cbd5e1;padding:6px 8px;">${i.desc}</td>
-            <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:center;">${bu}</td>
-            <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:center;">${ccy}</td>
-            <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;font-weight:600;">${this.fmt(amt)} ${ccy}</td>
-          </tr>
-        `;
-      }).join('');
-
-      sectionsHtml += `
-        <tr style="background:#f1f5f9;font-weight:700;">
-          <td colspan="5" style="border:1px solid #cbd5e1;padding:7px 10px;color:#0f172a;">
-            ${bu} — ${ccy} (${rows.length} items)
-          </td>
-        </tr>
-        ${bodyRows}
-        <tr style="background:#e2efda;font-weight:700;">
-          <td colspan="4" style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">Subtotal (${bu} - ${ccy})</td>
-          <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">${this.fmt(subNative)} ${ccy}</td>
-        </tr>
-      `;
-    });
-
-    const summaryTotalsHtml = Object.entries(currencyTotals)
-      .filter(([, val]) => val > 0)
-      .map(([ccy, val]) => `
-        <tr style="background:#ddebf7;font-weight:800;font-size:13px;">
-          <td colspan="4" style="border:1px solid #94a3b8;padding:8px;text-align:right;">Total (${activeBu === 'ALL' ? 'All BUs' : activeBu} — ${ccy})</td>
-          <td style="border:1px solid #94a3b8;padding:8px;text-align:right;">${this.fmt(val)} ${ccy}</td>
-        </tr>
-      `).join('');
-
-    return `
-      <div style="background:#fff;border:1px solid #cbd5e1;border-radius:10px;overflow-x:auto;">
-        <div style="padding:10px 14px;border-bottom:1px solid #cbd5e1;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
-          <strong style="font-size:14px;">9. HR Cost Summary (Native Currency Only — ${activeBu === 'ALL' ? 'All BUs' : activeBu})</strong>
-          <div style="display:flex;flex-wrap:wrap;gap:6px;">
-            ${buList.map(bu => `
-              <button type="button" class="ops-hr-bu-btn" data-bu="${bu}"
-                style="padding:4px 10px;border-radius:6px;border:1px solid ${bu === activeBu ? '#0284c7' : '#cbd5e1'};background:${bu === activeBu ? '#e0f2fe' : '#fff'};color:${bu === activeBu ? '#0369a1' : '#334155'};font-size:12px;font-weight:600;cursor:pointer;">
-                ${bu === 'ALL' ? 'All' : bu}
-              </button>
-            `).join('')}
-          </div>
-        </div>
-        <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
-          <thead>
-            <tr style="background:#ddebf7;">
-              <th style="border:1px solid #cbd5e1;padding:7px 8px;width:90px;">Code</th>
-              <th style="border:1px solid #cbd5e1;padding:7px 8px;text-align:left;">Employee / Item</th>
-              <th style="border:1px solid #cbd5e1;padding:7px 8px;width:90px;">BU</th>
-              <th style="border:1px solid #cbd5e1;padding:7px 8px;width:80px;">CCY</th>
-              <th style="border:1px solid #cbd5e1;padding:7px 8px;width:160px;text-align:right;">Amount (Native)</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${sectionsHtml}
-            ${summaryTotalsHtml}
-          </tbody>
-        </table>
-      </div>
-    `;
-  },
-
-  exportCurrentTabExcel(activeTab, items, state, monthKey, monthLabel) {
-    if (!window.ExcelExportHelper) {
-      alert('excelExport.js မပါသေးပါ။');
-      return;
-    }
-
-    if (activeTab.type === 'hr') {
-      const hrItems = items.filter(i => i.source === 'hr');
-      const activeBu = (state.hrBuFilter || 'ALL').toUpperCase();
-      const filtered = activeBu === 'ALL'
-        ? hrItems
-        : hrItems.filter(i => (i.bu || 'SUP').toUpperCase() === activeBu);
-
-      const columns = [
-        { header: 'Code', key: 'code', width: 12, align: 'left' },
-        { header: 'Employee / Item', key: 'desc', width: 38, align: 'left' },
-        { header: 'BU', key: 'bu', width: 10, align: 'center' },
-        { header: 'CCY', key: 'ccy', width: 8, align: 'center' },
-        { header: 'Amount (Native)', key: 'amt', width: 18, align: 'right', numFmt: '#,##0' }
-      ];
-
-      const rows = filtered.map(i => ({
-        code: i.code,
-        desc: i.desc,
-        bu: (i.bu || 'SUP').toUpperCase(),
-        ccy: i.ccy === 'THB' ? 'THB' : 'MMK',
-        amt: Number(i.act || i.est || 0)
-      }));
-
-      window.ExcelExportHelper.exportTableToXlsx({
-        filename: `SNV_HR_Summary_${monthKey}_${activeBu}.xlsx`,
-        sheetName: `HR_${monthKey}`,
-        title: `9. HR Cost Summary — ${monthLabel} (${activeBu})`,
-        columns,
-        rows
-      });
-      return;
-    }
-
-    const filtered = this.filterItemsForTab(items, activeTab);
-    const columns = [
-      { header: 'No', key: 'code', width: 12, align: 'left' },
-      { header: 'Description', key: 'desc', width: 40, align: 'left' },
-      { header: 'BU', key: 'bu', width: 10, align: 'center' },
-      { header: 'CCY', key: 'ccy', width: 8, align: 'center' },
-      { header: 'Budget', key: 'est', width: 16, align: 'right', numFmt: '#,##0' },
-      { header: 'Actual', key: 'act', width: 16, align: 'right', numFmt: '#,##0' },
-      { header: 'Variance', key: 'var', width: 16, align: 'right', numFmt: '#,##0' },
-      { header: 'Note', key: 'note', width: 28, align: 'left' }
-    ];
-
-    let totEst = 0, totAct = 0;
-    const rows = filtered.map(i => {
-      const est = Number(i.est || 0);
-      const act = Number(i.act || 0);
-      totEst += est;
-      totAct += act;
-      return {
-        code: i.code || '',
-        desc: i.desc || '',
-        bu: i.bu || '',
-        ccy: i.ccy || 'MMK',
-        est,
-        act,
-        var: est - act,
-        note: i.note || ''
-      };
-    });
-
-    rows.push({
-      _style: 'total',
-      code: '',
-      desc: 'Total',
-      bu: '',
-      ccy: '',
-      est: totEst,
-      act: totAct,
-      var: totEst - totAct,
-      note: ''
-    });
-
-    window.ExcelExportHelper.exportTableToXlsx({
-      filename: `SNV_${activeTab.id}_${monthKey}.xlsx`,
-      sheetName: activeTab.id,
-      title: `${activeTab.label} — ${monthLabel}`,
-      columns,
-      rows
-    });
-  },
-
-  bindEvents(container, state, monthKey, isCurrent, activeTab, items, monthLabel, isSuperAdmin) {
-    const self = this;
-
-    const mSel = container.querySelector('#opsMonthSelect');
-    if (mSel) mSel.onchange = () => {
-      state.opsMonth = mSel.value;
-      state.opsModalItemId = null;
-      self.renderMonthlyMaster(container, state);
-    };
-
-    if (isSuperAdmin) {
-      const rSel = container.querySelector('#opsRoleSelect');
-      if (rSel) rSel.onchange = () => {
-        state.opsRole = rSel.value;
-        const role = (window.OPS_CONFIG?.ROLES || {})[rSel.value];
-        state.opsTab = (!role || role.tabs === 'all') ? 'mm_master' : role.tabs[0];
-        state.opsModalItemId = null;
-        self.renderMonthlyMaster(container, state);
-      };
-    }
-
-    container.querySelectorAll('.ops-tab-btn').forEach(btn => {
-      btn.onclick = () => {
-        state.opsTab = btn.dataset.tab;
-        state.opsModalItemId = null;
-        self.renderMonthlyMaster(container, state);
-      };
-    });
-
-    container.querySelectorAll('.ops-hr-bu-btn').forEach(btn => {
-      btn.onclick = () => {
-        state.hrBuFilter = btn.dataset.bu;
-        self.renderMonthlyMaster(container, state);
-      };
-    });
-
-    const fxInput = container.querySelector('#opsDefaultFxInput');
-    if (fxInput) fxInput.onchange = () => {
-      if (window.OpsStorage) OpsStorage.setDefaultFx(monthKey, Number(fxInput.value) || 160);
-      self.renderMonthlyMaster(container, state);
-    };
-
-    container.querySelectorAll('.ops-fx-input').forEach(inp => {
-      inp.onchange = () => {
-        const val = inp.value.trim() === '' ? null : Number(inp.value);
-        if (window.OpsStorage) OpsStorage.updateItem(monthKey, inp.dataset.id, { fxRate: val });
-        self.renderMonthlyMaster(container, state);
-      };
-    });
-
-    const expBtn = container.querySelector('#opsExportExcelBtn');
-    if (expBtn) expBtn.onclick = () => {
-      self.exportCurrentTabExcel(activeTab, items, state, monthKey, monthLabel);
-    };
-
-    container.querySelectorAll('.ops-open-ledger-btn').forEach(btn => {
-      btn.onclick = () => {
-        state.opsModalItemId = btn.dataset.id;
-        self.renderMonthlyMaster(container, state);
-      };
-    });
-
-    const closeModal = () => {
-      state.opsModalItemId = null;
-      self.renderMonthlyMaster(container, state);
-    };
-    const closeBtn = container.querySelector('#opsCloseLedgerBtn');
-    const doneBtn = container.querySelector('#opsDoneLedgerBtn');
-    const overlay = container.querySelector('#opsLedgerOverlay');
-    if (closeBtn) closeBtn.onclick = closeModal;
-    if (doneBtn) doneBtn.onclick = closeModal;
-    if (overlay) overlay.onclick = (e) => { if (e.target === overlay) closeModal(); };
-
-    const addEntryBtn = container.querySelector('#opsAddEntrySubmitBtn');
-    if (addEntryBtn && state.opsModalItemId) {
-      addEntryBtn.onclick = () => {
-        const date = container.querySelector('#opsEntryDate')?.value || `${monthKey}-01`;
-        const amount = Number(container.querySelector('#opsEntryAmount')?.value || 0);
-        const note = container.querySelector('#opsEntryNote')?.value || '';
-        if (!amount || isNaN(amount)) {
-          alert('ကျေးဇူးပြု၍ Amount ပမာဏ မှန်ကန်စွာ ထည့်သွင်းပါ။');
-          return;
-        }
-        if (window.OpsStorage) {
-          OpsStorage.addEntry(monthKey, state.opsModalItemId, { date, amount, note });
-        }
-        self.renderMonthlyMaster(container, state);
-      };
-    }
-
-    container.querySelectorAll('.ops-del-entry-btn').forEach(btn => {
-      btn.onclick = () => {
-        if (!state.opsModalItemId) return;
-        const ok = confirm('ဤမှတ်တမ်းကို ဖျက်ရန် သေချာပါသလား?');
-        if (!ok) return;
-        if (window.OpsStorage) {
-          OpsStorage.deleteEntry(monthKey, state.opsModalItemId, btn.dataset.entryId);
-        }
-        self.renderMonthlyMaster(container, state);
-      };
-    });
-
-    const addBtn = container.querySelector('#opsAddItemBtn');
-    if (addBtn) addBtn.onclick = () => {
-      const code = prompt('Budget No. (e.g. E-2.3.5):', 'E-2.3.5');
-      if (!code) return;
-      const desc = prompt('Description:', 'New Line Item') || 'New Line Item';
-      const bu = (prompt('BU (CS/BPO/KIBO/SUP/HOLD/CJ):', 'CS') || 'CS').toUpperCase();
-      const ccy = (prompt('Currency (MMK/THB):', 'MMK') || 'MMK').toUpperCase();
-      const est = Number(prompt('Budget Estimate:', '0') || 0);
-      if (window.OpsStorage) OpsStorage.addItem(monthKey, { code, desc, bu, ccy, est, act: 0 });
-      self.renderMonthlyMaster(container, state);
-    };
-
-    const saveBtn = container.querySelector('#opsSaveSyncBtn');
-    if (saveBtn) saveBtn.onclick = () => {
-      if (!isCurrent) {
-        const ok = confirm(`သတိပြုရန်: လက်ရှိလ မဟုတ်သော ${monthKey} ဒေတာကို Save & Sync လုပ်မှာ သေချာပါသလား?`);
-        if (!ok) return;
-      }
-      if (window.OpsStorage) OpsStorage.saveAndSyncActuals(monthKey);
-      alert(`${monthKey} Actual များကို သိမ်းဆည်းပြီး Part 1 သို့ Sync လုပ်ပြီးပါပြီ။`);
-    };
-  }
+  ]
 };
 
-window.OpsViews = OpsViews;
-window.OpsViewsModule = {
-  render: (container, state) => OpsViews.renderMonthlyMaster(container, state),
-  renderMonthlyMaster: (container, state) => OpsViews.renderMonthlyMaster(container, state)
-};
+window.OPS_CONFIG = OPS_CONFIG;
