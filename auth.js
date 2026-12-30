@@ -1,7 +1,6 @@
 /* =====================================================================
 - 6. AUTH MODULE (js/auth.js)
-- Username & Password Login Gate with Role + Per-User Custom Permissions
-- Supports: tabs, ccys (['MMK', 'THB']), showRev, showSalary, canEditFX, canExport
+- Username & Password Login Gate with Role + Per-User Custom Permissions (incl. Currency)
 - ===================================================================== */
 const AuthModule = {
   ROLE_KEY: 'snv_fy27_user_role',
@@ -22,9 +21,9 @@ const AuthModule = {
     if (roleKey === 'super_admin') return this.getFullPerms();
     const roleDefs = (window.OPS_CONFIG && window.OPS_CONFIG.ROLES) || {};
     const r = roleDefs[roleKey];
-    let defaultCcys = ['MMK', 'THB'];
-    if (roleKey === 'mm_sup_user') defaultCcys = ['MMK'];
-    else if (roleKey === 'th_sup_user') defaultCcys = ['THB'];
+    const defaultCcys = roleKey === 'th_sup_user'
+      ? ['THB']
+      : (roleKey === 'mm_sup_user' ? ['MMK'] : ['MMK', 'THB']);
 
     if (!r) {
       return {
@@ -65,9 +64,9 @@ const AuthModule = {
     try {
       const raw = sessionStorage.getItem(this.PERMS_KEY);
       if (raw) {
-        const parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed.ccys)) parsed.ccys = ['MMK', 'THB'];
-        return parsed;
+        const p = JSON.parse(raw);
+        if (!Array.isArray(p.ccys)) p.ccys = ['MMK', 'THB'];
+        return p;
       }
     } catch (_) {}
     const role = this.getUserRole() || 'super_admin';
@@ -94,18 +93,19 @@ const AuthModule = {
     }
     if (typeof entry === 'object') {
       const role = name === 'admin' ? 'super_admin' : (entry.role || 'super_admin');
+      const def = this.getDefaultPermsForRole(role);
       const perms = name === 'admin'
         ? this.getFullPerms()
         : (entry.perms && typeof entry.perms === 'object'
             ? {
                 tabs: entry.perms.tabs === 'all' ? 'all' : (Array.isArray(entry.perms.tabs) ? entry.perms.tabs : []),
-                ccys: Array.isArray(entry.perms.ccys) ? entry.perms.ccys : this.getDefaultPermsForRole(role).ccys,
+                ccys: Array.isArray(entry.perms.ccys) ? entry.perms.ccys : def.ccys,
                 showRev: Boolean(entry.perms.showRev),
                 showSalary: Boolean(entry.perms.showSalary),
                 canEditFX: Boolean(entry.perms.canEditFX),
                 canExport: entry.perms.canExport !== false
               }
-            : this.getDefaultPermsForRole(role));
+            : def);
       return {
         pass: entry.pass || entry.password || '',
         role,
