@@ -1,7 +1,8 @@
 /* =====================================================================
-- 5. VIEWS MODULE (js/views.js)
-- All Dashboard & Input View Renderers (with Per-User & Currency Permission Checkboxes)
-- ===================================================================== */
+ * 5. VIEWS MODULE (js/views.js)
+ * All Dashboard & Input View Renderers (with Per-User & Currency Permission Checkboxes)
+ * - Updated CF.27 (Detailed): Combines Shared Supporting (50:50) into 100% SUP lines
+ * ===================================================================== */
 const ViewsModule = {
   _charts: [],
   destroyCharts() {
@@ -943,12 +944,38 @@ const ViewsModule = {
         if (!items.length) return;
         let catMMK = z12(), catTHB = z12();
         if (detailed) outItems.push({ isCatHeader: true, label: cat === 'Shared Supporting (50:50)' ? 'Supporting Cost (Myanmar→MMK, Thailand→THB)' : cat });
-        items.forEach(it => {
-          const c = toCash(it);
-          catMMK = addArr(catMMK, c.mmk);
-          catTHB = addArr(catTHB, c.thb);
-          if (detailed) outItems.push({ key: it.id, label: `<span class="bg-slate-200 px-1.5 py-0.5 rounded font-mono mr-1.5 text-[11px]">${it.code}</span>${it.bu_id} — ${it.desc}`, mmk: c.mmk, thb: c.thb });
-        });
+
+        if (cat === 'Shared Supporting (50:50)') {
+          const supMap = {};
+          items.forEach(it => {
+            const c = toCash(it);
+            catMMK = addArr(catMMK, c.mmk);
+            catTHB = addArr(catTHB, c.thb);
+            if (detailed) {
+              const cleanDesc = it.desc.replace(/\s*\(50%(?:,\s*MMK eq\.)?\)/i, ' (100%)').trim();
+              const key = `${it.code}|${cleanDesc}`;
+              if (!supMap[key]) {
+                supMap[key] = {
+                  key,
+                  label: `<span class="bg-slate-200 px-1.5 py-0.5 rounded font-mono mr-1.5 text-[11px]">${it.code}</span>SUP — ${cleanDesc}`,
+                  mmk: z12(),
+                  thb: z12()
+                };
+              }
+              supMap[key].mmk = addArr(supMap[key].mmk, c.mmk);
+              supMap[key].thb = addArr(supMap[key].thb, c.thb);
+            }
+          });
+          if (detailed) Object.values(supMap).forEach(s => outItems.push(s));
+        } else {
+          items.forEach(it => {
+            const c = toCash(it);
+            catMMK = addArr(catMMK, c.mmk);
+            catTHB = addArr(catTHB, c.thb);
+            if (detailed) outItems.push({ key: it.id, label: `<span class="bg-slate-200 px-1.5 py-0.5 rounded font-mono mr-1.5 text-[11px]">${it.code}</span>${it.bu_id} — ${it.desc}`, mmk: c.mmk, thb: c.thb });
+          });
+        }
+
         for (let i = 0; i < 12; i++) { cashOutMMK[i] += catMMK[i]; cashOutTHB[i] += catTHB[i]; }
         const label = cat === 'Shared Supporting (50:50)' ? 'Supporting Cost (Myanmar→MMK, Thailand→THB)' : cat;
         outItems.push({ key: cat, isSubTotal: detailed, label: detailed ? `Subtotal: ${label}` : label, mmk: catMMK, thb: catTHB });
