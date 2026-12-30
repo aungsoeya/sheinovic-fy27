@@ -1,7 +1,7 @@
 /**
  * opsViews.js — Part 2: Monthly Ops & Budget Master (Exact Excel Hierarchy UI)
- * - Per-User Permissions: AuthModule.getUserPerms() အလိုက် Tab များ၊ Revenue၊
- *   Salary (E-2.1.1 / E-2.1.2)၊ FX Edit နှင့် Excel Export ခွင့်တို့ကို ထိန်းချုပ်သည်။
+ * - Per-User Permissions: AuthModule.getUserPerms() အလိုက် Tab များ၊ MMK/THB၊
+ *   Revenue၊ Salary (E-2.1.1 / E-2.1.2)၊ FX Edit နှင့် Excel Export ခွင့်တို့ကို ထိန်းချုပ်သည်။
  * - Actual column: Transaction Ledger Modal (+ Add / Delete) ဖြင့် Auto-Sum တွက်ချက်ပေးသည်။
  * - 9. HR Cost Summary: BU filter buttons (All / BPO / CS / etc.) + Native Currency only
  * - Export Excel: Styled .xlsx via ExcelExportHelper
@@ -36,7 +36,7 @@ const OpsViews = {
       const p = AuthModule.getUserPerms();
       if (p) return p;
     }
-    return { tabs: 'all', showRev: true, showSalary: true, canEditFX: true, canExport: true };
+    return { tabs: 'all', ccys: ['MMK', 'THB'], showRev: true, showSalary: true, canEditFX: true, canExport: true };
   },
 
   isSalaryCode(code) {
@@ -56,15 +56,16 @@ const OpsViews = {
     const roleKey = isSuperAdmin ? (state.opsRole && roles[state.opsRole] ? state.opsRole : 'super_admin') : loginRoleKey;
     state.opsRole = roleKey;
 
-    // Effective permissions: Super Admin previewing a role uses that role's defaults; regular user uses custom perms
     let effPerms;
     if (isSuperAdmin) {
       if (roleKey === 'super_admin') {
-        effPerms = { tabs: 'all', showRev: true, showSalary: true, canEditFX: true, canExport: true };
+        effPerms = { tabs: 'all', ccys: ['MMK', 'THB'], showRev: true, showSalary: true, canEditFX: true, canExport: true };
       } else {
         const r = roles[roleKey] || {};
+        const defCcys = roleKey === 'th_sup_user' ? ['THB'] : (roleKey === 'mm_sup_user' ? ['MMK'] : ['MMK', 'THB']);
         effPerms = {
           tabs: r.tabs === 'all' ? 'all' : (Array.isArray(r.tabs) ? r.tabs : []),
+          ccys: Array.isArray(r.ccys) ? r.ccys : defCcys,
           showRev: Boolean(r.showRev),
           showSalary: !r.hideSalary,
           canEditFX: Boolean(r.canEditFX),
@@ -115,6 +116,7 @@ const OpsViews = {
 
     const monthLabel = (months.find(m => m.key === monthKey) || { label: monthKey }).label;
     const roleLabel = (roles[roleKey] || { label: roleKey }).label;
+    const ccyLabel = Array.isArray(effPerms.ccys) ? effPerms.ccys.join(' / ') : 'MMK / THB';
 
     const activeModalItem = state.opsModalItemId
       ? items.find(i => String(i.id) === String(state.opsModalItemId))
@@ -126,7 +128,7 @@ const OpsViews = {
           <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
             <div>
               <div style="font-size:17px;font-weight:700;">SNV Monthly Budget Master — ${monthLabel}</div>
-              <div style="font-size:12px;color:#94a3b8;">FY2027 Structure • Est FX: ${cfg.DEFAULT_EST_FX || 160} • Default Actual FX: ${defaultFx} • Role: ${roleLabel}${!effPerms.showSalary ? ' (Salary Hidden)' : ''}</div>
+              <div style="font-size:12px;color:#94a3b8;">FY2027 Structure • Est FX: ${cfg.DEFAULT_EST_FX || 160} • Default Actual FX: ${defaultFx} • Role: ${roleLabel} • CCY: ${ccyLabel}${!effPerms.showSalary ? ' (Salary Hidden)' : ''}</div>
             </div>
             <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
               <select id="opsMonthSelect" style="padding:6px 10px;border-radius:6px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:12px;">
@@ -168,7 +170,7 @@ const OpsViews = {
         ` : ''}
 
         ${activeTab.type === 'hr'
-          ? this.renderHrSummaryTable(items, state)
+          ? this.renderHrSummaryTable(items, state, effPerms)
           : this.renderHierarchyTable(revItems, expItems, activeTab, effPerms, defaultFx, monthLabel)}
 
         ${activeModalItem ? this.renderLedgerModal(activeModalItem, monthKey, monthLabel) : ''}
@@ -183,6 +185,10 @@ const OpsViews = {
 
     if (perms && perms.showSalary === false) {
       list = list.filter(i => !this.isSalaryCode(i.code));
+    }
+
+    if (perms && Array.isArray(perms.ccys)) {
+      list = list.filter(i => perms.ccys.includes(i.ccy || 'MMK'));
     }
 
     if (tab.id === 'mm_master') return list.filter(i => i.ccy === 'MMK');
@@ -446,8 +452,11 @@ const OpsViews = {
     `;
   },
 
-  renderHrSummaryTable(items, state = {}) {
-    const hrItems = items.filter(i => i.source === 'hr');
+  renderHrSummaryTable(items, state = {}, perms = {}) {
+    let hrItems = items.filter(i => i.source === 'hr');
+    if (perms && Array.isArray(perms.ccys)) {
+      hrItems = hrItems.filter(i => perms.ccys.includes(i.ccy === 'THB' ? 'THB' : 'MMK'));
+    }
     if (!hrItems.length) {
       return `<div style="background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:18px;text-align:center;color:#64748b;">HR line items မရှိသေးပါ။</div>`;
     }
@@ -523,7 +532,10 @@ const OpsViews = {
     if (!perms.canExport) { alert('Excel Export ထုတ်ခွင့် မရှိပါ။'); return; }
 
     if (activeTab.type === 'hr') {
-      const hrItems = items.filter(i => i.source === 'hr');
+      let hrItems = items.filter(i => i.source === 'hr');
+      if (perms && Array.isArray(perms.ccys)) {
+        hrItems = hrItems.filter(i => perms.ccys.includes(i.ccy === 'THB' ? 'THB' : 'MMK'));
+      }
       const activeBu = (state.hrBuFilter || 'ALL').toUpperCase();
       const filtered = activeBu === 'ALL' ? hrItems : hrItems.filter(i => (i.bu || 'SUP').toUpperCase() === activeBu);
       window.ExcelExportHelper.exportTableToXlsx({
