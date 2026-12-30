@@ -2,6 +2,7 @@
  * opsViews.js — Part 2: Monthly Ops & Budget Master (Exact Excel Hierarchy UI)
  * - Per-User Permissions: AuthModule.getUserPerms() အလိုက် Tab များ၊ MMK/THB၊
  *   Revenue၊ Salary (E-2.1.1 / E-2.1.2)၊ FX Edit နှင့် Excel Export ခွင့်တို့ကို ထိန်းချုပ်သည်။
+ * - + Budget No. Modal: Revenue (R-xxx) / Expense (E-xxx) ရွေးထည့်နိုင်သည်။
  * - Actual column: Transaction Ledger Modal (+ Add / Delete) ဖြင့် Auto-Sum တွက်ချက်ပေးသည်။
  * - 9. HR Cost Summary: BU filter buttons (All / BPO / CS / etc.) + Native Currency only
  * - Export Excel: Styled .xlsx via ExcelExportHelper
@@ -174,6 +175,7 @@ const OpsViews = {
           : this.renderHierarchyTable(revItems, expItems, activeTab, effPerms, defaultFx, monthLabel)}
 
         ${activeModalItem ? this.renderLedgerModal(activeModalItem, monthKey, monthLabel) : ''}
+        ${state.opsShowAddModal ? this.renderAddItemModal(monthLabel, effPerms) : ''}
       </div>
     `;
 
@@ -452,6 +454,81 @@ const OpsViews = {
     `;
   },
 
+  renderAddItemModal(monthLabel, perms = {}) {
+    const allowedCcys = Array.isArray(perms.ccys) && perms.ccys.length ? perms.ccys : ['MMK', 'THB'];
+    const canAddRev = perms.showRev !== false;
+
+    return `
+      <div id="opsAddModalOverlay" style="position:fixed;inset:0;background:rgba(15,23,42,0.55);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px;">
+        <div style="background:#fff;border-radius:12px;width:100%;max-width:480px;box-shadow:0 20px 25px -5px rgba(0,0,0,0.2);border:1px solid #cbd5e1;overflow:hidden;">
+          <div style="padding:14px 18px;border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;background:#0f172a;color:#fff;">
+            <div>
+              <div style="font-size:15px;font-weight:700;">+ Add Budget No. (${monthLabel})</div>
+              <div style="font-size:11.5px;color:#94a3b8;">Revenue သို့မဟုတ် Expense လိုင်းအသစ် ထည့်သွင်းရန်</div>
+            </div>
+            <button type="button" id="opsCloseAddModalBtn" style="padding:4px 10px;border-radius:6px;border:1px solid #475569;background:#1e293b;color:#fff;font-weight:700;cursor:pointer;">✕</button>
+          </div>
+
+          <div style="padding:16px 18px;display:flex;flex-direction:column;gap:12px;font-size:13px;">
+            <div>
+              <label style="display:block;font-size:11.5px;font-weight:700;color:#334155;margin-bottom:4px;">အမျိုးအစား (Type)</label>
+              <select id="opsNewKind" style="width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:6px;font-weight:600;">
+                <option value="exp">Expense (အသုံးစရိတ် — E-xxx)</option>
+                ${canAddRev ? `<option value="rev">Revenue (ဝင်ငွေ — R-xxx)</option>` : ''}
+              </select>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+              <div>
+                <label style="display:block;font-size:11.5px;font-weight:700;color:#334155;margin-bottom:4px;">Budget No. (Code)</label>
+                <input id="opsNewCode" type="text" value="E-2.3.5" placeholder="E-2.3.5 / R-1.8" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cbd5e1;border-radius:6px;">
+              </div>
+              <div>
+                <label style="display:block;font-size:11.5px;font-weight:700;color:#334155;margin-bottom:4px;">Budget Estimate</label>
+                <input id="opsNewEst" type="number" value="0" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cbd5e1;border-radius:6px;text-align:right;font-weight:600;">
+              </div>
+            </div>
+
+            <div>
+              <label style="display:block;font-size:11.5px;font-weight:700;color:#334155;margin-bottom:4px;">Description (အကြောင်းအရာ)</label>
+              <input id="opsNewDesc" type="text" placeholder="ဥပမာ - Office Internet / Tuition Fee" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cbd5e1;border-radius:6px;">
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+              <div>
+                <label style="display:block;font-size:11.5px;font-weight:700;color:#334155;margin-bottom:4px;">BU</label>
+                <select id="opsNewBu" style="width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:6px;">
+                  <option value="CS">CS (Charmya Study)</option>
+                  <option value="BPO">BPO</option>
+                  <option value="KIBO">KIBO</option>
+                  <option value="SUP">SUP (Supporting)</option>
+                  <option value="HOLD">HOLD</option>
+                  <option value="CJ">CJ</option>
+                </select>
+              </div>
+              <div>
+                <label style="display:block;font-size:11.5px;font-weight:700;color:#334155;margin-bottom:4px;">Currency (ငွေကြေး)</label>
+                <select id="opsNewCcy" style="width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:6px;">
+                  ${allowedCcys.map(c => `<option value="${c}">${c}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label style="display:block;font-size:11.5px;font-weight:700;color:#334155;margin-bottom:4px;">Note (မှတ်ချက် — မထည့်လည်း ရပါသည်)</label>
+              <input id="opsNewNote" type="text" placeholder="Optional note..." style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cbd5e1;border-radius:6px;">
+            </div>
+
+            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px;">
+              <button type="button" id="opsCancelAddModalBtn" style="padding:8px 14px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:#334155;font-weight:600;cursor:pointer;">Cancel</button>
+              <button type="button" id="opsSubmitAddItemBtn" style="padding:8px 16px;border:none;border-radius:6px;background:#0284c7;color:#fff;font-weight:700;cursor:pointer;">+ ထည့်သွင်းမည်</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  },
+
   renderHrSummaryTable(items, state = {}, perms = {}) {
     let hrItems = items.filter(i => i.source === 'hr');
     if (perms && Array.isArray(perms.ccys)) {
@@ -648,15 +725,51 @@ const OpsViews = {
 
     const addBtn = container.querySelector('#opsAddItemBtn');
     if (addBtn) addBtn.onclick = () => {
-      const code = prompt('Budget No. (e.g. E-2.3.5):', 'E-2.3.5');
-      if (!code) return;
-      const desc = prompt('Description:', 'New Line Item') || 'New Line Item';
-      const bu = (prompt('BU (CS/BPO/KIBO/SUP/HOLD/CJ):', 'CS') || 'CS').toUpperCase();
-      const ccy = (prompt('Currency (MMK/THB):', 'MMK') || 'MMK').toUpperCase();
-      const est = Number(prompt('Budget Estimate:', '0') || 0);
-      if (window.OpsStorage) OpsStorage.addItem(monthKey, { code, desc, bu, ccy, est, act: 0 });
+      state.opsShowAddModal = true;
       self.renderMonthlyMaster(container, state);
     };
+
+    const closeAddModal = () => {
+      state.opsShowAddModal = false;
+      self.renderMonthlyMaster(container, state);
+    };
+    const closeAddBtn = container.querySelector('#opsCloseAddModalBtn');
+    const cancelAddBtn = container.querySelector('#opsCancelAddModalBtn');
+    const addOverlay = container.querySelector('#opsAddModalOverlay');
+    if (closeAddBtn) closeAddBtn.onclick = closeAddModal;
+    if (cancelAddBtn) cancelAddBtn.onclick = closeAddModal;
+    if (addOverlay) addOverlay.onclick = (e) => { if (e.target === addOverlay) closeAddModal(); };
+
+    const kindSel = container.querySelector('#opsNewKind');
+    const codeInp = container.querySelector('#opsNewCode');
+    if (kindSel && codeInp) {
+      kindSel.onchange = () => {
+        codeInp.value = kindSel.value === 'rev' ? 'R-1.8' : 'E-2.3.5';
+      };
+    }
+
+    const submitAddBtn = container.querySelector('#opsSubmitAddItemBtn');
+    if (submitAddBtn) {
+      submitAddBtn.onclick = () => {
+        const kind = container.querySelector('#opsNewKind')?.value || 'exp';
+        const code = (container.querySelector('#opsNewCode')?.value || '').trim();
+        const desc = (container.querySelector('#opsNewDesc')?.value || '').trim();
+        const bu = (container.querySelector('#opsNewBu')?.value || 'CS').toUpperCase();
+        const ccy = (container.querySelector('#opsNewCcy')?.value || 'MMK').toUpperCase();
+        const est = Number(container.querySelector('#opsNewEst')?.value || 0);
+        const note = (container.querySelector('#opsNewNote')?.value || '').trim();
+
+        if (!code || !desc) {
+          alert('Budget No. နှင့် Description နှစ်ခုလုံး ဖြည့်ပေးပါ။');
+          return;
+        }
+        if (window.OpsStorage) {
+          OpsStorage.addItem(monthKey, { kind, code, desc, bu, ccy, est, act: 0, note });
+        }
+        state.opsShowAddModal = false;
+        self.renderMonthlyMaster(container, state);
+      };
+    }
 
     const saveBtn = container.querySelector('#opsSaveSyncBtn');
     if (saveBtn) saveBtn.onclick = () => {
