@@ -1,6 +1,6 @@
 /* =====================================================================
 - 7. APP CONTROLLER MODULE (js/app.js)
-- Main Navigation, Lifecycle, Real-time Sync & Styled ExcelJS Export
+- Main Navigation, Lifecycle, Real-time Sync, Role Gate & Styled ExcelJS Export
 - ===================================================================== */
 const AppModule = {
   state: null,
@@ -30,6 +30,15 @@ const AppModule = {
     opsSheet: 'mm_master',
     opsMonth: 0
   },
+
+  isAdmin() {
+    if (this.currentUser === 'admin') return true;
+    if (typeof AuthModule !== 'undefined' && typeof AuthModule.getUserRole === 'function') {
+      return AuthModule.getUserRole() === 'super_admin';
+    }
+    return false;
+  },
+
   showToast(msg) {
     const el = document.getElementById('toast');
     el.textContent = msg;
@@ -37,11 +46,13 @@ const AppModule = {
     clearTimeout(el._t);
     el._t = setTimeout(() => el.classList.add('hidden'), 2600);
   },
+
   saveAndToast(msg) {
     StorageModule.saveData(this.state, this.currentUser, msg);
     this.updateFooter();
     this.showToast(msg);
   },
+
   async exportExcel() {
     try {
       const table = document.querySelector('#app-root table');
@@ -53,7 +64,6 @@ const AppModule = {
       const tabName = (this.ui.activeTab || 'report').replace(/[^a-zA-Z0-9_-]/g, '_');
       const fileName = `SHEINOVIC_FY27_${tabName}_${new Date().toISOString().slice(0, 10)}.xlsx`;
 
-      // ExcelJS ရရှိပါက Borders, Header Fill, Column Widths, Number Formats ဖြင့် ထုတ်မည်
       if (typeof ExcelJS !== 'undefined') {
         const wb = new ExcelJS.Workbook();
         const ws = wb.addWorksheet(tabName.slice(0, 31));
@@ -94,12 +104,10 @@ const AppModule = {
               }
             }
 
-            // Input value ရှိရင် input value ကို ယူမည်
             const inputEl = el.querySelector('input, select');
             let rawText = inputEl ? (inputEl.value ?? '') : (el.innerText || '');
             rawText = String(rawText).replace(/\s+/g, ' ').trim();
 
-            // Numeric string စစ်ဆေးခြင်း
             const cleanedNum = rawText.replace(/,/g, '');
             const isNum = cleanedNum !== '' && /^-?\d+(\.\d+)?$/.test(cleanedNum) && !/^0\d+/.test(cleanedNum);
             const cellVal = isNum ? Number(cleanedNum) : rawText;
@@ -108,9 +116,7 @@ const AppModule = {
             excelCell.value = cellVal;
             excelCell.border = thinBorder;
 
-            if (isNum) {
-              excelCell.numFmt = '#,##0';
-            }
+            if (isNum) excelCell.numFmt = '#,##0';
 
             const alignRight = isNum || el.style?.textAlign === 'right' || el.classList?.contains('text-right');
             const alignCenter = el.style?.textAlign === 'center' || el.classList?.contains('text-center');
@@ -152,13 +158,8 @@ const AppModule = {
           excelRow.height = isHead ? 24 : (isTotalRow ? 22 : 19);
         });
 
-        colWidths.forEach((w, idx) => {
-          ws.getColumn(idx + 1).width = w || 14;
-        });
-
-        if (headerRowCount > 0) {
-          ws.views = [{ state: 'frozen', ySplit: headerRowCount }];
-        }
+        colWidths.forEach((w, idx) => { ws.getColumn(idx + 1).width = w || 14; });
+        if (headerRowCount > 0) ws.views = [{ state: 'frozen', ySplit: headerRowCount }];
 
         const buffer = await wb.xlsx.writeBuffer();
         const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
@@ -174,7 +175,6 @@ const AppModule = {
         return;
       }
 
-      // Fallback: SheetJS
       if (typeof XLSX === 'undefined') {
         this.showToast('Excel Library load မဖြစ်သေးပါ။');
         return;
@@ -206,6 +206,7 @@ const AppModule = {
       this.showToast('Export Error: ' + err.message);
     }
   },
+
   updateFooter() {
     const meta = this.state.meta || {};
     document.getElementById('footer-meta').textContent = `${ConfigModule.STORAGE_KEY} | Last updated by: ${meta.lastUpdatedBy || '-'} (${meta.lastUpdatedAt || '-'})`;
@@ -220,6 +221,7 @@ const AppModule = {
       logTime.textContent = meta.lastUpdatedAt || '—';
     }
   },
+
   openLogHistory() {
     const modal = document.getElementById('log-history-modal');
     const body = document.getElementById('log-history-body');
@@ -258,27 +260,37 @@ const AppModule = {
     }
     modal.classList.remove('hidden');
   },
+
   renderNav() {
+    const admin = this.isAdmin();
     const ovBtn = document.getElementById('group-overview');
     const dashBtn = document.getElementById('group-dash');
     const opsBtn = document.getElementById('group-ops');
     const bnBtn = document.getElementById('btn-budget-notes');
     const inpBtn = document.getElementById('group-input');
+
+    // Admin မဟုတ်ပါက Monthly Ops တစ်ခုတည်းသာ ပြမည်
+    if (ovBtn) ovBtn.classList.toggle('hidden', !admin);
+    if (dashBtn) dashBtn.classList.toggle('hidden', !admin);
+    if (bnBtn) bnBtn.classList.toggle('hidden', !admin);
+    if (inpBtn) inpBtn.classList.toggle('hidden', !admin);
+    if (opsBtn) opsBtn.classList.remove('hidden');
+
     const isNotes = this.ui.group === 'dash' && this.ui.activeTab === 'dash-notes';
     const actCls = 'px-3 py-2 text-xs font-bold transition whitespace-nowrap border-b-2 border-[#c5a059] text-[#c5a059]';
     const inactCls = 'px-3 py-2 text-xs font-semibold transition whitespace-nowrap border-b-2 border-transparent text-slate-300 hover:text-white hover:border-slate-500';
-    if (ovBtn) ovBtn.className = this.ui.group === 'overview' ? actCls : inactCls;
-    if (dashBtn) dashBtn.className = (this.ui.group === 'dash' && !isNotes) ? actCls : inactCls;
+    if (ovBtn) ovBtn.className = (!admin ? 'hidden ' : '') + (this.ui.group === 'overview' ? actCls : inactCls);
+    if (dashBtn) dashBtn.className = (!admin ? 'hidden ' : '') + ((this.ui.group === 'dash' && !isNotes) ? actCls : inactCls);
     if (opsBtn) opsBtn.className = this.ui.group === 'ops' ? actCls : inactCls;
-    if (bnBtn) bnBtn.className = isNotes ? actCls : inactCls;
-    if (inpBtn) inpBtn.className = this.ui.group === 'input' ? actCls : inactCls;
+    if (bnBtn) bnBtn.className = (!admin ? 'hidden ' : '') + (isNotes ? actCls : inactCls);
+    if (inpBtn) inpBtn.className = (!admin ? 'hidden ' : '') + (this.ui.group === 'input' ? actCls : inactCls);
 
     const groupNav = document.getElementById('group-nav');
     const groupDivider = document.getElementById('group-divider');
     const subNav = document.getElementById('sub-nav');
     if (!subNav) return;
 
-    if (this.ui.group === 'overview' || this.ui.group === 'ops' || isNotes) {
+    if (!admin || this.ui.group === 'overview' || this.ui.group === 'ops' || isNotes) {
       if (groupNav) groupNav.innerHTML = '';
       if (groupDivider) groupDivider.classList.add('hidden');
       subNav.innerHTML = '';
@@ -325,7 +337,14 @@ const AppModule = {
       };
     });
   },
+
   render() {
+    // Admin မဟုတ်ပါက Monthly Ops သို့သာ အတင်းပြန်ပို့မည်
+    if (!this.isAdmin()) {
+      this.ui.group = 'ops';
+      this.ui.activeTab = 'ops-master';
+    }
+
     this.renderNav();
     const root = document.getElementById('app-root');
     if (!root) return;
@@ -338,8 +357,8 @@ const AppModule = {
       this.render();
     };
     const t = this.ui.activeTab;
-    if (this.ui.group === 'overview' || t === 'overview') ViewsModule.renderExecutiveOverview(root, this.state, this.ui, rerender);
-    else if (this.ui.group === 'ops' || t === 'ops-master') OpsViewsModule.render(root, this.state, this.ui, rerender, save);
+    if (!this.isAdmin() || this.ui.group === 'ops' || t === 'ops-master') OpsViewsModule.render(root, this.state, this.ui, rerender, save);
+    else if (this.ui.group === 'overview' || t === 'overview') ViewsModule.renderExecutiveOverview(root, this.state, this.ui, rerender);
     else if (t === 'dash-mya') ViewsModule.renderBudgetSheet(root, this.state, this.ui, 'mya', rerender);
     else if (t === 'dash-thai') ViewsModule.renderBudgetSheet(root, this.state, this.ui, 'thai', rerender);
     else if (t === 'dash-ccy-mmk') ViewsModule.renderCurrencyBudget(root, this.state, this.ui, 'MMK', rerender);
@@ -357,17 +376,18 @@ const AppModule = {
     else if (t === 'input-settings') ViewsModule.renderSettings(root, this.state, save, reset);
     this.updateFooter();
   },
+
   start() {
     this.state = StorageModule.loadData();
     if (!this.state.users) this.state.users = { ...ConfigModule.USERS };
     const ovBtn = document.getElementById('group-overview');
-    if (ovBtn) ovBtn.onclick = () => { this.ui.group = 'overview'; this.ui.activeTab = 'overview'; this.render(); };
-    document.getElementById('group-dash').onclick = () => { this.ui.group = 'dash'; this.ui.dashGroup = this.ui.dashGroup || 'cash'; this.ui.activeTab = 'dash-ccy-mmk'; this.render(); };
+    if (ovBtn) ovBtn.onclick = () => { if (!this.isAdmin()) return; this.ui.group = 'overview'; this.ui.activeTab = 'overview'; this.render(); };
+    document.getElementById('group-dash').onclick = () => { if (!this.isAdmin()) return; this.ui.group = 'dash'; this.ui.dashGroup = this.ui.dashGroup || 'cash'; this.ui.activeTab = 'dash-ccy-mmk'; this.render(); };
     const opsBtn = document.getElementById('group-ops');
     if (opsBtn) opsBtn.onclick = () => { this.ui.group = 'ops'; this.ui.activeTab = 'ops-master'; this.render(); };
     const bnBtn = document.getElementById('btn-budget-notes');
-    if (bnBtn) bnBtn.onclick = () => { this.ui.group = 'dash'; this.ui.activeTab = 'dash-notes'; this.render(); };
-    document.getElementById('group-input').onclick = () => { this.ui.group = 'input'; this.ui.activeTab = 'input-actual'; this.render(); };
+    if (bnBtn) bnBtn.onclick = () => { if (!this.isAdmin()) return; this.ui.group = 'dash'; this.ui.activeTab = 'dash-notes'; this.render(); };
+    document.getElementById('group-input').onclick = () => { if (!this.isAdmin()) return; this.ui.group = 'input'; this.ui.activeTab = 'input-actual'; this.render(); };
     const exportBtn = document.getElementById('btn-export-excel');
     if (exportBtn) exportBtn.onclick = () => this.exportExcel();
     const openLogBtn = document.getElementById('btn-open-log-history');
@@ -375,7 +395,6 @@ const AppModule = {
     const closeLogBtn = document.getElementById('btn-close-log-modal');
     if (closeLogBtn) closeLogBtn.onclick = () => document.getElementById('log-history-modal').classList.add('hidden');
 
-    // Login မဝင်ခင်ကတည်းက Cloud ပေါ်က user စာရင်းအသစ်များကို ရယူထားရန်
     StorageModule.initCloud((remoteData) => {
       this.state = remoteData;
       if (!this.state.users) this.state.users = { ...ConfigModule.USERS };
@@ -386,6 +405,10 @@ const AppModule = {
       () => this.state.users || ConfigModule.USERS,
       (user) => {
         this.currentUser = user;
+        if (!this.isAdmin()) {
+          this.ui.group = 'ops';
+          this.ui.activeTab = 'ops-master';
+        }
         StorageModule.saveData(this.state, user, 'စနစ်သို့ Login ဝင်ရောက်ခဲ့သည်');
         this.render();
       }
