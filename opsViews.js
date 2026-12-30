@@ -2,7 +2,8 @@
  * opsViews.js — Part 2: Monthly Ops & Budget Master (Exact Excel Hierarchy UI)
  * - Per-User Permissions: AuthModule.getUserPerms() အလိုက် Tab များ၊ MMK/THB၊
  *   Revenue၊ Salary (E-2.1.1 / E-2.1.2)၊ FX Edit နှင့် Excel Export ခွင့်တို့ကို ထိန်းချုပ်သည်။
- * - + Budget No. Modal: Revenue (R-xxx) / Expense (E-xxx) ရွေးထည့်နိုင်ပြီး Duplicate Check ပါဝင်သည်။
+ * - + Budget No. Modal: Revenue (R-xxx) / Expense (E-xxx) ရွေးထည့်နိုင်ပြီး Duplicate Check & createdBy ပါဝင်သည်။
+ * - Delete Budget Line: super_admin သည် အကုန်ဖျက်ခွင့်ရှိပြီး သာမန် user သည် ကိုယ်တိုင်ထည့်ထားသော လိုင်းကိုသာ ဖျက်ခွင့်ရှိသည်။
  * - Actual column: Transaction Ledger Modal (+ Add / Delete) ဖြင့် Auto-Sum တွက်ချက်ပေးသည်။
  * - 9. HR Cost Summary: BU filter buttons (All / BPO / CS / etc.) + Native Currency only
  * - Export Excel: Styled .xlsx via ExcelExportHelper
@@ -32,6 +33,13 @@ const OpsViews = {
     return 'super_admin';
   },
 
+  getLoggedInUser() {
+    if (typeof StorageModule !== 'undefined' && typeof StorageModule.getUser === 'function') {
+      return (StorageModule.getUser() || '').trim().toLowerCase();
+    }
+    return '';
+  },
+
   getLoggedInPerms() {
     if (typeof AuthModule !== 'undefined' && typeof AuthModule.getUserPerms === 'function') {
       const p = AuthModule.getUserPerms();
@@ -53,6 +61,7 @@ const OpsViews = {
 
     const loginRoleKey = this.getLoggedInRole();
     const isSuperAdmin = loginRoleKey === 'super_admin';
+    const currentUser = this.getLoggedInUser();
 
     const roleKey = isSuperAdmin ? (state.opsRole && roles[state.opsRole] ? state.opsRole : 'super_admin') : loginRoleKey;
     state.opsRole = roleKey;
@@ -172,7 +181,7 @@ const OpsViews = {
 
         ${activeTab.type === 'hr'
           ? this.renderHrSummaryTable(items, state, effPerms)
-          : this.renderHierarchyTable(revItems, expItems, activeTab, effPerms, defaultFx, monthLabel)}
+          : this.renderHierarchyTable(revItems, expItems, activeTab, effPerms, defaultFx, monthLabel, isSuperAdmin, currentUser)}
 
         ${activeModalItem ? this.renderLedgerModal(activeModalItem, monthKey, monthLabel) : ''}
         ${state.opsShowAddModal ? this.renderAddItemModal(monthLabel, effPerms) : ''}
@@ -201,10 +210,15 @@ const OpsViews = {
     return list;
   },
 
-  renderHierarchyTable(revItems, expItems, tab, perms, defaultFx, monthLabel) {
+  renderHierarchyTable(revItems, expItems, tab, perms, defaultFx, monthLabel, isSuperAdmin = false, currentUser = '') {
     const showFxCol = Boolean(perms.canEditFX);
     const colSpan = showFxCol ? 9 : 8;
     const sections = (window.OPS_CONFIG && window.OPS_CONFIG.COA_SECTIONS) || [];
+
+    const checkCanDelete = (item) => {
+      if (isSuperAdmin) return true;
+      return Boolean(item.createdBy && String(item.createdBy).toLowerCase() === currentUser);
+    };
 
     let rowsHtml = '';
     let totEstRev = 0, totActRev = 0;
@@ -214,7 +228,7 @@ const OpsViews = {
       revItems.forEach(item => {
         totEstRev += Number(item.est || 0);
         totActRev += Number(item.act || 0);
-        rowsHtml += this.renderItemRow(item, defaultFx, showFxCol);
+        rowsHtml += this.renderItemRow(item, defaultFx, showFxCol, checkCanDelete(item));
       });
       rowsHtml += `
         <tr style="background:#e2efda;font-weight:700;">
@@ -262,7 +276,7 @@ const OpsViews = {
           usedIds.add(item.id);
           gEst += Number(item.est || 0);
           gAct += Number(item.act || 0);
-          rowsHtml += this.renderItemRow(item, defaultFx, showFxCol);
+          rowsHtml += this.renderItemRow(item, defaultFx, showFxCol, checkCanDelete(item));
         });
 
         secEst += gEst;
@@ -307,7 +321,7 @@ const OpsViews = {
       otherItems.forEach(item => {
         grandEstExp += Number(item.est || 0);
         grandActExp += Number(item.act || 0);
-        rowsHtml += this.renderItemRow(item, defaultFx, showFxCol);
+        rowsHtml += this.renderItemRow(item, defaultFx, showFxCol, checkCanDelete(item));
       });
     }
 
@@ -339,7 +353,7 @@ const OpsViews = {
               <th style="border:1px solid #cbd5e1;padding:7px 8px;width:95px;">BU / CCY</th>
               <th style="border:1px solid #cbd5e1;padding:7px 8px;width:115px;text-align:right;">Budget</th>
               <th style="border:1px solid #cbd5e1;padding:7px 8px;width:120px;text-align:right;">Actual (Auto-Sum)</th>
-              <th style="border:1px solid #cbd5e1;padding:7px 8px;width:96px;text-align:center;">Action</th>
+              <th style="border:1px solid #cbd5e1;padding:7px 8px;width:130px;text-align:center;">Action</th>
               <th style="border:1px solid #cbd5e1;padding:7px 8px;width:105px;text-align:right;">Variance</th>
               ${showFxCol ? `<th style="border:1px solid #cbd5e1;padding:7px 8px;width:82px;text-align:right;">Item FX</th>` : ''}
               <th style="border:1px solid #cbd5e1;padding:7px 8px;text-align:left;width:150px;">Note</th>
@@ -351,7 +365,7 @@ const OpsViews = {
     `;
   },
 
-  renderItemRow(item, defaultFx, showFxCol) {
+  renderItemRow(item, defaultFx, showFxCol, canDelete = false) {
     const est = Number(item.est || 0);
     const act = Number(item.act || 0);
     const variance = est - act;
@@ -366,11 +380,17 @@ const OpsViews = {
         <td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:center;font-size:11.5px;">${item.bu || ''} <span style="color:#64748b;">(${item.ccy || 'MMK'})</span></td>
         <td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:right;">${this.fmt(est)}</td>
         <td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:right;font-weight:700;background:#fffbeb;color:#0f172a;">${this.fmt(act)}</td>
-        <td style="border:1px solid #cbd5e1;padding:4px 6px;text-align:center;">
+        <td style="border:1px solid #cbd5e1;padding:4px 6px;text-align:center;white-space:nowrap;">
           <button type="button" class="ops-open-ledger-btn" data-id="${item.id}"
-            style="padding:4px 8px;border-radius:5px;border:1px solid ${entryCount > 0 ? '#0284c7' : '#cbd5e1'};background:${entryCount > 0 ? '#e0f2fe' : '#f8fafc'};color:${entryCount > 0 ? '#0369a1' : '#334155'};font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap;">
+            style="padding:4px 8px;border-radius:5px;border:1px solid ${entryCount > 0 ? '#0284c7' : '#cbd5e1'};background:${entryCount > 0 ? '#e0f2fe' : '#f8fafc'};color:${entryCount > 0 ? '#0369a1' : '#334155'};font-size:11.5px;font-weight:600;cursor:pointer;">
             ${entryCount > 0 ? `+ Add / ${entryCount}` : '+ Add'}
           </button>
+          ${canDelete ? `
+            <button type="button" class="ops-del-item-btn" data-id="${item.id}" title="Delete Budget Line"
+              style="padding:4px 6px;margin-left:3px;border-radius:5px;border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;font-size:11px;font-weight:600;cursor:pointer;">
+              ဖျက်
+            </button>
+          ` : ''}
         </td>
         <td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:right;color:${variance < 0 ? '#b45309' : '#0f766e'};font-weight:600;">${this.fmt(variance)}</td>
         ${showFxCol ? `
@@ -694,6 +714,40 @@ const OpsViews = {
 
     container.querySelectorAll('.ops-open-ledger-btn').forEach(btn => { btn.onclick = () => { state.opsModalItemId = btn.dataset.id; self.renderMonthlyMaster(container, state); }; });
 
+    // Delete Budget Line (Super Admin: all | Regular User: own createdBy only)
+    container.querySelectorAll('.ops-del-item-btn').forEach(btn => {
+      btn.onclick = () => {
+        const id = btn.dataset.id;
+        const target = items.find(i => String(i.id) === String(id));
+        if (!target) return;
+
+        const currentUser = self.getLoggedInUser();
+        const isOwner = target.createdBy && String(target.createdBy).toLowerCase() === currentUser;
+        if (!isSuperAdmin && !isOwner) {
+          alert('ကိုယ်တိုင် ထည့်ထားသော Budget Line ကိုသာ ဖျက်ခွင့်ရှိပါသည်။');
+          return;
+        }
+
+        if (!confirm(`"${target.code} — ${target.desc}" ကို ဖျက်ရန် သေချာပါသလား?`)) return;
+
+        if (window.OpsStorage && typeof OpsStorage.deleteItem === 'function') {
+          OpsStorage.deleteItem(monthKey, id);
+        } else {
+          const opsKey = (window.OPS_CONFIG && window.OPS_CONFIG.STORAGE_KEY) || 'snv_fy27_monthly_ops_v6';
+          const ops = JSON.parse(localStorage.getItem(opsKey) || '{"months":{}}');
+          if (ops.months && ops.months[monthKey] && Array.isArray(ops.months[monthKey].items)) {
+            ops.months[monthKey].items = ops.months[monthKey].items.filter(i => String(i.id) !== String(id));
+            localStorage.setItem(opsKey, JSON.stringify(ops));
+            if (window.OpsStorage) {
+              window.OpsStorage._cache = ops;
+              if (typeof window.OpsStorage.save === 'function') window.OpsStorage.save(ops);
+            }
+          }
+        }
+        self.renderMonthlyMaster(container, state);
+      };
+    });
+
     const closeModal = () => { state.opsModalItemId = null; self.renderMonthlyMaster(container, state); };
     const closeBtn = container.querySelector('#opsCloseLedgerBtn');
     const doneBtn = container.querySelector('#opsDoneLedgerBtn');
@@ -774,8 +828,9 @@ const OpsViews = {
           if (!ok) return;
         }
 
+        const currentUser = self.getLoggedInUser();
         if (window.OpsStorage) {
-          OpsStorage.addItem(monthKey, { kind, code, desc, bu, ccy, est, act: 0, note });
+          OpsStorage.addItem(monthKey, { kind, code, desc, bu, ccy, est, act: 0, note, createdBy: currentUser });
         }
         state.opsShowAddModal = false;
         self.renderMonthlyMaster(container, state);
