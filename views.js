@@ -1,6 +1,6 @@
 /* =====================================================================
 - 5. VIEWS MODULE (js/views.js)
-- All Dashboard & Input View Renderers (with Per-User Permission Checkboxes)
+- All Dashboard & Input View Renderers (with Per-User & Currency Permission Checkboxes)
 - ===================================================================== */
 const ViewsModule = {
   _charts: [],
@@ -1200,8 +1200,10 @@ const ViewsModule = {
         return AuthModule.getDefaultPermsForRole(roleKey);
       }
       const r = roleDefs[roleKey] || {};
+      const defaultCcys = roleKey === 'th_sup_user' ? ['THB'] : (roleKey === 'mm_sup_user' ? ['MMK'] : ['MMK', 'THB']);
       return {
         tabs: r.tabs === 'all' ? 'all' : (Array.isArray(r.tabs) ? [...r.tabs] : ['cs']),
+        ccys: Array.isArray(r.ccys) ? [...r.ccys] : defaultCcys,
         showRev: Boolean(r.showRev),
         showSalary: !r.hideSalary,
         canEditFX: Boolean(r.canEditFX),
@@ -1217,9 +1219,12 @@ const ViewsModule = {
     const parseUser = (u, entry) => {
       if (entry && typeof entry === 'object') {
         const role = u === 'admin' ? 'super_admin' : (entry.role || 'super_admin');
+        const def = getDefaultPerms(role);
         const perms = u === 'admin'
-          ? { tabs: 'all', showRev: true, showSalary: true, canEditFX: true, canExport: true }
-          : (entry.perms && typeof entry.perms === 'object' ? entry.perms : getDefaultPerms(role));
+          ? { tabs: 'all', ccys: ['MMK', 'THB'], showRev: true, showSalary: true, canEditFX: true, canExport: true }
+          : (entry.perms && typeof entry.perms === 'object'
+              ? { ...def, ...entry.perms, ccys: Array.isArray(entry.perms.ccys) ? entry.perms.ccys : def.ccys }
+              : def);
         return { pass: entry.pass || entry.password || '', role, perms };
       }
       const role = 'super_admin';
@@ -1273,11 +1278,11 @@ const ViewsModule = {
           </div>
         </div>
 
-        <!-- User Management (Create / Role / Per-User Permission Checkboxes / Delete) -->
+        <!-- User Management (Create / Role / Per-User & Currency Permission Checkboxes / Delete) -->
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4">
           <div>
             <h2 class="text-lg font-bold text-[#0f172a]">👥 User Management &amp; Permissions (အသုံးပြုသူနှင့် လုပ်ပိုင်ခွင့်များ)</h2>
-            <p class="text-xs text-slate-500 mt-0.5">User တစ်ဦးချင်းစီအတွက် မြင်ခွင့်ရှိသော Tab များနှင့် <b>Revenue / Salary (E-2.1.1/2) / FX / Export</b> ခွင့်များကို Checkbox ဖြင့် အဖွင့်အပိတ် ပြုလုပ်နိုင်ပါသည်။</p>
+            <p class="text-xs text-slate-500 mt-0.5">User တစ်ဦးချင်းစီအတွက် မြင်ခွင့်ရှိသော Tab များ၊ <b>MMK / THB</b>၊ <b>Revenue / Salary (E-2.1.1/2) / FX / Export</b> ခွင့်များကို Checkbox ဖြင့် အဖွင့်အပိတ် ပြုလုပ်နိုင်ပါသည်။</p>
           </div>
 
           <div class="flex flex-wrap items-end gap-3 p-4 rounded-xl bg-slate-50 border border-slate-200">
@@ -1317,6 +1322,7 @@ const ViewsModule = {
                   const isAdm = u === 'admin';
                   const p = info.perms || getDefaultPerms(info.role);
                   const allowedTabs = p.tabs === 'all' ? tabList.map(t => t.id) : (Array.isArray(p.tabs) ? p.tabs : []);
+                  const allowedCcys = Array.isArray(p.ccys) ? p.ccys : ['MMK', 'THB'];
                   return `
                     <tr class="border-t border-slate-200 hover:bg-slate-50/70 align-top">
                       <td class="px-4 py-3 font-bold text-slate-800 whitespace-nowrap">👤 ${u}</td>
@@ -1328,7 +1334,7 @@ const ViewsModule = {
                       </td>
                       <td class="px-4 py-3">
                         ${isAdm
-                          ? `<span class="text-[11px] font-semibold text-emerald-700">✅ All Tabs &amp; All Permissions Enabled</span>`
+                          ? `<span class="text-[11px] font-semibold text-emerald-700">✅ All Tabs, All Currencies &amp; All Permissions Enabled</span>`
                           : `
                             <div class="space-y-2">
                               <div class="flex flex-wrap gap-2">
@@ -1340,6 +1346,14 @@ const ViewsModule = {
                                 `).join('')}
                               </div>
                               <div class="flex flex-wrap gap-2.5 pt-1 border-t border-slate-100">
+                                <label class="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-indigo-200 bg-indigo-50/60 cursor-pointer text-[11px] font-semibold text-indigo-900">
+                                  <input type="checkbox" class="perm-ccy-cb accent-indigo-600" data-u="${u}" data-ccy="MMK" ${allowedCcys.includes('MMK') ? 'checked' : ''} />
+                                  <span>MMK ပြမည်</span>
+                                </label>
+                                <label class="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-teal-200 bg-teal-50/60 cursor-pointer text-[11px] font-semibold text-teal-900">
+                                  <input type="checkbox" class="perm-ccy-cb accent-teal-600" data-u="${u}" data-ccy="THB" ${allowedCcys.includes('THB') ? 'checked' : ''} />
+                                  <span>THB ပြမည်</span>
+                                </label>
                                 <label class="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-emerald-200 bg-emerald-50/60 cursor-pointer text-[11px] font-semibold text-emerald-900">
                                   <input type="checkbox" class="perm-flag-cb accent-emerald-600" data-u="${u}" data-flag="showRev" ${p.showRev ? 'checked' : ''} />
                                   <span>Revenue ပြမည်</span>
@@ -1452,6 +1466,27 @@ const ViewsModule = {
           perms: { ...info.perms, tabs: nextTabs }
         };
         saveAndToast(`User '${u}' ၏ Tab permission ပြင်ဆင်ပြီးပါပြီ။`);
+      };
+    });
+
+    // Toggle individual Currency Permission Checkbox (MMK / THB)
+    root.querySelectorAll('.perm-ccy-cb').forEach(cb => {
+      cb.onchange = () => {
+        const u = cb.getAttribute('data-u');
+        const ccy = cb.getAttribute('data-ccy');
+        if (!u || u === 'admin') return;
+        if (!state.users) state.users = { ...ConfigModule.USERS };
+        const info = parseUser(u, state.users[u]);
+        const curCcys = Array.isArray(info.perms.ccys) ? [...info.perms.ccys] : ['MMK', 'THB'];
+        const nextCcys = cb.checked
+          ? Array.from(new Set([...curCcys, ccy]))
+          : curCcys.filter(c => c !== ccy);
+        state.users[u] = {
+          pass: info.pass,
+          role: info.role,
+          perms: { ...info.perms, ccys: nextCcys }
+        };
+        saveAndToast(`User '${u}' ၏ Currency (${ccy}) permission ပြင်ဆင်ပြီးပါပြီ။`);
       };
     });
 
