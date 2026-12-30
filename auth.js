@@ -1,10 +1,7 @@
 /* =====================================================================
 - 6. AUTH MODULE (js/auth.js)
 - Username & Password Login Gate with Role + Per-User Custom Permissions
-- Backward compatible with:
-    users[name] = "password"
-    users[name] = { pass: "password", role: "cs_user" }
-    users[name] = { pass: "password", role: "cs_user", perms: { ... } }
+- Supports: tabs, ccys (['MMK', 'THB']), showRev, showSalary, canEditFX, canExport
 - ===================================================================== */
 const AuthModule = {
   ROLE_KEY: 'snv_fy27_user_role',
@@ -13,6 +10,7 @@ const AuthModule = {
   getFullPerms() {
     return {
       tabs: 'all',
+      ccys: ['MMK', 'THB'],
       showRev: true,
       showSalary: true,
       canEditFX: true,
@@ -24,9 +22,14 @@ const AuthModule = {
     if (roleKey === 'super_admin') return this.getFullPerms();
     const roleDefs = (window.OPS_CONFIG && window.OPS_CONFIG.ROLES) || {};
     const r = roleDefs[roleKey];
+    let defaultCcys = ['MMK', 'THB'];
+    if (roleKey === 'mm_sup_user') defaultCcys = ['MMK'];
+    else if (roleKey === 'th_sup_user') defaultCcys = ['THB'];
+
     if (!r) {
       return {
         tabs: ['cs'],
+        ccys: defaultCcys,
         showRev: true,
         showSalary: false,
         canEditFX: false,
@@ -35,6 +38,7 @@ const AuthModule = {
     }
     return {
       tabs: r.tabs === 'all' ? 'all' : (Array.isArray(r.tabs) ? [...r.tabs] : ['cs']),
+      ccys: Array.isArray(r.ccys) ? [...r.ccys] : defaultCcys,
       showRev: Boolean(r.showRev),
       showSalary: !r.hideSalary,
       canEditFX: Boolean(r.canEditFX),
@@ -60,7 +64,11 @@ const AuthModule = {
   getUserPerms() {
     try {
       const raw = sessionStorage.getItem(this.PERMS_KEY);
-      if (raw) return JSON.parse(raw);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed.ccys)) parsed.ccys = ['MMK', 'THB'];
+        return parsed;
+      }
     } catch (_) {}
     const role = this.getUserRole() || 'super_admin';
     return this.getDefaultPermsForRole(role);
@@ -91,6 +99,7 @@ const AuthModule = {
         : (entry.perms && typeof entry.perms === 'object'
             ? {
                 tabs: entry.perms.tabs === 'all' ? 'all' : (Array.isArray(entry.perms.tabs) ? entry.perms.tabs : []),
+                ccys: Array.isArray(entry.perms.ccys) ? entry.perms.ccys : this.getDefaultPermsForRole(role).ccys,
                 showRev: Boolean(entry.perms.showRev),
                 showSalary: Boolean(entry.perms.showSalary),
                 canEditFX: Boolean(entry.perms.canEditFX),
