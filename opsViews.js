@@ -1,5 +1,6 @@
 /**
- * opsViews.js — Part 2: Monthly Ops & Budget Master (Exact Excel Hierarchy UI)
+ * opsViews.js — Part 2: Monthly Ops & Budget Master (Separate MMK / THB Columns)
+ * - Currency Separation: MMK နှင့် THB ကို FX convert မလုပ်ဘဲ သီးသန့်ကော်လံများဖြင့် ခွဲပြသည်။
  * - Per-User Permissions: AuthModule.getUserPerms() အလိုက် Tab များ၊ MMK/THB၊
  *   Revenue၊ Salary (E-2.1.1 / E-2.1.2)၊ FX Edit နှင့် Excel Export ခွင့်တို့ကို ထိန်းချုပ်သည်။
  * - + Budget No. Modal: Revenue (R-xxx) / Expense (E-xxx) ရွေးထည့်နိုင်ပြီး Duplicate Check & createdBy ပါဝင်သည်။
@@ -13,6 +14,11 @@
 const OpsViews = {
   fmt(n) {
     if (n === null || n === undefined || isNaN(n)) return '0';
+    return Math.round(Number(n)).toLocaleString('en-US');
+  },
+
+  fmtOrDash(n) {
+    if (!n || isNaN(n) || Number(n) === 0) return '—';
     return Math.round(Number(n)).toLocaleString('en-US');
   },
 
@@ -235,9 +241,48 @@ const OpsViews = {
     return list;
   },
 
+  renderSubtotalRow(label, totals, showFxCol, bg = '#e2efda', isGrand = false) {
+    const varMmk = totals.estMmk - totals.actMmk;
+    const varThb = totals.estThb - totals.actThb;
+    const pad = isGrand ? '8px' : '6px 8px';
+    const bColor = isGrand ? '#94a3b8' : '#cbd5e1';
+    const fSize = isGrand ? 'font-size:13px;font-weight:800;' : 'font-weight:700;';
+    return `
+      <tr style="background:${bg};${fSize}">
+        <td style="border:1px solid ${bColor};padding:${pad};"></td>
+        <td style="border:1px solid ${bColor};padding:${pad};">${label}</td>
+        <td style="border:1px solid ${bColor};"></td>
+        <td style="border:1px solid ${bColor};padding:${pad};text-align:right;">${this.fmt(totals.estMmk)}</td>
+        <td style="border:1px solid ${bColor};padding:${pad};text-align:right;color:#0369a1;">${this.fmt(totals.estThb)}</td>
+        <td style="border:1px solid ${bColor};padding:${pad};text-align:right;">${this.fmt(totals.actMmk)}</td>
+        <td style="border:1px solid ${bColor};padding:${pad};text-align:right;color:#0369a1;">${this.fmt(totals.actThb)}</td>
+        <td style="border:1px solid ${bColor};"></td>
+        <td style="border:1px solid ${bColor};padding:${pad};text-align:right;color:${varMmk < 0 ? '#b45309' : '#0f766e'};">${this.fmt(varMmk)}</td>
+        <td style="border:1px solid ${bColor};padding:${pad};text-align:right;color:${varThb < 0 ? '#b45309' : '#0f766e'};">${this.fmt(varThb)}</td>
+        ${showFxCol ? `<td style="border:1px solid ${bColor};"></td>` : ''}
+        <td style="border:1px solid ${bColor};"></td>
+        <td style="border:1px solid ${bColor};"></td>
+      </tr>
+    `;
+  },
+
+  addItemToTotals(totals, item) {
+    const isThb = String(item.ccy || 'MMK').toUpperCase() === 'THB';
+    const est = Number(item.est || 0);
+    const act = Number(item.act || 0);
+    if (isThb) {
+      totals.estThb += est;
+      totals.actThb += act;
+    } else {
+      totals.estMmk += est;
+      totals.actMmk += act;
+    }
+  },
+
   renderHierarchyTable(revItems, expItems, tab, perms, defaultFx, monthLabel, isSuperAdmin = false, currentUser = '') {
     const showFxCol = Boolean(perms.canEditFX);
-    const colSpan = showFxCol ? 10 : 9;
+    // 12 columns (+ 1 FX column if allowed)
+    const colSpan = showFxCol ? 13 : 12;
     const sections = (window.OPS_CONFIG && window.OPS_CONFIG.COA_SECTIONS) || [];
 
     const checkCanDelete = (item) => {
@@ -246,34 +291,20 @@ const OpsViews = {
     };
 
     let rowsHtml = '';
-    let totEstRev = 0, totActRev = 0;
+    const revTot = { estMmk: 0, estThb: 0, actMmk: 0, actThb: 0 };
 
     if (perms.showRev && revItems.length > 0) {
       rowsHtml += `<tr><td colspan="${colSpan}" style="padding:7px 10px;font-weight:700;text-decoration:underline;background:#f8fafc;border:1px solid #cbd5e1;">Estimated Revenue</td></tr>`;
       revItems.sort((a, b) => this.compareBudgetCode(a, b)).forEach(item => {
-        totEstRev += Number(item.est || 0);
-        totActRev += Number(item.act || 0);
+        this.addItemToTotals(revTot, item);
         rowsHtml += this.renderItemRow(item, defaultFx, showFxCol, checkCanDelete(item));
       });
-      rowsHtml += `
-        <tr style="background:#e2efda;font-weight:700;">
-          <td style="border:1px solid #cbd5e1;padding:6px 8px;"></td>
-          <td style="border:1px solid #cbd5e1;padding:6px 8px;">Total Estimated Revenue</td>
-          <td style="border:1px solid #cbd5e1;"></td>
-          <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">${this.fmt(totEstRev)}</td>
-          <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">${this.fmt(totActRev)}</td>
-          <td style="border:1px solid #cbd5e1;"></td>
-          <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">${this.fmt(totEstRev - totActRev)}</td>
-          ${showFxCol ? `<td style="border:1px solid #cbd5e1;"></td>` : ''}
-          <td style="border:1px solid #cbd5e1;"></td>
-          <td style="border:1px solid #cbd5e1;"></td>
-        </tr>
-      `;
+      rowsHtml += this.renderSubtotalRow('Total Estimated Revenue', revTot, showFxCol, '#e2efda', false);
     }
 
     rowsHtml += `<tr><td colspan="${colSpan}" style="padding:7px 10px;font-weight:700;text-decoration:underline;background:#f8fafc;border:1px solid #cbd5e1;">Estimated Expense</td></tr>`;
 
-    let grandEstExp = 0, grandActExp = 0;
+    const grandExp = { estMmk: 0, estThb: 0, actMmk: 0, actThb: 0 };
     const usedIds = new Set();
     let indirectHeaderShown = false;
 
@@ -288,7 +319,7 @@ const OpsViews = {
 
       rowsHtml += `<tr style="background:#f1f5f9;font-weight:700;"><td style="border:1px solid #cbd5e1;padding:6px 8px;">${section.id}</td><td colspan="${colSpan - 1}" style="border:1px solid #cbd5e1;padding:6px 8px;">${section.title}</td></tr>`;
 
-      let secEst = 0, secAct = 0;
+      const secTot = { estMmk: 0, estThb: 0, actMmk: 0, actThb: 0 };
       section.groups.forEach(grp => {
         const gItems = sectionItems
           .filter(i => !usedIds.has(i.id) && grp.match(String(i.code || '')))
@@ -299,50 +330,29 @@ const OpsViews = {
           rowsHtml += `<tr style="background:#fff;font-weight:600;color:#334155;"><td style="border:1px solid #cbd5e1;padding:5px 8px;">${grp.code}</td><td colspan="${colSpan - 1}" style="border:1px solid #cbd5e1;padding:5px 8px;">${grp.title}</td></tr>`;
         }
 
-        let gEst = 0, gAct = 0;
+        const gTot = { estMmk: 0, estThb: 0, actMmk: 0, actThb: 0 };
         gItems.forEach(item => {
           usedIds.add(item.id);
-          gEst += Number(item.est || 0);
-          gAct += Number(item.act || 0);
+          this.addItemToTotals(gTot, item);
           rowsHtml += this.renderItemRow(item, defaultFx, showFxCol, checkCanDelete(item));
         });
 
-        secEst += gEst;
-        secAct += gAct;
+        secTot.estMmk += gTot.estMmk;
+        secTot.estThb += gTot.estThb;
+        secTot.actMmk += gTot.actMmk;
+        secTot.actThb += gTot.actThb;
 
         if (grp.subtotal) {
-          rowsHtml += `
-            <tr style="background:#e2efda;font-weight:700;">
-              <td style="border:1px solid #cbd5e1;"></td>
-              <td style="border:1px solid #cbd5e1;padding:5px 8px;">${grp.subtotal}</td>
-              <td style="border:1px solid #cbd5e1;"></td>
-              <td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:right;">${this.fmt(gEst)}</td>
-              <td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:right;">${this.fmt(gAct)}</td>
-              <td style="border:1px solid #cbd5e1;"></td>
-              <td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:right;">${this.fmt(gEst - gAct)}</td>
-              ${showFxCol ? `<td style="border:1px solid #cbd5e1;"></td>` : ''}
-              <td style="border:1px solid #cbd5e1;"></td>
-              <td style="border:1px solid #cbd5e1;"></td>
-            </tr>`;
+          rowsHtml += this.renderSubtotalRow(grp.subtotal, gTot, showFxCol, '#e2efda', false);
         }
       });
 
-      grandEstExp += secEst;
-      grandActExp += secAct;
+      grandExp.estMmk += secTot.estMmk;
+      grandExp.estThb += secTot.estThb;
+      grandExp.actMmk += secTot.actMmk;
+      grandExp.actThb += secTot.actThb;
 
-      rowsHtml += `
-        <tr style="background:#e2efda;font-weight:700;">
-          <td style="border:1px solid #cbd5e1;"></td>
-          <td style="border:1px solid #cbd5e1;padding:6px 8px;">${section.subtotalLabel}</td>
-          <td style="border:1px solid #cbd5e1;"></td>
-          <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">${this.fmt(secEst)}</td>
-          <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">${this.fmt(secAct)}</td>
-          <td style="border:1px solid #cbd5e1;"></td>
-          <td style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">${this.fmt(secEst - secAct)}</td>
-          ${showFxCol ? `<td style="border:1px solid #cbd5e1;"></td>` : ''}
-          <td style="border:1px solid #cbd5e1;"></td>
-          <td style="border:1px solid #cbd5e1;"></td>
-        </tr>`;
+      rowsHtml += this.renderSubtotalRow(section.subtotalLabel, secTot, showFxCol, '#e2efda', false);
     });
 
     const otherItems = expItems
@@ -351,46 +361,35 @@ const OpsViews = {
     if (otherItems.length) {
       rowsHtml += `<tr style="background:#f1f5f9;font-weight:700;"><td style="border:1px solid #cbd5e1;padding:6px 8px;">OTHER</td><td colspan="${colSpan - 1}" style="border:1px solid #cbd5e1;padding:6px 8px;">Other / Custom Budget Items</td></tr>`;
       otherItems.forEach(item => {
-        grandEstExp += Number(item.est || 0);
-        grandActExp += Number(item.act || 0);
+        this.addItemToTotals(grandExp, item);
         rowsHtml += this.renderItemRow(item, defaultFx, showFxCol, checkCanDelete(item));
       });
     }
 
-    rowsHtml += `
-      <tr style="background:#ddebf7;font-weight:800;font-size:13px;">
-        <td style="border:1px solid #94a3b8;padding:8px;"></td>
-        <td style="border:1px solid #94a3b8;padding:8px;">Total Estimated Costs</td>
-        <td style="border:1px solid #94a3b8;"></td>
-        <td style="border:1px solid #94a3b8;padding:8px;text-align:right;">${this.fmt(grandEstExp)}</td>
-        <td style="border:1px solid #94a3b8;padding:8px;text-align:right;">${this.fmt(grandActExp)}</td>
-        <td style="border:1px solid #94a3b8;"></td>
-        <td style="border:1px solid #94a3b8;padding:8px;text-align:right;">${this.fmt(grandEstExp - grandActExp)}</td>
-        ${showFxCol ? `<td style="border:1px solid #94a3b8;"></td>` : ''}
-        <td style="border:1px solid #94a3b8;"></td>
-        <td style="border:1px solid #94a3b8;"></td>
-      </tr>
-    `;
+    rowsHtml += this.renderSubtotalRow('Total Estimated Costs', grandExp, showFxCol, '#ddebf7', true);
 
     return `
       <div style="background:#fff;border:1px solid #cbd5e1;border-radius:10px;overflow-x:auto;">
         <div style="padding:10px 14px;border-bottom:1px solid #cbd5e1;display:flex;justify-content:space-between;align-items:center;">
           <strong style="font-size:14px;">${tab.label} — ${monthLabel}</strong>
-          <span style="font-size:11.5px;color:#475569;">💡 <b>+ Add</b> ကိုနှိပ်၍ တစ်ကြောင်းချင်း ထည့်ပါ (အလိုအလျောက် ပေါင်းပေးပါမည်)</span>
+          <span style="font-size:11.5px;color:#475569;">💡 <b>MMK / THB</b> ကို သီးသန့်ကော်လံဖြင့် ခွဲပြထားပါသည် • <b>+ Add</b> ကိုနှိပ်၍ ထည့်ပါ</span>
         </div>
-        <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+        <table style="width:100%;border-collapse:collapse;font-size:12px;">
           <thead>
             <tr style="background:#ddebf7;">
-              <th style="border:1px solid #cbd5e1;padding:7px 8px;width:90px;">No</th>
-              <th style="border:1px solid #cbd5e1;padding:7px 8px;text-align:left;">Description</th>
-              <th style="border:1px solid #cbd5e1;padding:7px 8px;width:95px;">BU / CCY</th>
-              <th style="border:1px solid #cbd5e1;padding:7px 8px;width:115px;text-align:right;">Budget</th>
-              <th style="border:1px solid #cbd5e1;padding:7px 8px;width:120px;text-align:right;">Actual (Auto-Sum)</th>
-              <th style="border:1px solid #cbd5e1;padding:7px 8px;width:96px;text-align:center;">Action</th>
-              <th style="border:1px solid #cbd5e1;padding:7px 8px;width:105px;text-align:right;">Variance</th>
-              ${showFxCol ? `<th style="border:1px solid #cbd5e1;padding:7px 8px;width:82px;text-align:right;">Item FX</th>` : ''}
-              <th style="border:1px solid #cbd5e1;padding:7px 8px;text-align:left;width:150px;">Note</th>
-              <th style="border:1px solid #cbd5e1;padding:7px 8px;width:62px;text-align:center;">Delete</th>
+              <th style="border:1px solid #cbd5e1;padding:7px 6px;width:82px;">No</th>
+              <th style="border:1px solid #cbd5e1;padding:7px 8px;text-align:left;min-width:190px;">Description</th>
+              <th style="border:1px solid #cbd5e1;padding:7px 6px;width:88px;">BU / CCY</th>
+              <th style="border:1px solid #cbd5e1;padding:7px 6px;width:96px;text-align:right;">Budget (MMK)</th>
+              <th style="border:1px solid #cbd5e1;padding:7px 6px;width:88px;text-align:right;color:#0369a1;">Budget (THB)</th>
+              <th style="border:1px solid #cbd5e1;padding:7px 6px;width:96px;text-align:right;">Actual (MMK)</th>
+              <th style="border:1px solid #cbd5e1;padding:7px 6px;width:88px;text-align:right;color:#0369a1;">Actual (THB)</th>
+              <th style="border:1px solid #cbd5e1;padding:7px 6px;width:84px;text-align:center;">Action</th>
+              <th style="border:1px solid #cbd5e1;padding:7px 6px;width:92px;text-align:right;">Var (MMK)</th>
+              <th style="border:1px solid #cbd5e1;padding:7px 6px;width:84px;text-align:right;color:#0369a1;">Var (THB)</th>
+              ${showFxCol ? `<th style="border:1px solid #cbd5e1;padding:7px 6px;width:72px;text-align:right;">Item FX</th>` : ''}
+              <th style="border:1px solid #cbd5e1;padding:7px 8px;text-align:left;width:130px;">Note</th>
+              <th style="border:1px solid #cbd5e1;padding:7px 6px;width:54px;text-align:center;">Delete</th>
             </tr>
           </thead>
           <tbody>${rowsHtml}</tbody>
@@ -403,36 +402,39 @@ const OpsViews = {
     const est = Number(item.est || 0);
     const act = Number(item.act || 0);
     const variance = est - act;
-    const isThb = item.ccy === 'THB';
+    const isThb = String(item.ccy || 'MMK').toUpperCase() === 'THB';
     const fxVal = item.fxRate ?? '';
     const entryCount = Array.isArray(item.entries) ? item.entries.length : 0;
 
     return `
       <tr>
-        <td style="border:1px solid #cbd5e1;padding:5px 8px;color:#475569;font-size:11.5px;">${item.code || ''}</td>
-        <td style="border:1px solid #cbd5e1;padding:5px 10px;">${item.desc || ''}</td>
-        <td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:center;font-size:11.5px;">${item.bu || ''} <span style="color:#64748b;">(${item.ccy || 'MMK'})</span></td>
-        <td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:right;">${this.fmt(est)}</td>
-        <td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:right;font-weight:700;background:#fffbeb;color:#0f172a;">${this.fmt(act)}</td>
-        <td style="border:1px solid #cbd5e1;padding:4px 6px;text-align:center;white-space:nowrap;">
+        <td style="border:1px solid #cbd5e1;padding:5px 6px;color:#475569;font-size:11.5px;">${item.code || ''}</td>
+        <td style="border:1px solid #cbd5e1;padding:5px 8px;">${item.desc || ''}</td>
+        <td style="border:1px solid #cbd5e1;padding:5px 6px;text-align:center;font-size:11px;">${item.bu || ''} <span style="color:#64748b;">(${item.ccy || 'MMK'})</span></td>
+        <td style="border:1px solid #cbd5e1;padding:5px 6px;text-align:right;">${!isThb ? this.fmtOrDash(est) : '—'}</td>
+        <td style="border:1px solid #cbd5e1;padding:5px 6px;text-align:right;color:#0369a1;">${isThb ? this.fmtOrDash(est) : '—'}</td>
+        <td style="border:1px solid #cbd5e1;padding:5px 6px;text-align:right;font-weight:700;background:#fffbeb;color:#0f172a;">${!isThb ? this.fmt(act) : '—'}</td>
+        <td style="border:1px solid #cbd5e1;padding:5px 6px;text-align:right;font-weight:700;background:#fffbeb;color:#0369a1;">${isThb ? this.fmt(act) : '—'}</td>
+        <td style="border:1px solid #cbd5e1;padding:4px 4px;text-align:center;white-space:nowrap;">
           <button type="button" class="ops-open-ledger-btn" data-id="${item.id}"
-            style="padding:4px 8px;border-radius:5px;border:1px solid ${entryCount > 0 ? '#0284c7' : '#cbd5e1'};background:${entryCount > 0 ? '#e0f2fe' : '#f8fafc'};color:${entryCount > 0 ? '#0369a1' : '#334155'};font-size:11.5px;font-weight:600;cursor:pointer;">
+            style="padding:4px 7px;border-radius:5px;border:1px solid ${entryCount > 0 ? '#0284c7' : '#cbd5e1'};background:${entryCount > 0 ? '#e0f2fe' : '#f8fafc'};color:${entryCount > 0 ? '#0369a1' : '#334155'};font-size:11px;font-weight:600;cursor:pointer;">
             ${entryCount > 0 ? `+ Add / ${entryCount}` : '+ Add'}
           </button>
         </td>
-        <td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:right;color:${variance < 0 ? '#b45309' : '#0f766e'};font-weight:600;">${this.fmt(variance)}</td>
+        <td style="border:1px solid #cbd5e1;padding:5px 6px;text-align:right;color:${!isThb && variance < 0 ? '#b45309' : '#0f766e'};font-weight:600;">${!isThb ? this.fmt(variance) : '—'}</td>
+        <td style="border:1px solid #cbd5e1;padding:5px 6px;text-align:right;color:${isThb && variance < 0 ? '#b45309' : '#0f766e'};font-weight:600;">${isThb ? this.fmt(variance) : '—'}</td>
         ${showFxCol ? `
-          <td style="border:1px solid #cbd5e1;padding:4px 6px;background:#f8fafc;">
+          <td style="border:1px solid #cbd5e1;padding:4px 4px;background:#f8fafc;">
             ${isThb
-              ? `<input class="ops-fx-input" data-id="${item.id}" type="number" placeholder="${defaultFx}" value="${fxVal}" style="width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:4px;padding:3px 5px;text-align:right;font-size:11.5px;">`
+              ? `<input class="ops-fx-input" data-id="${item.id}" type="number" placeholder="${defaultFx}" value="${fxVal}" style="width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:4px;padding:3px 4px;text-align:right;font-size:11px;">`
               : `<div style="text-align:center;color:#94a3b8;font-size:11px;">—</div>`}
           </td>
         ` : ''}
-        <td style="border:1px solid #cbd5e1;padding:5px 8px;color:#64748b;font-size:11.5px;">${item.note || ''}</td>
-        <td style="border:1px solid #cbd5e1;padding:4px 6px;text-align:center;">
+        <td style="border:1px solid #cbd5e1;padding:5px 6px;color:#64748b;font-size:11px;">${item.note || ''}</td>
+        <td style="border:1px solid #cbd5e1;padding:4px 4px;text-align:center;">
           ${canDelete ? `
             <button type="button" class="ops-del-item-btn" data-id="${item.id}" title="Delete Budget Line"
-              style="padding:4px 7px;border-radius:5px;border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;font-size:11px;font-weight:600;cursor:pointer;">
+              style="padding:4px 6px;border-radius:5px;border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;font-size:11px;font-weight:600;cursor:pointer;">
               ဖျက်
             </button>
           ` : `<span style="color:#cbd5e1;font-size:11px;">—</span>`}
@@ -691,13 +693,36 @@ const OpsViews = {
 
     const filtered = this.filterItemsForTab(items, activeTab, perms)
       .sort((a, b) => this.compareBudgetCode(a, b));
-    let totEst = 0, totAct = 0;
+    let estMmk = 0, estThb = 0, actMmk = 0, actThb = 0;
     const rows = filtered.map(i => {
+      const isThb = String(i.ccy || 'MMK').toUpperCase() === 'THB';
       const est = Number(i.est || 0), act = Number(i.act || 0);
-      totEst += est; totAct += act;
-      return { code: i.code || '', desc: i.desc || '', bu: i.bu || '', ccy: i.ccy || 'MMK', est, act, var: est - act, note: i.note || '' };
+      if (isThb) { estThb += est; actThb += act; } else { estMmk += est; actMmk += act; }
+      return {
+        code: i.code || '',
+        desc: i.desc || '',
+        bu: i.bu || '',
+        ccy: i.ccy || 'MMK',
+        estMmk: !isThb ? est : 0,
+        estThb: isThb ? est : 0,
+        actMmk: !isThb ? act : 0,
+        actThb: isThb ? act : 0,
+        varMmk: !isThb ? est - act : 0,
+        varThb: isThb ? est - act : 0,
+        note: i.note || ''
+      };
     });
-    rows.push({ _style: 'total', code: '', desc: 'Total', bu: '', ccy: '', est: totEst, act: totAct, var: totEst - totAct, note: '' });
+    rows.push({
+      _style: 'total',
+      code: '',
+      desc: 'Total',
+      bu: '',
+      ccy: '',
+      estMmk, estThb, actMmk, actThb,
+      varMmk: estMmk - actMmk,
+      varThb: estThb - actThb,
+      note: ''
+    });
 
     window.ExcelExportHelper.exportTableToXlsx({
       filename: `SNV_${activeTab.id}_${monthKey}.xlsx`,
@@ -708,9 +733,12 @@ const OpsViews = {
         { header: 'Description', key: 'desc', width: 40, align: 'left' },
         { header: 'BU', key: 'bu', width: 10, align: 'center' },
         { header: 'CCY', key: 'ccy', width: 8, align: 'center' },
-        { header: 'Budget', key: 'est', width: 16, align: 'right', numFmt: '#,##0' },
-        { header: 'Actual', key: 'act', width: 16, align: 'right', numFmt: '#,##0' },
-        { header: 'Variance', key: 'var', width: 16, align: 'right', numFmt: '#,##0' },
+        { header: 'Budget (MMK)', key: 'estMmk', width: 15, align: 'right', numFmt: '#,##0' },
+        { header: 'Budget (THB)', key: 'estThb', width: 15, align: 'right', numFmt: '#,##0' },
+        { header: 'Actual (MMK)', key: 'actMmk', width: 15, align: 'right', numFmt: '#,##0' },
+        { header: 'Actual (THB)', key: 'actThb', width: 15, align: 'right', numFmt: '#,##0' },
+        { header: 'Var (MMK)', key: 'varMmk', width: 15, align: 'right', numFmt: '#,##0' },
+        { header: 'Var (THB)', key: 'varThb', width: 15, align: 'right', numFmt: '#,##0' },
         { header: 'Note', key: 'note', width: 28, align: 'left' }
       ],
       rows
